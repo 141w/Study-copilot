@@ -151,3 +151,7 @@ semantica.tar.gz
 # Agent 并行会话的 git worktree 根（1GB 量级）。git status 目前不显示它，
 # 但显式忽略可防止 `git add -A` 把整棵 worktree 卷进提交。
 .worktrees/
+
+# NetQA 毕业设计本地产物（原始语料、派生切片、OCR 缓存，勿入库）
+graduation-design/netqa_corpus/
+backend/.ocr_cache/

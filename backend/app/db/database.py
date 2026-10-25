@@ -31,6 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.types import UserDefinedType
 
 from app.config import settings
 
@@ -54,6 +55,28 @@ def _utcnow_naive() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+class _PgVector(UserDefinedType):
+    """DDL type for pgvector; TypeDecorator alone renders VARCHAR under create_all."""
+
+    cache_ok = True
+
+    def __init__(self, dimension: int = 768):
+        self.dimension = dimension
+
+    def get_col_spec(self, **kw: Any) -> str:
+        return f"vector({self.dimension})"
+
+    def bind_processor(self, dialect: Any) -> Any:
+        def process(value: Any) -> Any:
+            if value is None:
+                return None
+            if isinstance(value, list):
+                return "[" + ",".join(str(float(x)) for x in value) + "]"
+            return value
+
+        return process
+
+
 class _Vector(TypeDecorator):
     """pgvector 兼容类型：PostgreSQL 渲染为 vector(N)，SQLite 回退为 JSON 存储。"""
 
@@ -64,10 +87,10 @@ class _Vector(TypeDecorator):
         super().__init__()
         self.dimension = dimension
 
-    def get_col_spec(self, **kw: Any) -> str:
-        if kw.get("dialect") and kw["dialect"].name == "postgresql":
-            return f"vector({self.dimension})"
-        return "TEXT"
+    def load_dialect_impl(self, dialect: Any) -> Any:
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(_PgVector(self.dimension))
+        return dialect.type_descriptor(String())
 
     def process_bind_param(self, value: Any, dialect: Any) -> Any:
         """Convert Python list to the DB representation."""
