@@ -82,6 +82,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, immersive: true }
   },
   {
+    path: '/courses/:id/kg',
+    name: 'course-kg',
+    component: () => import('../views/CourseKgView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/classroom/:id',
     name: 'classroom-player',
     component: () => import('../views/ClassroomPlayerView.vue'),

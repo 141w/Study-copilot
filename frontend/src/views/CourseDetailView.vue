@@ -59,6 +59,12 @@
             </div>
           </div>
           <div class="flex items-center gap-2">
+            <router-link :to="'/courses/' + courseId + '/kg'">
+              <el-button size="small" type="default" plain data-test="course-kg-entry">
+                <el-icon class="mr-1"><TrendCharts /></el-icon>
+                知识图谱
+              </el-button>
+            </router-link>
             <router-link v-if="hasPlayableClassroom && effectiveClassroomRoute" :to="effectiveClassroomRoute">
               <el-button type="success" size="small">
                 <el-icon class="mr-1"><VideoPlay /></el-icon>进入 AI 课堂
@@ -339,6 +345,7 @@ import {
   Tickets,
   Loading,
   Switch,
+  TrendCharts,
 } from '@/components/icons'
 import gsap from 'gsap'
 
