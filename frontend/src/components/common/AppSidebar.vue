@@ -100,7 +100,9 @@ const menuItems: MenuItem[] = [
   { path: '/analysis', label: '学习分析', icon: TrendCharts },
   { path: '/model-config', label: '模型配置', icon: Setting },
   // P3-2：后台任务入口（原侧栏缺失，TasksView 只能 URL 直达）
-  { path: '/tasks', label: '后台任务', icon: List }
+  { path: '/tasks', label: '后台任务', icon: List },
+  // 毕业设计隔离式实验通道入口
+  { path: '/experimental/netqa', label: '教学实验 (NetQA)', icon: DocumentChecked }
 ]
 
 function handleSelect(_index: string): void {

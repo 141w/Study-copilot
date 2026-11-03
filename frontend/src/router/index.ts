@@ -111,6 +111,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/ProfileView.vue'),
     meta: { requiresAuth: true }
   },
+  {
+    path: '/experimental/netqa',
+    name: 'netqa-experiment',
+    component: () => import('../views/NetQAView.vue'),
+    meta: { requiresAuth: false }
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
