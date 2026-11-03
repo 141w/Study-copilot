@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.encryption import get_encryption_service
 from app.db import User, UserLLMConfig
-from app.exceptions import NotFoundError
+from app.exceptions import NotFoundError, ValidationError
 from app.utils.timefmt import isoformat_utc
 
 
@@ -30,12 +30,22 @@ async def get_llm_config(
         return _default_config()
 
     enc = get_encryption_service()
-    plaintext = enc.decrypt(config.api_key) if config.api_key else None
+    plaintext: str | None = None
+    decrypt_failed = False
+    if config.api_key:
+        try:
+            plaintext = enc.decrypt(config.api_key)
+        except Exception:
+            # 密钥轮换/迁移后旧密文解不动（InvalidToken）。降级为「未保存 Key」
+            # 而不是让整个配置页 500——用户仍可查看其余配置并重新填写 Key。
+            # 重新保存时 create_or_update 会用新密钥重加密，自愈。
+            decrypt_failed = True
     return {
         **_config_to_dict(config),
         "base_url": config.base_url,
-        "has_api_key": bool(config.api_key),
+        "has_api_key": bool(plaintext),
         "api_key_masked": mask_api_key(plaintext),
+        "api_key_decrypt_failed": decrypt_failed,
     }
 
 
@@ -190,21 +200,38 @@ async def get_llm_config_with_secret(
     enc = get_encryption_service()
     extra = getattr(config, "extra_config", None) or {}
     raw_cls = extra.get("classroom") or {}
+
+    def _must_decrypt(ciphertext: str, field: str) -> str:
+        """明文消费路径：密钥不匹配时给出可行动错误，而不是把密文当 key 用出去。"""
+        try:
+            plaintext = enc.decrypt(ciphertext)
+        except Exception as exc:
+            raise ValidationError(
+                f"已保存的 {field} 无法解密（可能因服务端密钥已轮换）。"
+                "请在「模型配置」页重新填写并保存该密钥。"
+            ) from exc
+        if plaintext is None:
+            raise ValidationError(
+                f"已保存的 {field} 无法解密（可能因服务端密钥已轮换）。"
+                "请在「模型配置」页重新填写并保存该密钥。"
+            )
+        return plaintext
+
     decrypted_cls = dict(raw_cls)
     if raw_cls.get("image_api_key"):
-        decrypted_cls["image_api_key"] = enc.decrypt(raw_cls["image_api_key"])
+        decrypted_cls["image_api_key"] = _must_decrypt(raw_cls["image_api_key"], "生图 API Key")
     if raw_cls.get("classroom_llm_api_key"):
-        decrypted_cls["classroom_llm_api_key"] = enc.decrypt(raw_cls["classroom_llm_api_key"])
+        decrypted_cls["classroom_llm_api_key"] = _must_decrypt(raw_cls["classroom_llm_api_key"], "课堂模型 API Key")
     if raw_cls.get("tts_api_key"):
-        decrypted_cls["tts_api_key"] = enc.decrypt(raw_cls["tts_api_key"])
+        decrypted_cls["tts_api_key"] = _must_decrypt(raw_cls["tts_api_key"], "TTS API Key")
     if raw_cls.get("web_search_api_key"):
-        decrypted_cls["web_search_api_key"] = enc.decrypt(raw_cls["web_search_api_key"])
+        decrypted_cls["web_search_api_key"] = _must_decrypt(raw_cls["web_search_api_key"], "联网搜索 API Key")
     if raw_cls.get("asr_api_key"):
-        decrypted_cls["asr_api_key"] = enc.decrypt(raw_cls["asr_api_key"])
+        decrypted_cls["asr_api_key"] = _must_decrypt(raw_cls["asr_api_key"], "语音识别 API Key")
 
     return {
         **_config_to_dict(config),
-        "api_key": enc.decrypt(config.api_key),
+        "api_key": _must_decrypt(config.api_key, "大模型 API Key") if config.api_key else None,
         "base_url": config.base_url,
         "temperature": config.temperature,
         "classroom_config": decrypted_cls,
@@ -311,10 +338,17 @@ def _mask_classroom_config(cfg: dict | None, enc: Any) -> dict:
     if not cfg:
         return defaults
 
+    def _safe_decrypt(ciphertext: str) -> str | None:
+        """密钥轮换后旧密文解不动（InvalidToken）时降级为 None，不让整页 500。"""
+        try:
+            return enc.decrypt(ciphertext)
+        except Exception:
+            return None
+
     masked = {**defaults, **cfg}
     img_enc = cfg.get("image_api_key")
     if img_enc:
-        plain_img = enc.decrypt(img_enc)
+        plain_img = _safe_decrypt(img_enc)
         masked["has_image_api_key"] = bool(plain_img)
         masked["image_api_key_masked"] = mask_api_key(plain_img)
     else:
@@ -324,7 +358,7 @@ def _mask_classroom_config(cfg: dict | None, enc: Any) -> dict:
 
     cls_llm_enc = cfg.get("classroom_llm_api_key")
     if cls_llm_enc:
-        plain_cls = enc.decrypt(cls_llm_enc)
+        plain_cls = _safe_decrypt(cls_llm_enc)
         masked["has_classroom_llm_api_key"] = bool(plain_cls)
         masked["classroom_llm_api_key_masked"] = mask_api_key(plain_cls)
     else:
@@ -334,7 +368,7 @@ def _mask_classroom_config(cfg: dict | None, enc: Any) -> dict:
 
     tts_enc = cfg.get("tts_api_key")
     if tts_enc:
-        plain_tts = enc.decrypt(tts_enc)
+        plain_tts = _safe_decrypt(tts_enc)
         masked["has_tts_api_key"] = bool(plain_tts)
         masked["tts_api_key_masked"] = mask_api_key(plain_tts)
     else:
@@ -344,7 +378,7 @@ def _mask_classroom_config(cfg: dict | None, enc: Any) -> dict:
 
     ws_enc = cfg.get("web_search_api_key")
     if ws_enc:
-        plain_ws = enc.decrypt(ws_enc)
+        plain_ws = _safe_decrypt(ws_enc)
         masked["has_web_search_api_key"] = bool(plain_ws)
         masked["web_search_api_key_masked"] = mask_api_key(plain_ws)
     else:
@@ -354,7 +388,7 @@ def _mask_classroom_config(cfg: dict | None, enc: Any) -> dict:
 
     asr_enc = cfg.get("asr_api_key")
     if asr_enc:
-        plain_asr = enc.decrypt(asr_enc)
+        plain_asr = _safe_decrypt(asr_enc)
         masked["has_asr_api_key"] = bool(plain_asr)
         masked["asr_api_key_masked"] = mask_api_key(plain_asr)
     else:
