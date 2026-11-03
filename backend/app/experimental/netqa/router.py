@@ -6,7 +6,8 @@ Provides endpoints for:
 - /search: Adaptive retrieval with mode selection (dense, hybrid, scaffold, contrast, full).
 - /ask: LLM question answering with scaffolding & contrastive matrix context.
 - /eval/results: Net-Eval benchmark results.
-- /ontology: Concepts and relations topology inspection.
+- /ontology/stats: Ontology v1 statistics and CQ report.
+- /ontology/subgraph: Local concept subgraph (nodes + edges) for visualization.
 """
 
 from __future__ import annotations
@@ -16,15 +17,16 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.llm import LLM
 from app.db.database import AsyncSessionLocal
 from app.experimental.netqa.ontology import load_seed_concepts
-from app.experimental.netqa.retrieval import search
+from app.experimental.netqa.retrieval import get_cached_concept_index, search
 
 router = APIRouter(prefix="/experimental/netqa", tags=["experimental-netqa"])
 
@@ -233,3 +235,206 @@ async def get_ontology_stats() -> dict[str, Any]:
     if not ONTOLOGY_STATS_PATH.exists():
         raise HTTPException(status_code=404, detail="Ontology stats not found.")
     return json.loads(ONTOLOGY_STATS_PATH.read_text(encoding="utf-8"))
+
+
+# ── 本体子图（可视化）────────────────────────────────────────────────────
+#: 有方向的关系类型：PrerequisiteOf 的 source 是 target 的先修。
+DIRECTED_RELATIONS = frozenset({"PrerequisiteOf"})
+
+ROLE_SEED = "seed"
+ROLE_PREREQ = "prerequisite"
+ROLE_SUCCESSOR = "successor"
+ROLE_NEIGHBOR = "neighbor"
+
+#: 截断优先级：先修链 > 后继 > 邻接。数值越小越先保留。
+ROLE_PRIORITY: dict[str, int] = {
+    ROLE_SEED: 0,
+    ROLE_PREREQ: 1,
+    ROLE_SUCCESSOR: 2,
+    ROLE_NEIGHBOR: 3,
+}
+
+
+class SubgraphNode(BaseModel):
+    id: str
+    name: str
+    type: str
+    section_path: str | None = None
+    chunk_count: int = 0
+    hop: int = 0
+    role: str = ROLE_NEIGHBOR
+
+
+class SubgraphEdge(BaseModel):
+    source: str
+    target: str
+    type: str
+    confidence: float = 0.0
+    status: str = "active"
+    strength: str = "weak"
+
+
+class SubgraphResponse(BaseModel):
+    seeds: list[str]
+    nodes: list[SubgraphNode]
+    edges: list[SubgraphEdge]
+    hops: int
+    truncated: bool = False
+    total_nodes: int = 0
+
+
+async def _fetch_incident_edges(
+    sess: AsyncSession, ids: list[str], statuses: list[str]
+) -> list[dict[str, Any]]:
+    """取与给定概念集合相邻的全部关系边（一跳）。"""
+    if not ids:
+        return []
+    rows = (
+        await sess.execute(
+            text(
+                """
+                SELECT source_id, target_id, relation_type, confidence, status, strength
+                FROM exp_netqa_relations
+                WHERE (source_id = ANY(:ids) OR target_id = ANY(:ids))
+                  AND status = ANY(:statuses)
+                """
+            ),
+            {"ids": ids, "statuses": statuses},
+        )
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def _assign_roles(
+    seeds: set[str], depth: dict[str, int], edges: list[dict[str, Any]]
+) -> dict[str, str]:
+    """按 PrerequisiteOf 方向给非种子节点定角色，供前端分层布局。
+
+    PrerequisiteOf 的语义是 source 为 target 的先修，因此：
+    - 从种子沿 source 方向走到 → prerequisite（先修，画在左侧）
+    - 从种子沿 target 方向走到 → successor（后继，画在右侧）
+    - 其余（ContrastsWith / PartOf 等）→ neighbor
+    """
+    roles: dict[str, str] = {cid: ROLE_SEED for cid in seeds}
+    # 按跳数由近及远传播，保证 2 跳节点能继承 1 跳节点的角色
+    for cid in sorted(depth, key=lambda c: (depth[c], c)):
+        if cid in roles:
+            continue
+        role = ROLE_NEIGHBOR
+        for e in edges:
+            if e["relation_type"] not in DIRECTED_RELATIONS:
+                continue
+            if e["source_id"] == cid and roles.get(e["target_id"]) in (ROLE_SEED, ROLE_PREREQ):
+                role = ROLE_PREREQ
+                break
+            if e["target_id"] == cid and roles.get(e["source_id"]) in (ROLE_SEED, ROLE_SUCCESSOR):
+                role = ROLE_SUCCESSOR
+                break
+        roles[cid] = role
+    return roles
+
+
+@router.get("/ontology/subgraph", response_model=SubgraphResponse)
+async def get_ontology_subgraph(
+    concepts: str | None = Query(None, description="逗号分隔的概念 id，作为子图种子"),
+    query: str | None = Query(None, description="自然语言问题；未给 concepts 时用本体词表链接出种子"),
+    hops: int = Query(2, ge=1, le=3, description="扩展跳数，与检索期 max_hops 对齐"),
+    limit: int = Query(60, ge=5, le=200, description="节点上限，防止全图退化成毛球"),
+    include_pending: bool = Query(False, description="是否包含 pending 候选边（默认只画 active）"),
+) -> SubgraphResponse:
+    """返回以命中概念为中心的局部子图。
+
+    只做局部邻域而非全图：582 条边全画会退化成毛球，反而比徽章更难读。
+    默认只取 active 边——与检索期实际使用的边一致，保证"画出来的就是检索走的"。
+    """
+    seed_ids = [c.strip() for c in (concepts or "").split(",") if c.strip()]
+    if not seed_ids and query:
+        matched = get_cached_concept_index().match(query)
+        seed_ids = [cid for cid, _ in sorted(matched.items(), key=lambda kv: -kv[1])][:5]
+    if not seed_ids:
+        raise HTTPException(status_code=400, detail="需要 concepts 或能链接到本体概念的 query")
+
+    statuses = ["active", "pending"] if include_pending else ["active"]
+
+    async with AsyncSessionLocal() as sess:
+        depth: dict[str, int] = {cid: 0 for cid in seed_ids}
+        edges_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
+        frontier = list(seed_ids)
+        for hop in range(1, hops + 1):
+            rows = await _fetch_incident_edges(sess, frontier, statuses)
+            next_frontier: list[str] = []
+            for r in rows:
+                edges_by_key.setdefault(
+                    (r["source_id"], r["target_id"], r["relation_type"]), r
+                )
+                for nb in (r["source_id"], r["target_id"]):
+                    if nb not in depth:
+                        depth[nb] = hop
+                        next_frontier.append(nb)
+            if not next_frontier:
+                break
+            frontier = next_frontier
+
+        # 角色先于截断计算：截断时按"教学意义"排序，而不是按 id 字典序，
+        # 否则 1 跳的邻接概念会挤掉 2 跳的先修概念——而先修链才是论文要展示的东西。
+        all_edges = list(edges_by_key.values())
+        all_roles = _assign_roles(set(seed_ids) & set(depth), depth, all_edges)
+        ordered = sorted(
+            depth,
+            key=lambda c: (ROLE_PRIORITY.get(all_roles.get(c, ROLE_NEIGHBOR), 9), depth[c], c),
+        )
+        kept = ordered[:limit]
+        kept_set = set(kept)
+        truncated = len(ordered) > len(kept)
+
+        meta_rows = (
+            await sess.execute(
+                text(
+                    """
+                    SELECT id, name, concept_type, section_path, chunk_count
+                    FROM exp_netqa_concepts
+                    WHERE id = ANY(:ids)
+                    """
+                ),
+                {"ids": kept},
+            )
+        ).mappings().all()
+        meta = {r["id"]: dict(r) for r in meta_rows}
+
+    edges = [
+        e
+        for e in edges_by_key.values()
+        if e["source_id"] in kept_set and e["target_id"] in kept_set
+    ]
+    roles = _assign_roles(set(seed_ids) & kept_set, depth, edges)
+
+    nodes = [
+        SubgraphNode(
+            id=cid,
+            name=meta.get(cid, {}).get("name") or cid,
+            type=meta.get(cid, {}).get("concept_type") or "CONCEPT",
+            section_path=meta.get(cid, {}).get("section_path"),
+            chunk_count=meta.get(cid, {}).get("chunk_count") or 0,
+            hop=depth[cid],
+            role=roles.get(cid, ROLE_NEIGHBOR),
+        )
+        for cid in kept
+    ]
+    return SubgraphResponse(
+        seeds=[c for c in seed_ids if c in kept_set],
+        nodes=nodes,
+        edges=[
+            SubgraphEdge(
+                source=e["source_id"],
+                target=e["target_id"],
+                type=e["relation_type"],
+                confidence=float(e["confidence"] or 0),
+                status=e["status"],
+                strength=e["strength"],
+            )
+            for e in edges
+        ],
+        hops=hops,
+        truncated=truncated,
+        total_nodes=len(ordered),
+    )

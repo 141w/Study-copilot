@@ -185,6 +185,14 @@
         </div>
       </div>
 
+      <!-- 1.5 本体拓扑子图：把"沿 PrerequisiteOf 回溯"从徽章列表变成可看的图 -->
+      <OntologySubgraphCard
+        v-if="conceptIds.length"
+        :concepts="conceptIds"
+        :mode="result.mode"
+        @select="selectedConceptId = $event"
+      />
+
       <!-- 2. Disambiguation Card -->
       <div v-if="result.has_contrast" class="netqa-card-contrast rounded-xl p-5 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -241,7 +249,10 @@
           <div
             v-for="s in result.sources"
             :key="s.id"
-            class="p-3 bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-lg text-xs space-y-1.5"
+            class="p-3 bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-lg text-xs space-y-1.5 transition-shadow"
+            :style="s.concept_id && s.concept_id === selectedConceptId
+              ? { borderColor: 'var(--color-success)', boxShadow: '0 0 0 1px var(--color-success)' }
+              : undefined"
           >
             <div class="font-semibold text-[var(--text-primary)] truncate" :title="s.title">
               {{ s.title }}
@@ -336,6 +347,7 @@ import { ElMessage } from 'element-plus'
 import api from '../services/api'
 import { API_BASE } from '../services/base'
 import { useMarkdown } from '@/composables/useMarkdown'
+import OntologySubgraphCard from '@/components/netqa/OntologySubgraphCard.vue'
 
 defineOptions({ name: 'NetQAView' })
 
@@ -373,6 +385,8 @@ interface SourceChunk {
   /** 课件/真题定位符：库内既有字符串也有 {slide: n} / {page: n} 形态 */
   locator?: string | Record<string, unknown> | null
   token_count?: number | null
+  /** 支架切片会带上其代表概念，用于子图节点联动高亮 */
+  concept_id?: string | null
 }
 
 interface NetQAResult {
@@ -462,6 +476,10 @@ const renderedAnswer = computed(() => {
 })
 
 const conceptBadges = computed(() => toBadges(result.value?.query_concepts))
+/** 子图种子：本次提问链接到的本体概念 */
+const conceptIds = computed(() => result.value?.query_concepts ?? [])
+/** 子图节点选中态：用于联动高亮证据切片 */
+const selectedConceptId = ref('')
 const scaffoldBadges = computed(() =>
   toBadges(isGraphMode.value ? result.value?.graph_concepts : result.value?.scaffold_concepts),
 )
@@ -597,6 +615,7 @@ async function handleSearch() {
   }
   abortAll()
   errorMessage.value = ''
+  selectedConceptId.value = ''
   searching.value = true
   isSearchResult.value = true
   controller = new AbortController()
@@ -625,6 +644,7 @@ async function handleAsk() {
   }
   abortAll()
   errorMessage.value = ''
+  selectedConceptId.value = ''
   asking.value = true
   streaming.value = true
   isSearchResult.value = false
