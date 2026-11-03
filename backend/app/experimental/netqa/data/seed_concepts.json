@@ -1,0 +1,4257 @@
+[
+ {
+  "id": "NET_CON_Architecture",
+  "name": "计算机网络体系结构",
+  "type": "CONCEPT",
+  "aliases": [
+   "网络体系结构",
+   "体系结构",
+   "计算机网络体系结构"
+  ]
+ },
+ {
+  "id": "NET_CON_Layering",
+  "name": "分层模型",
+  "type": "CONCEPT",
+  "aliases": [
+   "分层",
+   "分层模型",
+   "分层的体系结构"
+  ]
+ },
+ {
+  "id": "NET_CON_Protocol",
+  "name": "协议",
+  "type": "CONCEPT",
+  "aliases": [
+   "协议",
+   "网络协议"
+  ]
+ },
+ {
+  "id": "NET_CON_Service",
+  "name": "服务",
+  "type": "CONCEPT",
+  "aliases": [
+   "服务"
+  ]
+ },
+ {
+  "id": "NET_CON_Encapsulation",
+  "name": "封装",
+  "type": "CONCEPT",
+  "aliases": [
+   "封装",
+   "封装成帧",
+   "解封装"
+  ]
+ },
+ {
+  "id": "NET_CON_Header",
+  "name": "首部",
+  "type": "CONCEPT",
+  "aliases": [
+   "首部",
+   "报文首部",
+   "段首部",
+   "首部字段"
+  ]
+ },
+ {
+  "id": "NET_CON_PDU",
+  "name": "协议数据单元",
+  "type": "CONCEPT",
+  "aliases": [
+   "协议数据单元",
+   "PDU"
+  ]
+ },
+ {
+  "id": "NET_CON_Port",
+  "name": "端口",
+  "type": "CONCEPT",
+  "aliases": [
+   "端口",
+   "端口号"
+  ]
+ },
+ {
+  "id": "NET_CON_Delay",
+  "name": "时延",
+  "type": "CONCEPT",
+  "aliases": [
+   "时延",
+   "延迟"
+  ]
+ },
+ {
+  "id": "NET_CON_SendDelay",
+  "name": "发送时延",
+  "type": "CONCEPT",
+  "aliases": [
+   "发送时延"
+  ]
+ },
+ {
+  "id": "NET_CON_PropDelay",
+  "name": "传播时延",
+  "type": "CONCEPT",
+  "aliases": [
+   "传播时延",
+   "单程传播时延",
+   "单程端到端传播时延"
+  ]
+ },
+ {
+  "id": "NET_CON_ProcDelay",
+  "name": "处理时延",
+  "type": "CONCEPT",
+  "aliases": [
+   "处理时延"
+  ]
+ },
+ {
+  "id": "NET_CON_QueueDelay",
+  "name": "排队时延",
+  "type": "CONCEPT",
+  "aliases": [
+   "排队时延"
+  ]
+ },
+ {
+  "id": "NET_CON_Bandwidth",
+  "name": "带宽",
+  "type": "CONCEPT",
+  "aliases": [
+   "带宽"
+  ]
+ },
+ {
+  "id": "NET_CON_Throughput",
+  "name": "吞吐量",
+  "type": "CONCEPT",
+  "aliases": [
+   "吞吐量"
+  ]
+ },
+ {
+  "id": "NET_CON_RTT",
+  "name": "往返时延",
+  "type": "CONCEPT",
+  "aliases": [
+   "往返时延",
+   "RTT"
+  ]
+ },
+ {
+  "id": "NET_CON_BitRate",
+  "name": "比特率",
+  "type": "CONCEPT",
+  "aliases": [
+   "比特率",
+   "数据率"
+  ]
+ },
+ {
+  "id": "NET_CON_PacketLoss",
+  "name": "丢包率",
+  "type": "CONCEPT",
+  "aliases": [
+   "丢包率",
+   "分组丢失"
+  ]
+ },
+ {
+  "id": "NET_CON_Capacity",
+  "name": "信道容量",
+  "type": "CONCEPT",
+  "aliases": [
+   "信道容量",
+   "容量"
+  ]
+ },
+ {
+  "id": "NET_CON_Shannon",
+  "name": "香农定理",
+  "type": "CONCEPT",
+  "aliases": [
+   "香农定理",
+   "香农公式"
+  ]
+ },
+ {
+  "id": "NET_CON_Nyquist",
+  "name": "奈奎斯特定理",
+  "type": "CONCEPT",
+  "aliases": [
+   "奈奎斯特定理",
+   "奈奎斯特"
+  ]
+ },
+ {
+  "id": "NET_CON_Internet",
+  "name": "互联网",
+  "type": "CONCEPT",
+  "aliases": [
+   "互联网",
+   "Internet"
+  ]
+ },
+ {
+  "id": "NET_CON_EndToEnd",
+  "name": "端到端原则",
+  "type": "CONCEPT",
+  "aliases": [
+   "端到端原则",
+   "端到端通信",
+   "端到端的可靠交付",
+   "单程端到端"
+  ]
+ },
+ {
+  "id": "NET_CON_P2P",
+  "name": "对等通信",
+  "type": "CONCEPT",
+  "aliases": [
+   "P2P",
+   "对等",
+   "对等通信"
+  ]
+ },
+ {
+  "id": "NET_CON_Socket",
+  "name": "套接字",
+  "type": "CONCEPT",
+  "aliases": [
+   "套接字",
+   "socket"
+  ]
+ },
+ {
+  "id": "NET_CON_Edge",
+  "name": "网络边缘",
+  "type": "CONCEPT",
+  "aliases": [
+   "网络边缘",
+   "边缘"
+  ]
+ },
+ {
+  "id": "NET_CON_Signal",
+  "name": "信号",
+  "type": "CONCEPT",
+  "aliases": [
+   "信号",
+   "模拟信号",
+   "数字信号"
+  ]
+ },
+ {
+  "id": "NET_CON_Baseband",
+  "name": "基带信号",
+  "type": "CONCEPT",
+  "aliases": [
+   "基带信号"
+  ]
+ },
+ {
+  "id": "NET_ALG_Manchester",
+  "name": "曼彻斯特编码",
+  "type": "ALGORITHM",
+  "aliases": [
+   "曼彻斯特编码",
+   "曼彻斯特"
+  ]
+ },
+ {
+  "id": "NET_ALG_DiffManchester",
+  "name": "差分曼彻斯特编码",
+  "type": "ALGORITHM",
+  "aliases": [
+   "差分曼彻斯特编码",
+   "差分曼彻斯特"
+  ]
+ },
+ {
+  "id": "NET_ALG_NRZ",
+  "name": "不归零制",
+  "type": "ALGORITHM",
+  "aliases": [
+   "不归零制",
+   "非归零制"
+  ]
+ },
+ {
+  "id": "NET_ALG_RZ",
+  "name": "归零制",
+  "type": "ALGORITHM",
+  "aliases": [
+   "归零制"
+  ]
+ },
+ {
+  "id": "NET_ALG_AM",
+  "name": "调幅",
+  "type": "ALGORITHM",
+  "aliases": [
+   "调幅",
+   "幅度调制",
+   "AM"
+  ]
+ },
+ {
+  "id": "NET_ALG_FM",
+  "name": "调频",
+  "type": "ALGORITHM",
+  "aliases": [
+   "调频",
+   "频率调制",
+   "FM"
+  ]
+ },
+ {
+  "id": "NET_ALG_PM",
+  "name": "调相",
+  "type": "ALGORITHM",
+  "aliases": [
+   "调相",
+   "相位调制",
+   "PM"
+  ]
+ },
+ {
+  "id": "NET_CON_Modulation",
+  "name": "调制",
+  "type": "CONCEPT",
+  "aliases": [
+   "调制",
+   "带通调制",
+   "基带调制"
+  ]
+ },
+ {
+  "id": "NET_CON_Coding",
+  "name": "编码",
+  "type": "CONCEPT",
+  "aliases": [
+   "编码"
+  ]
+ },
+ {
+  "id": "NET_CON_Channel",
+  "name": "信道",
+  "type": "CONCEPT",
+  "aliases": [
+   "信道",
+   "物理信道",
+   "逻辑信道"
+  ]
+ },
+ {
+  "id": "NET_CON_Duplex",
+  "name": "双工方式",
+  "type": "CONCEPT",
+  "aliases": [
+   "双工"
+  ]
+ },
+ {
+  "id": "NET_CON_Simplex",
+  "name": "单工通信",
+  "type": "CONCEPT",
+  "aliases": [
+   "单工"
+  ]
+ },
+ {
+  "id": "NET_CON_HalfDuplex",
+  "name": "半双工通信",
+  "type": "CONCEPT",
+  "aliases": [
+   "半双工"
+  ]
+ },
+ {
+  "id": "NET_CON_FullDuplex",
+  "name": "全双工通信",
+  "type": "CONCEPT",
+  "aliases": [
+   "全双工"
+  ]
+ },
+ {
+  "id": "NET_CON_CongestionControl",
+  "name": "拥塞控制",
+  "type": "CONCEPT",
+  "aliases": [
+   "拥塞控制"
+  ]
+ },
+ {
+  "id": "NET_CON_CircuitSwitch",
+  "name": "电路交换",
+  "type": "CONCEPT",
+  "aliases": [
+   "电路交换"
+  ]
+ },
+ {
+  "id": "NET_CON_PacketSwitch",
+  "name": "分组交换",
+  "type": "CONCEPT",
+  "aliases": [
+   "分组交换",
+   "报文交换"
+  ]
+ },
+ {
+  "id": "NET_CON_VirtualCircuit",
+  "name": "虚电路服务",
+  "type": "CONCEPT",
+  "aliases": [
+   "虚电路服务",
+   "虚电路"
+  ]
+ },
+ {
+  "id": "NET_CON_DatagramService",
+  "name": "数据报服务",
+  "type": "CONCEPT",
+  "aliases": [
+   "数据报服务"
+  ]
+ },
+ {
+  "id": "NET_CON_StaticRoute",
+  "name": "静态路由",
+  "type": "CONCEPT",
+  "aliases": [
+   "静态路由"
+  ]
+ },
+ {
+  "id": "NET_CON_DynamicRoute",
+  "name": "动态路由",
+  "type": "CONCEPT",
+  "aliases": [
+   "动态路由"
+  ]
+ },
+ {
+  "id": "NET_CON_Broadcast",
+  "name": "广播",
+  "type": "CONCEPT",
+  "aliases": [
+   "广播",
+   "广播通信"
+  ]
+ },
+ {
+  "id": "NET_CON_Sampling",
+  "name": "采样",
+  "type": "CONCEPT",
+  "aliases": [
+   "采样",
+   "采样定理"
+  ]
+ },
+ {
+  "id": "NET_CON_Quantization",
+  "name": "量化",
+  "type": "CONCEPT",
+  "aliases": [
+   "量化",
+   "脉码调制",
+   "PCM"
+  ]
+ },
+ {
+  "id": "NET_CON_Spectrum",
+  "name": "频谱",
+  "type": "CONCEPT",
+  "aliases": [
+   "频谱"
+  ]
+ },
+ {
+  "id": "NET_CON_DataLink",
+  "name": "数据链路",
+  "type": "CONCEPT",
+  "aliases": [
+   "数据链路"
+  ]
+ },
+ {
+  "id": "NET_CON_Frame",
+  "name": "帧",
+  "type": "CONCEPT",
+  "aliases": [
+   "帧",
+   "以太帧",
+   "MAC 帧",
+   "帧格式"
+  ]
+ },
+ {
+  "id": "NET_CON_FrameDelim",
+  "name": "帧定界",
+  "type": "CONCEPT",
+  "aliases": [
+   "帧定界",
+   "帧开始",
+   "帧结束"
+  ]
+ },
+ {
+  "id": "NET_CON_Transparent",
+  "name": "透明传输",
+  "type": "CONCEPT",
+  "aliases": [
+   "透明传输"
+  ]
+ },
+ {
+  "id": "NET_ALG_BitStuffing",
+  "name": "比特填充法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "比特填充法",
+   "零比特填充"
+  ]
+ },
+ {
+  "id": "NET_ALG_CharStuffing",
+  "name": "字符填充法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "字符填充法"
+  ]
+ },
+ {
+  "id": "NET_CON_MACAddress",
+  "name": "MAC 地址",
+  "type": "CONCEPT",
+  "aliases": [
+   "MAC 地址",
+   "MAC",
+   "物理地址",
+   "硬件地址"
+  ]
+ },
+ {
+  "id": "NET_CON_Ethernet",
+  "name": "以太网",
+  "type": "CONCEPT",
+  "aliases": [
+   "以太网",
+   "Ethernet"
+  ]
+ },
+ {
+  "id": "NET_HW_Switch",
+  "name": "交换机",
+  "type": "HARDWARE",
+  "aliases": [
+   "交换机",
+   "以太网交换机"
+  ]
+ },
+ {
+  "id": "NET_HW_Hub",
+  "name": "集线器",
+  "type": "HARDWARE",
+  "aliases": [
+   "集线器",
+   "集线 Hub"
+  ]
+ },
+ {
+  "id": "NET_CON_SelfLearning",
+  "name": "交换机自学习",
+  "type": "CONCEPT",
+  "aliases": [
+   "自学习",
+   "自学习功能"
+  ]
+ },
+ {
+  "id": "NET_DS_ForwardTable",
+  "name": "转发表",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "转发表",
+   "交换表",
+   "MAC 地址表"
+  ]
+ },
+ {
+  "id": "NET_CON_CollisionDomain",
+  "name": "碰撞域",
+  "type": "CONCEPT",
+  "aliases": [
+   "碰撞域",
+   "冲突域"
+  ]
+ },
+ {
+  "id": "NET_CON_BroadcastDomain",
+  "name": "广播域",
+  "type": "CONCEPT",
+  "aliases": [
+   "广播域"
+  ]
+ },
+ {
+  "id": "NET_ALG_CSMACD",
+  "name": "CSMA/CD",
+  "type": "ALGORITHM",
+  "aliases": [
+   "CSMA/CD",
+   "载波监听多点接入/碰撞检测"
+  ]
+ },
+ {
+  "id": "NET_CON_Contention",
+  "name": "争用期",
+  "type": "CONCEPT",
+  "aliases": [
+   "争用期"
+  ]
+ },
+ {
+  "id": "NET_CON_MinFrameLen",
+  "name": "最小帧长",
+  "type": "CONCEPT",
+  "aliases": [
+   "最小帧长"
+  ]
+ },
+ {
+  "id": "NET_CON_BitError",
+  "name": "比特差错",
+  "type": "CONCEPT",
+  "aliases": [
+   "比特差错"
+  ]
+ },
+ {
+  "id": "NET_ALG_CRC",
+  "name": "CRC 校验",
+  "type": "ALGORITHM",
+  "aliases": [
+   "CRC 校验",
+   "循环冗余校验",
+   "CRC"
+  ]
+ },
+ {
+  "id": "NET_CON_ErrorDetect",
+  "name": "差错检测",
+  "type": "CONCEPT",
+  "aliases": [
+   "差错检测",
+   "差错控制"
+  ]
+ },
+ {
+  "id": "NET_CON_PPP",
+  "name": "PPP 协议",
+  "type": "CONCEPT",
+  "aliases": [
+   "PPP 协议",
+   "点对点协议",
+   "PPP"
+  ]
+ },
+ {
+  "id": "NET_CON_BroadcastChannel",
+  "name": "广播信道",
+  "type": "CONCEPT",
+  "aliases": [
+   "广播信道"
+  ]
+ },
+ {
+  "id": "NET_ALG_FDM",
+  "name": "频分复用",
+  "type": "ALGORITHM",
+  "aliases": [
+   "频分复用",
+   "FDM"
+  ]
+ },
+ {
+  "id": "NET_ALG_TDM",
+  "name": "时分复用",
+  "type": "ALGORITHM",
+  "aliases": [
+   "时分复用",
+   "TDM"
+  ]
+ },
+ {
+  "id": "NET_ALG_CDMA",
+  "name": "码分复用",
+  "type": "ALGORITHM",
+  "aliases": [
+   "码分复用",
+   "CDMA"
+  ]
+ },
+ {
+  "id": "NET_CON_Multiplexing",
+  "name": "多路复用",
+  "type": "CONCEPT",
+  "aliases": [
+   "多路复用",
+   "复用"
+  ]
+ },
+ {
+  "id": "NET_ALG_BinaryBackoff",
+  "name": "二进制指数退避",
+  "type": "ALGORITHM",
+  "aliases": [
+   "二进制指数退避",
+   "指数退避"
+  ]
+ },
+ {
+  "id": "NET_CON_Lan",
+  "name": "局域网",
+  "type": "CONCEPT",
+  "aliases": [
+   "局域网",
+   "LAN"
+  ]
+ },
+ {
+  "id": "NET_ALG_StopWait",
+  "name": "停止等待协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "停-等协议",
+   "停止等待协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_GBN",
+  "name": "后退 N 帧协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "后退 N 帧协议",
+   "GBN"
+  ]
+ },
+ {
+  "id": "NET_ALG_SR",
+  "name": "选择重传协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "选择重传协议",
+   "SR"
+  ]
+ },
+ {
+  "id": "NET_CON_SlidingWindow",
+  "name": "滑动窗口",
+  "type": "CONCEPT",
+  "aliases": [
+   "滑动窗口"
+  ]
+ },
+ {
+  "id": "NET_CON_ARQ",
+  "name": "自动重传请求",
+  "type": "CONCEPT",
+  "aliases": [
+   "ARQ",
+   "自动重传请求"
+  ]
+ },
+ {
+  "id": "NET_CON_SequenceNum",
+  "name": "序号",
+  "type": "CONCEPT",
+  "aliases": [
+   "序号",
+   "序号空间"
+  ]
+ },
+ {
+  "id": "NET_CON_Ack",
+  "name": "确认",
+  "type": "CONCEPT",
+  "aliases": [
+   "确认",
+   "确认号"
+  ]
+ },
+ {
+  "id": "NET_CON_TimeoutRetrans",
+  "name": "超时重传",
+  "type": "CONCEPT",
+  "aliases": [
+   "超时重传",
+   "重传定时器"
+  ]
+ },
+ {
+  "id": "NET_CON_ChannelUtil",
+  "name": "信道利用率",
+  "type": "CONCEPT",
+  "aliases": [
+   "信道利用率"
+  ]
+ },
+ {
+  "id": "NET_CON_VLAN",
+  "name": "VLAN",
+  "type": "CONCEPT",
+  "aliases": [
+   "VLAN",
+   "虚拟局域网"
+  ]
+ },
+ {
+  "id": "NET_CON_NetworkLayer",
+  "name": "网络层",
+  "type": "CONCEPT",
+  "aliases": [
+   "网络层",
+   "网际层"
+  ]
+ },
+ {
+  "id": "NET_CON_IP",
+  "name": "网际协议 IP",
+  "type": "CONCEPT",
+  "aliases": [
+   "IP",
+   "IP 协议",
+   "网际协议"
+  ]
+ },
+ {
+  "id": "NET_CON_IPv4",
+  "name": "IPv4 地址",
+  "type": "CONCEPT",
+  "aliases": [
+   "IPv4",
+   "IPv4 地址",
+   "IP 地址"
+  ]
+ },
+ {
+  "id": "NET_CON_NetHost",
+  "name": "网络号与主机号",
+  "type": "CONCEPT",
+  "aliases": [
+   "网络号",
+   "主机号"
+  ]
+ },
+ {
+  "id": "NET_CON_SubnetMask",
+  "name": "子网掩码",
+  "type": "CONCEPT",
+  "aliases": [
+   "子网掩码",
+   "掩码"
+  ]
+ },
+ {
+  "id": "NET_CON_CIDR",
+  "name": "CIDR",
+  "type": "CONCEPT",
+  "aliases": [
+   "CIDR",
+   "IP 前缀"
+  ]
+ },
+ {
+  "id": "NET_CON_Subnet",
+  "name": "划分子网",
+  "type": "CONCEPT",
+  "aliases": [
+   "划分子网",
+   "子网划分",
+   "三级 IP 地址"
+  ]
+ },
+ {
+  "id": "NET_CON_Supernet",
+  "name": "超网与路由聚合",
+  "type": "CONCEPT",
+  "aliases": [
+   "超网",
+   "路由聚合",
+   "构造超网"
+  ]
+ },
+ {
+  "id": "NET_CON_RouteTable",
+  "name": "路由表",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "路由表"
+  ]
+ },
+ {
+  "id": "NET_HW_Router",
+  "name": "路由器",
+  "type": "HARDWARE",
+  "aliases": [
+   "路由器"
+  ]
+ },
+ {
+  "id": "NET_CON_NextHop",
+  "name": "下一跳地址",
+  "type": "CONCEPT",
+  "aliases": [
+   "下一跳地址",
+   "下一跳"
+  ]
+ },
+ {
+  "id": "NET_CON_DefaultRoute",
+  "name": "默认路由",
+  "type": "CONCEPT",
+  "aliases": [
+   "默认路由"
+  ]
+ },
+ {
+  "id": "NET_ALG_ARP",
+  "name": "ARP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "ARP",
+   "地址解析协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_ICMP",
+  "name": "ICMP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "ICMP",
+   "网际控制报文协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_PING",
+  "name": "ping 命令",
+  "type": "ALGORITHM",
+  "aliases": [
+   "ping",
+   "PING"
+  ]
+ },
+ {
+  "id": "NET_ALG_Traceroute",
+  "name": "tracert 命令",
+  "type": "ALGORITHM",
+  "aliases": [
+   "tracert",
+   "traceroute"
+  ]
+ },
+ {
+  "id": "NET_CON_NAT",
+  "name": "NAT 转换",
+  "type": "CONCEPT",
+  "aliases": [
+   "NAT",
+   "网络地址转换",
+   "NAT 转换表"
+  ]
+ },
+ {
+  "id": "NET_STATE_IPv4Exhaust",
+  "name": "IPv4 地址枯竭",
+  "type": "STATE",
+  "aliases": [
+   "IPv4 地址枯竭",
+   "地址枯竭",
+   "IP 地址耗尽",
+   "32 位地址已经耗尽",
+   "地址空间最终将全部耗尽"
+  ]
+ },
+ {
+  "id": "NET_CON_BestEffort",
+  "name": "尽力而为交付",
+  "type": "CONCEPT",
+  "aliases": [
+   "尽力而为交付",
+   "尽最大努力交付",
+   "尽最大努力的交付",
+   "最大努力交付"
+  ]
+ },
+ {
+  "id": "NET_CON_AutonomousSystem",
+  "name": "自治系统",
+  "type": "CONCEPT",
+  "aliases": [
+   "自治系统",
+   "AS"
+  ]
+ },
+ {
+  "id": "NET_ALG_RIP",
+  "name": "RIP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "RIP",
+   "距离矢量路由协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_OSPF",
+  "name": "OSPF 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "OSPF",
+   "链路状态路由协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_BGP",
+  "name": "BGP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "BGP",
+   "边界网关协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_DistanceVector",
+  "name": "距离矢量算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "距离矢量算法",
+   "距离向量算法"
+  ]
+ },
+ {
+  "id": "NET_ALG_LinkState",
+  "name": "链路状态算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "链路状态算法",
+   "链路状态协议",
+   "链路状态路由"
+  ]
+ },
+ {
+  "id": "NET_ALG_Dijkstra",
+  "name": "Dijkstra 算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "Dijkstra",
+   "迪杰斯特拉"
+  ]
+ },
+ {
+  "id": "NET_CON_Multicast",
+  "name": "组播",
+  "type": "CONCEPT",
+  "aliases": [
+   "组播",
+   "多播"
+  ]
+ },
+ {
+  "id": "NET_CON_TTL",
+  "name": "TTL",
+  "type": "CONCEPT",
+  "aliases": [
+   "TTL",
+   "生存时间"
+  ]
+ },
+ {
+  "id": "NET_CON_Tunnel",
+  "name": "隧道",
+  "type": "CONCEPT",
+  "aliases": [
+   "隧道",
+   "隧道模式"
+  ]
+ },
+ {
+  "id": "NET_CON_IPv6",
+  "name": "IPv6",
+  "type": "CONCEPT",
+  "aliases": [
+   "IPv6"
+  ]
+ },
+ {
+  "id": "NET_CON_SLAAC",
+  "name": "无状态地址自动配置",
+  "type": "CONCEPT",
+  "aliases": [
+   "无状态地址自动配置",
+   "SLAAC",
+   "即插即用",
+   "自动配置"
+  ]
+ },
+ {
+  "id": "NET_CON_NeighborDiscovery",
+  "name": "邻居发现",
+  "type": "CONCEPT",
+  "aliases": [
+   "邻居发现",
+   "邻站发现",
+   "ND 协议",
+   "Neighbor-Discovery"
+  ]
+ },
+ {
+  "id": "NET_CON_IPHeader",
+  "name": "IP 数据报首部",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "IP 数据报首部"
+  ]
+ },
+ {
+  "id": "NET_CON_Checksum",
+  "name": "校验和",
+  "type": "CONCEPT",
+  "aliases": [
+   "校验和",
+   "首部检验和"
+  ]
+ },
+ {
+  "id": "NET_STATE_RoutingLoop",
+  "name": "路由环路",
+  "type": "STATE",
+  "aliases": [
+   "路由环路",
+   "环路"
+  ]
+ },
+ {
+  "id": "NET_CON_HotPotato",
+  "name": "热土豆路由",
+  "type": "ALGORITHM",
+  "aliases": [
+   "热土豆",
+   "热土豆路由",
+   "比较好的路由"
+  ]
+ },
+ {
+  "id": "NET_CON_Transport",
+  "name": "传输层",
+  "type": "CONCEPT",
+  "aliases": [
+   "传输层",
+   "运输层"
+  ]
+ },
+ {
+  "id": "NET_ALG_UDP",
+  "name": "UDP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "UDP",
+   "用户数据报协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_TCP",
+  "name": "TCP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "TCP",
+   "传输控制协议"
+  ]
+ },
+ {
+  "id": "NET_CON_ThreeWayHandshake",
+  "name": "三次握手",
+  "type": "CONCEPT",
+  "aliases": [
+   "三次握手",
+   "三报文握手",
+   "TCP 连接建立"
+  ]
+ },
+ {
+  "id": "NET_CON_FourWayTeardown",
+  "name": "四次挥手",
+  "type": "CONCEPT",
+  "aliases": [
+   "四次挥手",
+   "TCP 连接释放"
+  ]
+ },
+ {
+  "id": "NET_CON_SendWindow",
+  "name": "发送窗口",
+  "type": "CONCEPT",
+  "aliases": [
+   "发送窗口"
+  ]
+ },
+ {
+  "id": "NET_CON_RecvWindow",
+  "name": "接收窗口",
+  "type": "CONCEPT",
+  "aliases": [
+   "接收窗口",
+   "rwnd"
+  ]
+ },
+ {
+  "id": "NET_CON_CongestionWindow",
+  "name": "拥塞窗口",
+  "type": "CONCEPT",
+  "aliases": [
+   "拥塞窗口",
+   "cwnd"
+  ]
+ },
+ {
+  "id": "NET_ALG_SlowStart",
+  "name": "慢开始算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "慢开始",
+   "slow start"
+  ]
+ },
+ {
+  "id": "NET_ALG_CongestionAvoid",
+  "name": "拥塞避免算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "拥塞避免"
+  ]
+ },
+ {
+  "id": "NET_ALG_FastRetransmit",
+  "name": "快重传算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "快重传"
+  ]
+ },
+ {
+  "id": "NET_ALG_FastRecovery",
+  "name": "快恢复算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "快恢复"
+  ]
+ },
+ {
+  "id": "NET_CON_Ssthresh",
+  "name": "慢开始门限",
+  "type": "CONCEPT",
+  "aliases": [
+   "慢开始门限",
+   "ssthresh"
+  ]
+ },
+ {
+  "id": "NET_STATE_Congestion",
+  "name": "拥塞",
+  "type": "STATE",
+  "aliases": [
+   "拥塞"
+  ]
+ },
+ {
+  "id": "NET_STATE_CongestionCollapse",
+  "name": "拥塞崩溃",
+  "type": "STATE",
+  "aliases": [
+   "拥塞崩溃",
+   "死锁（吞吐量 = 0）",
+   "网络性能恶化"
+  ]
+ },
+ {
+  "id": "NET_CON_FlowControl",
+  "name": "流量控制",
+  "type": "CONCEPT",
+  "aliases": [
+   "流量控制"
+  ]
+ },
+ {
+  "id": "NET_CON_ByteStream",
+  "name": "字节流",
+  "type": "CONCEPT",
+  "aliases": [
+   "字节流"
+  ]
+ },
+ {
+  "id": "NET_STATE_TimeWait",
+  "name": "TIME-WAIT 状态",
+  "type": "STATE",
+  "aliases": [
+   "TIME-WAIT",
+   "TIME_WAIT"
+  ]
+ },
+ {
+  "id": "NET_CON_ApplicationLayer",
+  "name": "应用层",
+  "type": "CONCEPT",
+  "aliases": [
+   "应用层"
+  ]
+ },
+ {
+  "id": "NET_ALG_DNS",
+  "name": "DNS 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "DNS",
+   "域名系统",
+   "DNS 协议"
+  ]
+ },
+ {
+  "id": "NET_CON_DomainName",
+  "name": "域名",
+  "type": "CONCEPT",
+  "aliases": [
+   "域名"
+  ]
+ },
+ {
+  "id": "NET_CON_RootServer",
+  "name": "根域名服务器",
+  "type": "CONCEPT",
+  "aliases": [
+   "根域名服务器",
+   "根服务器"
+  ]
+ },
+ {
+  "id": "NET_CON_TLDServer",
+  "name": "顶级域名服务器",
+  "type": "CONCEPT",
+  "aliases": [
+   "顶级域名服务器",
+   "TLD"
+  ]
+ },
+ {
+  "id": "NET_CON_LocalDNSServer",
+  "name": "本地域名服务器",
+  "type": "CONCEPT",
+  "aliases": [
+   "本地域名服务器"
+  ]
+ },
+ {
+  "id": "NET_CON_IterativeQuery",
+  "name": "迭代查询",
+  "type": "CONCEPT",
+  "aliases": [
+   "迭代查询"
+  ]
+ },
+ {
+  "id": "NET_CON_RecursiveQuery",
+  "name": "递归查询",
+  "type": "CONCEPT",
+  "aliases": [
+   "递归查询"
+  ]
+ },
+ {
+  "id": "NET_CON_DNSCache",
+  "name": "DNS 高速缓存",
+  "type": "CONCEPT",
+  "aliases": [
+   "高速缓存",
+   "DNS 缓存"
+  ]
+ },
+ {
+  "id": "NET_ALG_HTTP",
+  "name": "HTTP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "HTTP",
+   "超文本传送协议"
+  ]
+ },
+ {
+  "id": "NET_CON_URL",
+  "name": "URL",
+  "type": "CONCEPT",
+  "aliases": [
+   "URL",
+   "统一资源定位符"
+  ]
+ },
+ {
+  "id": "NET_CON_HTML",
+  "name": "HTML",
+  "type": "CONCEPT",
+  "aliases": [
+   "HTML",
+   "超文本标记语言"
+  ]
+ },
+ {
+  "id": "NET_HW_Browser",
+  "name": "浏览器",
+  "type": "HARDWARE",
+  "aliases": [
+   "浏览器"
+  ]
+ },
+ {
+  "id": "NET_HW_WebServer",
+  "name": "Web 服务器",
+  "type": "HARDWARE",
+  "aliases": [
+   "Web 服务器",
+   "万维网服务器"
+  ]
+ },
+ {
+  "id": "NET_HW_Proxy",
+  "name": "代理服务器",
+  "type": "HARDWARE",
+  "aliases": [
+   "代理服务器"
+  ]
+ },
+ {
+  "id": "NET_CON_Cookie",
+  "name": "Cookie",
+  "type": "CONCEPT",
+  "aliases": [
+   "Cookie",
+   "电子 cookie"
+  ]
+ },
+ {
+  "id": "NET_ALG_FTP",
+  "name": "FTP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "FTP",
+   "文件传送协议"
+  ]
+ },
+ {
+  "id": "NET_CON_FTPControl",
+  "name": "FTP 控制连接",
+  "type": "CONCEPT",
+  "aliases": [
+   "控制连接"
+  ]
+ },
+ {
+  "id": "NET_CON_FTPData",
+  "name": "FTP 数据连接",
+  "type": "CONCEPT",
+  "aliases": [
+   "数据连接"
+  ]
+ },
+ {
+  "id": "NET_ALG_SMTP",
+  "name": "SMTP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "SMTP",
+   "简单邮件传送协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_POP3",
+  "name": "POP3 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "POP3"
+  ]
+ },
+ {
+  "id": "NET_ALG_IMAP",
+  "name": "IMAP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "IMAP"
+  ]
+ },
+ {
+  "id": "NET_ALG_DHCP",
+  "name": "DHCP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "DHCP",
+   "动态主机配置协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_SNMP",
+  "name": "SNMP 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "SNMP",
+   "简单网络管理协议"
+  ]
+ },
+ {
+  "id": "NET_CON_Mailbox",
+  "name": "邮箱",
+  "type": "CONCEPT",
+  "aliases": [
+   "邮箱",
+   "用户代理"
+  ]
+ },
+ {
+  "id": "NET_CON_MIME",
+  "name": "MIME",
+  "type": "CONCEPT",
+  "aliases": [
+   "MIME"
+  ]
+ },
+ {
+  "id": "NET_CON_Cryptography",
+  "name": "密码技术",
+  "type": "CONCEPT",
+  "aliases": [
+   "密码",
+   "密码技术",
+   "密码学"
+  ]
+ },
+ {
+  "id": "NET_CON_Plaintext",
+  "name": "明文",
+  "type": "CONCEPT",
+  "aliases": [
+   "明文"
+  ]
+ },
+ {
+  "id": "NET_CON_Ciphertext",
+  "name": "密文",
+  "type": "CONCEPT",
+  "aliases": [
+   "密文"
+  ]
+ },
+ {
+  "id": "NET_CON_Key",
+  "name": "密钥",
+  "type": "CONCEPT",
+  "aliases": [
+   "密钥"
+  ]
+ },
+ {
+  "id": "NET_ALG_SymmetricKey",
+  "name": "对称密钥密码体制",
+  "type": "ALGORITHM",
+  "aliases": [
+   "对称密钥",
+   "对称密码体制"
+  ]
+ },
+ {
+  "id": "NET_ALG_PublicKey",
+  "name": "公钥密码体制",
+  "type": "ALGORITHM",
+  "aliases": [
+   "公钥密码体制",
+   "公钥",
+   "非对称密码体制"
+  ]
+ },
+ {
+  "id": "NET_ALG_Hash",
+  "name": "单向散列函数",
+  "type": "ALGORITHM",
+  "aliases": [
+   "单向散列函数",
+   "散列函数"
+  ]
+ },
+ {
+  "id": "NET_CON_MACDigest",
+  "name": "报文鉴别码",
+  "type": "CONCEPT",
+  "aliases": [
+   "报文鉴别码"
+  ]
+ },
+ {
+  "id": "NET_CON_DigitalSignature",
+  "name": "数字签名",
+  "type": "CONCEPT",
+  "aliases": [
+   "数字签名"
+  ]
+ },
+ {
+  "id": "NET_CON_CA",
+  "name": "CA 认证中心",
+  "type": "CONCEPT",
+  "aliases": [
+   "CA",
+   "认证中心",
+   "CA 证书"
+  ]
+ },
+ {
+  "id": "NET_CON_X509",
+  "name": "X.509 证书",
+  "type": "CONCEPT",
+  "aliases": [
+   "X.509",
+   "X.509 证书"
+  ]
+ },
+ {
+  "id": "NET_CON_PKI",
+  "name": "PKI 公钥基础设施",
+  "type": "CONCEPT",
+  "aliases": [
+   "PKI",
+   "公钥基础设施"
+  ]
+ },
+ {
+  "id": "NET_ALG_Kerberos",
+  "name": "Kerberos 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "Kerberos"
+  ]
+ },
+ {
+  "id": "NET_CON_KDC",
+  "name": "密钥分发中心",
+  "type": "CONCEPT",
+  "aliases": [
+   "密钥分发中心",
+   "KDC"
+  ]
+ },
+ {
+  "id": "NET_ALG_IPsec",
+  "name": "IPsec 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "IPsec",
+   "ESP",
+   "AH"
+  ]
+ },
+ {
+  "id": "NET_CON_Firewall",
+  "name": "防火墙",
+  "type": "CONCEPT",
+  "aliases": [
+   "防火墙"
+  ]
+ },
+ {
+  "id": "NET_STATE_ReplayAttack",
+  "name": "重放攻击",
+  "type": "STATE",
+  "aliases": [
+   "重放攻击"
+  ]
+ },
+ {
+  "id": "NET_CON_Nonce",
+  "name": "不重数",
+  "type": "CONCEPT",
+  "aliases": [
+   "不重数",
+   "一次性随机数"
+  ]
+ },
+ {
+  "id": "NET_CON_E2EEncryption",
+  "name": "端到端加密",
+  "type": "CONCEPT",
+  "aliases": [
+   "端到端加密",
+   "运输层安全",
+   "端系统的加密"
+  ]
+ },
+ {
+  "id": "NET_CON_WLAN",
+  "name": "无线局域网",
+  "type": "CONCEPT",
+  "aliases": [
+   "无线局域网",
+   "WLAN"
+  ]
+ },
+ {
+  "id": "NET_ALG_80211",
+  "name": "802.11 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "802.11",
+   "IEEE 802.11"
+  ]
+ },
+ {
+  "id": "NET_CON_BSS",
+  "name": "基本服务集 BSS",
+  "type": "CONCEPT",
+  "aliases": [
+   "BSS",
+   "基本服务集"
+  ]
+ },
+ {
+  "id": "NET_CON_ESS",
+  "name": "扩展服务集 ESS",
+  "type": "CONCEPT",
+  "aliases": [
+   "ESS",
+   "扩展服务集"
+  ]
+ },
+ {
+  "id": "NET_HW_AP",
+  "name": "接入点 AP",
+  "type": "HARDWARE",
+  "aliases": [
+   "接入点",
+   "AP"
+  ]
+ },
+ {
+  "id": "NET_ALG_CSMACA",
+  "name": "CSMA/CA 协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "CSMA/CA"
+  ]
+ },
+ {
+  "id": "NET_CON_IFS",
+  "name": "帧间间隔",
+  "type": "CONCEPT",
+  "aliases": [
+   "帧间间隔",
+   "IFS"
+  ]
+ },
+ {
+  "id": "NET_STATE_HiddenStation",
+  "name": "隐蔽站问题",
+  "type": "STATE",
+  "aliases": [
+   "隐蔽站"
+  ]
+ },
+ {
+  "id": "NET_STATE_ExposedStation",
+  "name": "暴露站问题",
+  "type": "STATE",
+  "aliases": [
+   "暴露站"
+  ]
+ },
+ {
+  "id": "NET_ALG_RTSCTS",
+  "name": "RTS/CTS 机制",
+  "type": "ALGORITHM",
+  "aliases": [
+   "RTS",
+   "CTS",
+   "RTS/CTS"
+  ]
+ },
+ {
+  "id": "NET_CON_WPAN",
+  "name": "无线个人区域网",
+  "type": "CONCEPT",
+  "aliases": [
+   "无线个人区域网",
+   "WPAN"
+  ]
+ },
+ {
+  "id": "NET_CON_WMAN",
+  "name": "无线城域网",
+  "type": "CONCEPT",
+  "aliases": [
+   "无线城域网",
+   "WMAN"
+  ]
+ },
+ {
+  "id": "NET_CON_Cellular",
+  "name": "蜂窝移动网",
+  "type": "CONCEPT",
+  "aliases": [
+   "蜂窝移动网",
+   "移动通信"
+  ]
+ },
+ {
+  "id": "NET_CON_MobileIP",
+  "name": "移动 IP",
+  "type": "CONCEPT",
+  "aliases": [
+   "移动 IP"
+  ]
+ },
+ {
+  "id": "NET_CON_AdHoc",
+  "name": "移动自组网络",
+  "type": "CONCEPT",
+  "aliases": [
+   "移动自组网络",
+   "自组网络"
+  ]
+ },
+ {
+  "id": "NET_ALG_OFDM",
+  "name": "OFDM",
+  "type": "ALGORITHM",
+  "aliases": [
+   "OFDM",
+   "正交频分复用"
+  ]
+ },
+ {
+  "id": "NET_ALG_DSSS",
+  "name": "直接序列扩频",
+  "type": "ALGORITHM",
+  "aliases": [
+   "DSSS",
+   "直接序列扩频"
+  ]
+ },
+ {
+  "id": "NET_ALG_FHSS",
+  "name": "跳频扩频",
+  "type": "ALGORITHM",
+  "aliases": [
+   "FHSS",
+   "跳频扩频"
+  ]
+ },
+ {
+  "id": "NET_CON_ARPANET",
+  "name": "ARPANET",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ISP",
+  "name": "互联网服务提供者",
+  "type": "CONCEPT",
+  "aliases": [
+   "ISP"
+  ]
+ },
+ {
+  "id": "NET_CON_IXP",
+  "name": "互联网交换点",
+  "type": "CONCEPT",
+  "aliases": [
+   "IXP"
+  ]
+ },
+ {
+  "id": "NET_CON_RFC",
+  "name": "RFC 文档",
+  "type": "CONCEPT",
+  "aliases": [
+   "RFC"
+  ]
+ },
+ {
+  "id": "NET_CON_ClientServer",
+  "name": "客户-服务器方式",
+  "type": "CONCEPT",
+  "aliases": [
+   "客户-服务器",
+   "客户/服务器",
+   "C/S 方式"
+  ]
+ },
+ {
+  "id": "NET_CON_CoreNetwork",
+  "name": "网络核心部分",
+  "type": "CONCEPT",
+  "aliases": [
+   "核心部分",
+   "网络核心"
+  ]
+ },
+ {
+  "id": "NET_CON_StoreForward",
+  "name": "存储转发",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_WAN",
+  "name": "广域网",
+  "type": "CONCEPT",
+  "aliases": [
+   "WAN"
+  ]
+ },
+ {
+  "id": "NET_CON_MAN",
+  "name": "城域网",
+  "type": "CONCEPT",
+  "aliases": [
+   "MAN"
+  ]
+ },
+ {
+  "id": "NET_CON_PAN",
+  "name": "个人区域网",
+  "type": "CONCEPT",
+  "aliases": [
+   "PAN"
+  ]
+ },
+ {
+  "id": "NET_CON_PublicNet",
+  "name": "公用网",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_PrivateNet",
+  "name": "专用网",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_AN",
+  "name": "接入网",
+  "type": "CONCEPT",
+  "aliases": [
+   "本地接入网"
+  ]
+ },
+ {
+  "id": "NET_CON_Rate",
+  "name": "速率",
+  "type": "CONCEPT",
+  "aliases": [
+   "额定速率"
+  ]
+ },
+ {
+  "id": "NET_CON_BDP",
+  "name": "时延带宽积",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_LinkUtil",
+  "name": "网络利用率",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_OSI",
+  "name": "OSI 参考模型",
+  "type": "CONCEPT",
+  "aliases": [
+   "OSI",
+   "开放系统互连基本参考模型",
+   "七层协议"
+  ]
+ },
+ {
+  "id": "NET_CON_TCPIPModel",
+  "name": "TCP/IP 体系结构",
+  "type": "CONCEPT",
+  "aliases": [
+   "TCP/IP 的体系结构",
+   "四层协议"
+  ]
+ },
+ {
+  "id": "NET_CON_FiveLayerModel",
+  "name": "五层协议的体系结构",
+  "type": "CONCEPT",
+  "aliases": [
+   "五层协议"
+  ]
+ },
+ {
+  "id": "NET_CON_Entity",
+  "name": "对等实体",
+  "type": "CONCEPT",
+  "aliases": [
+   "实体",
+   "对等层"
+  ]
+ },
+ {
+  "id": "NET_CON_SAP",
+  "name": "服务访问点",
+  "type": "CONCEPT",
+  "aliases": [
+   "SAP"
+  ]
+ },
+ {
+  "id": "NET_DS_SDU",
+  "name": "服务数据单元",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "SDU"
+  ]
+ },
+ {
+  "id": "NET_CON_Syntax",
+  "name": "语法",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Semantics",
+  "name": "语义",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Timing",
+  "name": "同步",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_PhysicalLayer",
+  "name": "物理层",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_PresentationLayer",
+  "name": "表示层",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_SessionLayer",
+  "name": "会话层",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Host",
+  "name": "主机",
+  "type": "CONCEPT",
+  "aliases": [
+   "端系统"
+  ]
+ },
+ {
+  "id": "NET_HW_Server",
+  "name": "服务器",
+  "type": "HARDWARE",
+  "aliases": []
+ },
+ {
+  "id": "NET_HW_Client",
+  "name": "客户机",
+  "type": "HARDWARE",
+  "aliases": [
+   "客户"
+  ]
+ },
+ {
+  "id": "NET_CON_MechChar",
+  "name": "机械特性",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ElecChar",
+  "name": "电气特性",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_FuncChar",
+  "name": "功能特性",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ProcChar",
+  "name": "过程特性",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_SyncTrans",
+  "name": "同步传输",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_AsyncTrans",
+  "name": "异步传输",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_CodeElement",
+  "name": "码元",
+  "type": "CONCEPT",
+  "aliases": [
+   "码元传输速率"
+  ]
+ },
+ {
+  "id": "NET_ALG_QAM",
+  "name": "正交振幅调制",
+  "type": "ALGORITHM",
+  "aliases": [
+   "QAM"
+  ]
+ },
+ {
+  "id": "NET_ALG_FSK",
+  "name": "FSK",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_ASK",
+  "name": "ASK",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_PSK",
+  "name": "PSK",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_SNR",
+  "name": "信噪比",
+  "type": "CONCEPT",
+  "aliases": [
+   "S/N"
+  ]
+ },
+ {
+  "id": "NET_STATE_ISI",
+  "name": "码间串扰",
+  "type": "STATE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_GuidedMedia",
+  "name": "导引型传输媒体",
+  "type": "CONCEPT",
+  "aliases": [
+   "导引型"
+  ]
+ },
+ {
+  "id": "NET_CON_UnguidedMedia",
+  "name": "非导引型传输媒体",
+  "type": "CONCEPT",
+  "aliases": [
+   "非导引型"
+  ]
+ },
+ {
+  "id": "NET_HW_TwistedPair",
+  "name": "双绞线",
+  "type": "HARDWARE",
+  "aliases": [
+   "屏蔽双绞线",
+   "无屏蔽双绞线",
+   "UTP",
+   "STP"
+  ]
+ },
+ {
+  "id": "NET_HW_CoaxialCable",
+  "name": "同轴电缆",
+  "type": "HARDWARE",
+  "aliases": []
+ },
+ {
+  "id": "NET_HW_OpticalFiber",
+  "name": "光纤",
+  "type": "HARDWARE",
+  "aliases": [
+   "光缆"
+  ]
+ },
+ {
+  "id": "NET_CON_MultiModeFiber",
+  "name": "多模光纤",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_SingleModeFiber",
+  "name": "单模光纤",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Microwave",
+  "name": "微波通信",
+  "type": "CONCEPT",
+  "aliases": [
+   "微波",
+   "地面微波接力"
+  ]
+ },
+ {
+  "id": "NET_CON_Satellite",
+  "name": "卫星通信",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_STDM",
+  "name": "统计时分复用",
+  "type": "ALGORITHM",
+  "aliases": [
+   "STDM"
+  ]
+ },
+ {
+  "id": "NET_ALG_WDM",
+  "name": "波分复用",
+  "type": "ALGORITHM",
+  "aliases": [
+   "WDM"
+  ]
+ },
+ {
+  "id": "NET_DS_ChipSeq",
+  "name": "码片序列",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "码片"
+  ]
+ },
+ {
+  "id": "NET_CON_OrthogonalCode",
+  "name": "正交",
+  "type": "CONCEPT",
+  "aliases": [
+   "规格化内积"
+  ]
+ },
+ {
+  "id": "NET_CON_SONET",
+  "name": "同步光纤网",
+  "type": "CONCEPT",
+  "aliases": [
+   "SONET",
+   "同步数字系列",
+   "SDH"
+  ]
+ },
+ {
+  "id": "NET_CON_ADSL",
+  "name": "非对称数字用户线",
+  "type": "CONCEPT",
+  "aliases": [
+   "ADSL"
+  ]
+ },
+ {
+  "id": "NET_ALG_DMT",
+  "name": "离散多音调",
+  "type": "ALGORITHM",
+  "aliases": [
+   "DMT"
+  ]
+ },
+ {
+  "id": "NET_CON_HFC",
+  "name": "光纤同轴混合网",
+  "type": "CONCEPT",
+  "aliases": [
+   "HFC"
+  ]
+ },
+ {
+  "id": "NET_HW_CableModem",
+  "name": "电缆调制解调器",
+  "type": "HARDWARE",
+  "aliases": [
+   "Cable Modem"
+  ]
+ },
+ {
+  "id": "NET_CON_FTTx",
+  "name": "光纤到户",
+  "type": "CONCEPT",
+  "aliases": [
+   "FTTx",
+   "FTTH"
+  ]
+ },
+ {
+  "id": "NET_CON_PON",
+  "name": "无源光网络",
+  "type": "CONCEPT",
+  "aliases": [
+   "PON"
+  ]
+ },
+ {
+  "id": "NET_HW_Repeater",
+  "name": "转发器",
+  "type": "HARDWARE",
+  "aliases": []
+ },
+ {
+  "id": "NET_HW_Modem",
+  "name": "调制解调器",
+  "type": "HARDWARE",
+  "aliases": [
+   "Modem"
+  ]
+ },
+ {
+  "id": "NET_CON_BitInterval",
+  "name": "比特时间",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_P2PChannel",
+  "name": "点对点信道",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Link",
+  "name": "物理链路",
+  "type": "CONCEPT",
+  "aliases": [
+   "链路"
+  ]
+ },
+ {
+  "id": "NET_CON_MTU",
+  "name": "最大传送单元",
+  "type": "CONCEPT",
+  "aliases": [
+   "MTU"
+  ]
+ },
+ {
+  "id": "NET_DS_SOHEOT",
+  "name": "SOH",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "EOT",
+   "转义字符 ESC"
+  ]
+ },
+ {
+  "id": "NET_DS_FCS",
+  "name": "帧检验序列",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "FCS"
+  ]
+ },
+ {
+  "id": "NET_CON_LCP",
+  "name": "链路控制协议",
+  "type": "CONCEPT",
+  "aliases": [
+   "LCP"
+  ]
+ },
+ {
+  "id": "NET_CON_NCP",
+  "name": "网络控制协议",
+  "type": "CONCEPT",
+  "aliases": [
+   "NCP"
+  ]
+ },
+ {
+  "id": "NET_DS_PPPFrame",
+  "name": "PPP 帧",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "PPP 协议的帧格式"
+  ]
+ },
+ {
+  "id": "NET_STATE_LinkDead",
+  "name": "链路静止",
+  "type": "STATE",
+  "aliases": []
+ },
+ {
+  "id": "NET_HW_Adapter",
+  "name": "网络适配器",
+  "type": "HARDWARE",
+  "aliases": [
+   "适配器",
+   "网卡",
+   "网络接口卡",
+   "NIC"
+  ]
+ },
+ {
+  "id": "NET_CON_DIXEthernet",
+  "name": "DIX Ethernet V2 标准",
+  "type": "CONCEPT",
+  "aliases": [
+   "DIX Ethernet V2",
+   "以太网 V2"
+  ]
+ },
+ {
+  "id": "NET_CON_IEEE8023",
+  "name": "IEEE 802.3 标准",
+  "type": "CONCEPT",
+  "aliases": [
+   "IEEE 802.3",
+   "802.3"
+  ]
+ },
+ {
+  "id": "NET_CON_LLC",
+  "name": "逻辑链路控制子层",
+  "type": "CONCEPT",
+  "aliases": [
+   "逻辑链路控制",
+   "LLC"
+  ]
+ },
+ {
+  "id": "NET_CON_MACSublayer",
+  "name": "媒体接入控制",
+  "type": "CONCEPT",
+  "aliases": [
+   "MAC 子层",
+   "MAC 层"
+  ]
+ },
+ {
+  "id": "NET_CON_MulticastPoint",
+  "name": "多点接入",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_CarrierSense",
+  "name": "载波监听",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_CollisionDetect",
+  "name": "碰撞检测",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_STATE_FrameCollision",
+  "name": "碰撞",
+  "type": "STATE",
+  "aliases": [
+   "发生碰撞"
+  ]
+ },
+ {
+  "id": "NET_CON_JamSignal",
+  "name": "人为干扰信号",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_InterframeGap",
+  "name": "9.6 μs",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_OUI",
+  "name": "组织唯一标识符",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "OUI"
+  ]
+ },
+ {
+  "id": "NET_CON_UnicastFrame",
+  "name": "单站地址",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_BroadcastFrame",
+  "name": "广播地址",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_MulticastFrame",
+  "name": "多播地址",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_PromiscuousMode",
+  "name": "混杂方式",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_EthernetV2Frame",
+  "name": "以太网 V2 MAC 帧",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "以太网 V2 的 MAC 帧",
+   "MAC 帧的格式"
+  ]
+ },
+ {
+  "id": "NET_STATE_InvalidFrame",
+  "name": "无效 MAC 帧",
+  "type": "STATE",
+  "aliases": [
+   "无效的 MAC 帧",
+   "无效帧"
+  ]
+ },
+ {
+  "id": "NET_HW_Bridge",
+  "name": "网桥",
+  "type": "HARDWARE",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_STP",
+  "name": "生成树协议",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_STATE_BroadcastStorm",
+  "name": "广播风暴",
+  "type": "STATE",
+  "aliases": [
+   "兜圈子"
+  ]
+ },
+ {
+  "id": "NET_CON_StoreForwardSwitch",
+  "name": "存储转发方式",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_CutThroughSwitch",
+  "name": "直通方式",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_VLANTag",
+  "name": "802.1Q",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "VLAN 标记"
+  ]
+ },
+ {
+  "id": "NET_CON_FastEthernet",
+  "name": "100BASE-T",
+  "type": "CONCEPT",
+  "aliases": [
+   "快速以太网"
+  ]
+ },
+ {
+  "id": "NET_CON_GigabitEthernet",
+  "name": "吉比特以太网",
+  "type": "CONCEPT",
+  "aliases": [
+   "1000BASE"
+  ]
+ },
+ {
+  "id": "NET_CON_10GigabitEthernet",
+  "name": "10 吉比特以太网",
+  "type": "CONCEPT",
+  "aliases": [
+   "10GE"
+  ]
+ },
+ {
+  "id": "NET_CON_PPPoE",
+  "name": "PPPoE",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_HammingCode",
+  "name": "汉明距离",
+  "type": "ALGORITHM",
+  "aliases": [
+   "最小汉明距离"
+  ]
+ },
+ {
+  "id": "NET_DS_Preamble",
+  "name": "前同步码",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Forwarding",
+  "name": "分组转发",
+  "type": "CONCEPT",
+  "aliases": [
+   "转发",
+   "直接交付",
+   "间接交付"
+  ]
+ },
+ {
+  "id": "NET_CON_Routing",
+  "name": "路由选择",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_IPDatagram",
+  "name": "IP 数据报",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "IP 分组"
+  ]
+ },
+ {
+  "id": "NET_CON_ClassfulIP",
+  "name": "分类的 IP 地址",
+  "type": "CONCEPT",
+  "aliases": [
+   "A 类地址",
+   "B 类地址",
+   "C 类地址"
+  ]
+ },
+ {
+  "id": "NET_CON_DottedDecimal",
+  "name": "点分十进制记法",
+  "type": "CONCEPT",
+  "aliases": [
+   "点分十进制"
+  ]
+ },
+ {
+  "id": "NET_CON_LoopbackAddr",
+  "name": "环回地址",
+  "type": "CONCEPT",
+  "aliases": [
+   "127.0.0.1",
+   "本地软件环回测试"
+  ]
+ },
+ {
+  "id": "NET_DS_ARPCache",
+  "name": "ARP 高速缓存",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "ARP 表"
+  ]
+ },
+ {
+  "id": "NET_DS_HeaderLen",
+  "name": "首部长度字段",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "首部长度"
+  ]
+ },
+ {
+  "id": "NET_DS_TotalLen",
+  "name": "总长度字段",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "总长度"
+  ]
+ },
+ {
+  "id": "NET_DS_Identification",
+  "name": "标识(identification)",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_FlagsField",
+  "name": "标志字段",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "标志(flag)"
+  ]
+ },
+ {
+  "id": "NET_DS_DFBit",
+  "name": "DF",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_MFBit",
+  "name": "MF",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "还有分片"
+  ]
+ },
+ {
+  "id": "NET_DS_FragmentOffset",
+  "name": "片偏移",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "8 个字节为偏移单位"
+  ]
+ },
+ {
+  "id": "NET_CON_Fragmentation",
+  "name": "IP 数据报分片",
+  "type": "CONCEPT",
+  "aliases": [
+   "分片",
+   "数据报分片"
+  ]
+ },
+ {
+  "id": "NET_DS_ProtocolField",
+  "name": "协议字段",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_LongestPrefix",
+  "name": "最长前缀匹配",
+  "type": "ALGORITHM",
+  "aliases": [
+   "最长匹配"
+  ]
+ },
+ {
+  "id": "NET_DS_BinaryTrie",
+  "name": "二叉线索",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ICMPError",
+  "name": "ICMP 差错报告报文",
+  "type": "CONCEPT",
+  "aliases": [
+   "差错报告报文",
+   "终点不可达",
+   "时间超过"
+  ]
+ },
+ {
+  "id": "NET_CON_ICMPQuery",
+  "name": "ICMP 询问报文",
+  "type": "CONCEPT",
+  "aliases": [
+   "询问报文",
+   "回送请求和回答"
+  ]
+ },
+ {
+  "id": "NET_CON_AdaptiveRouting",
+  "name": "自适应路由选择",
+  "type": "CONCEPT",
+  "aliases": [
+   "动态路由选择策略"
+  ]
+ },
+ {
+  "id": "NET_CON_HierarchicalRouting",
+  "name": "分层次的路由选择协议",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_IGP",
+  "name": "内部网关协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "IGP"
+  ]
+ },
+ {
+  "id": "NET_ALG_EGP",
+  "name": "外部网关协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "EGP"
+  ]
+ },
+ {
+  "id": "NET_DS_DistVectorTable",
+  "name": "距离向量",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_STATE_BadNewsSlow",
+  "name": "坏消息传播得慢",
+  "type": "STATE",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_Flooding",
+  "name": "洪泛法",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_LSDB",
+  "name": "链路状态数据库",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "全网的拓扑结构图"
+  ]
+ },
+ {
+  "id": "NET_CON_OSPFArea",
+  "name": "OSPF 区域",
+  "type": "CONCEPT",
+  "aliases": [
+   "主干区域",
+   "区域边界路由器"
+  ]
+ },
+ {
+  "id": "NET_DS_HelloPacket",
+  "name": "问候 (Hello) 分组",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_HW_BGPSpeaker",
+  "name": "BGP 发言人",
+  "type": "HARDWARE",
+  "aliases": [
+   "BGP speaker"
+  ]
+ },
+ {
+  "id": "NET_CON_ASPath",
+  "name": "路径向量",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_HW_RoutingProcessor",
+  "name": "路由选择处理机",
+  "type": "HARDWARE",
+  "aliases": [
+   "路由选择部分"
+  ]
+ },
+ {
+  "id": "NET_CON_SwitchFabric",
+  "name": "交换结构",
+  "type": "CONCEPT",
+  "aliases": [
+   "通过存储器",
+   "通过总线",
+   "通过互连网络"
+  ]
+ },
+ {
+  "id": "NET_DS_InputPortQueue",
+  "name": "输入端口",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "输出端口",
+   "分组排队"
+  ]
+ },
+ {
+  "id": "NET_DS_IPv6BaseHeader",
+  "name": "IPv6 基本首部",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "IPv6 的基本首部",
+   "基本首部",
+   "40 字节"
+  ]
+ },
+ {
+  "id": "NET_DS_IPv6ExtHeader",
+  "name": "扩展首部",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_HopLimit",
+  "name": "跳数限制",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ColonHex",
+  "name": "冒号十六进制记法",
+  "type": "CONCEPT",
+  "aliases": [
+   "冒号十六进制",
+   "零压缩"
+  ]
+ },
+ {
+  "id": "NET_CON_Anycast",
+  "name": "任播",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_DualStack",
+  "name": "双协议栈",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_ICMPv6",
+  "name": "ICMPv6",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_IGMP",
+  "name": "IGMP",
+  "type": "ALGORITHM",
+  "aliases": [
+   "网际组管理协议"
+  ]
+ },
+ {
+  "id": "NET_CON_MulticastTree",
+  "name": "多播转发树",
+  "type": "CONCEPT",
+  "aliases": [
+   "多播转发",
+   "反向路径广播",
+   "RPB"
+  ]
+ },
+ {
+  "id": "NET_CON_VPN",
+  "name": "虚拟专用网",
+  "type": "CONCEPT",
+  "aliases": [
+   "VPN",
+   "专用地址",
+   "本地地址"
+  ]
+ },
+ {
+  "id": "NET_CON_NAPT",
+  "name": "网络地址与端口号转换",
+  "type": "CONCEPT",
+  "aliases": [
+   "NAPT",
+   "装有 NAT 软件的路由器"
+  ]
+ },
+ {
+  "id": "NET_CON_MPLS",
+  "name": "多协议标记交换",
+  "type": "CONCEPT",
+  "aliases": [
+   "MPLS",
+   "标记交换路由器",
+   "转发等价类"
+  ]
+ },
+ {
+  "id": "NET_CON_SDN",
+  "name": "SDN",
+  "type": "CONCEPT",
+  "aliases": [
+   "流表",
+   "SDN 控制器"
+  ]
+ },
+ {
+  "id": "NET_CON_IPInIP",
+  "name": "隧道技术",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_PrefixMatch",
+  "name": "前缀匹配",
+  "type": "CONCEPT",
+  "aliases": [
+   "网络前缀"
+  ]
+ },
+ {
+  "id": "NET_CON_ProcessComm",
+  "name": "应用进程互相通信",
+  "type": "CONCEPT",
+  "aliases": [
+   "端到端的逻辑通信"
+  ]
+ },
+ {
+  "id": "NET_CON_MuxDemux",
+  "name": "分用",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_WellKnownPort",
+  "name": "熟知端口号",
+  "type": "CONCEPT",
+  "aliases": [
+   "熟知端口",
+   "登记端口号",
+   "短暂端口号"
+  ]
+ },
+ {
+  "id": "NET_DS_UDPHeader",
+  "name": "UDP 首部",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "UDP 的首部格式",
+   "伪首部",
+   "8 个字节"
+  ]
+ },
+ {
+  "id": "NET_DS_TCPSegment",
+  "name": "TCP 报文段",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "报文段"
+  ]
+ },
+ {
+  "id": "NET_DS_TCPHeader",
+  "name": "TCP 报文段首部",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "TCP 报文段的首部格式"
+  ]
+ },
+ {
+  "id": "NET_CON_MSS",
+  "name": "最大报文段长度",
+  "type": "CONCEPT",
+  "aliases": [
+   "MSS"
+  ]
+ },
+ {
+  "id": "NET_CON_ContinuousARQ",
+  "name": "连续 ARQ 协议",
+  "type": "CONCEPT",
+  "aliases": [
+   "累积确认"
+  ]
+ },
+ {
+  "id": "NET_DS_URGFlag",
+  "name": "紧急 URG",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "紧急指针"
+  ]
+ },
+ {
+  "id": "NET_DS_ACKFlag",
+  "name": "确认 ACK",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_PSHFlag",
+  "name": "推送 PSH",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_RSTFlag",
+  "name": "复位 RST",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_SYNFlag",
+  "name": "同步位 SYN",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "同步 SYN",
+   "SYN"
+  ]
+ },
+ {
+  "id": "NET_DS_FINFlag",
+  "name": "终止 FIN",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "FIN"
+  ]
+ },
+ {
+  "id": "NET_CON_WindowScale",
+  "name": "窗口扩大选项",
+  "type": "CONCEPT",
+  "aliases": [
+   "时间戳选项"
+  ]
+ },
+ {
+  "id": "NET_ALG_SACK",
+  "name": "选择确认 SACK",
+  "type": "ALGORITHM",
+  "aliases": [
+   "选择确认",
+   "SACK"
+  ]
+ },
+ {
+  "id": "NET_CON_Piggybacking",
+  "name": "捎带确认",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_RTO",
+  "name": "超时重传时间 RTO",
+  "type": "CONCEPT",
+  "aliases": [
+   "超时重传时间",
+   "RTO",
+   "加权平均往返时间"
+  ]
+ },
+ {
+  "id": "NET_ALG_Karn",
+  "name": "Karn 算法",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_STATE_ZeroWindow",
+  "name": "零窗口",
+  "type": "STATE",
+  "aliases": [
+   "持续计时器"
+  ]
+ },
+ {
+  "id": "NET_ALG_Nagle",
+  "name": "Nagle 算法",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_STATE_SillyWindow",
+  "name": "糊涂窗口综合症",
+  "type": "STATE",
+  "aliases": [
+   "接收方糊涂窗口综合症"
+  ]
+ },
+ {
+  "id": "NET_CON_OpenLoopControl",
+  "name": "开环控制",
+  "type": "CONCEPT",
+  "aliases": [
+   "闭环控制"
+  ]
+ },
+ {
+  "id": "NET_CON_AIMD",
+  "name": "加法增大",
+  "type": "CONCEPT",
+  "aliases": [
+   "乘法减小",
+   "AIMD"
+  ]
+ },
+ {
+  "id": "NET_CON_TripleDupACK",
+  "name": "三个重复的确认",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_AQM",
+  "name": "主动队列管理",
+  "type": "CONCEPT",
+  "aliases": [
+   "AQM",
+   "随机早期检测",
+   "RED"
+  ]
+ },
+ {
+  "id": "NET_STATE_GlobalSync",
+  "name": "全局同步",
+  "type": "STATE",
+  "aliases": [
+   "尾部丢弃"
+  ]
+ },
+ {
+  "id": "NET_STATE_Established",
+  "name": "ESTABLISHED",
+  "type": "STATE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_2MSL",
+  "name": "2MSL",
+  "type": "CONCEPT",
+  "aliases": [
+   "MSL"
+  ]
+ },
+ {
+  "id": "NET_CON_KeepAliveTimer",
+  "name": "保活计时器",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_SlowStartPhase",
+  "name": "慢开始阶段",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_CongestionAvoidPhase",
+  "name": "拥塞避免阶段",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_AuthDNSServer",
+  "name": "权限域名服务器",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_TFTP",
+  "name": "简单文件传送协议",
+  "type": "ALGORITHM",
+  "aliases": [
+   "TFTP"
+  ]
+ },
+ {
+  "id": "NET_ALG_Telnet",
+  "name": "远程终端协议 TELNET",
+  "type": "ALGORITHM",
+  "aliases": [
+   "TELNET",
+   "远程终端协议",
+   "网络虚拟终端",
+   "NVT"
+  ]
+ },
+ {
+  "id": "NET_CON_WWW",
+  "name": "万维网 WWW",
+  "type": "CONCEPT",
+  "aliases": [
+   "万维网",
+   "WWW"
+  ]
+ },
+ {
+  "id": "NET_CON_PersistentHTTP",
+  "name": "持续连接",
+  "type": "CONCEPT",
+  "aliases": [
+   "非持续连接",
+   "流水线方式",
+   "非流水线方式"
+  ]
+ },
+ {
+  "id": "NET_DS_HTTPRequest",
+  "name": "HTTP 请求报文",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "请求报文",
+   "GET",
+   "POST"
+  ]
+ },
+ {
+  "id": "NET_DS_HTTPResponse",
+  "name": "HTTP 响应报文",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "响应报文",
+   "状态码"
+  ]
+ },
+ {
+  "id": "NET_CON_SearchEngine",
+  "name": "搜索引擎",
+  "type": "CONCEPT",
+  "aliases": [
+   "垂直搜索引擎",
+   "全文检索搜索引擎"
+  ]
+ },
+ {
+  "id": "NET_HW_MailServer",
+  "name": "邮件服务器",
+  "type": "HARDWARE",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_Base64",
+  "name": "Base64 编码",
+  "type": "ALGORITHM",
+  "aliases": [
+   "Base64"
+  ]
+ },
+ {
+  "id": "NET_CON_Webmail",
+  "name": "基于万维网的电子邮件",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_DHCPRelay",
+  "name": "DHCP 中继代理",
+  "type": "CONCEPT",
+  "aliases": [
+   "租用期",
+   "DHCPDISCOVER"
+  ]
+ },
+ {
+  "id": "NET_CON_SMI",
+  "name": "管理信息结构 SMI",
+  "type": "CONCEPT",
+  "aliases": [
+   "SMI",
+   "管理信息结构"
+  ]
+ },
+ {
+  "id": "NET_DS_MIB",
+  "name": "管理信息库 MIB",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "MIB",
+   "管理信息库"
+  ]
+ },
+ {
+  "id": "NET_ALG_BER",
+  "name": "基本编码规则 BER",
+  "type": "ALGORITHM",
+  "aliases": [
+   "ASN.1",
+   "基本编码规则",
+   "BER"
+  ]
+ },
+ {
+  "id": "NET_CON_SocketAPI",
+  "name": "bind",
+  "type": "CONCEPT",
+  "aliases": [
+   "listen",
+   "accept",
+   "connect"
+  ]
+ },
+ {
+  "id": "NET_ALG_BitTorrent",
+  "name": "BitTorrent",
+  "type": "ALGORITHM",
+  "aliases": [
+   "洪流",
+   "追踪器"
+  ]
+ },
+ {
+  "id": "NET_ALG_DHT",
+  "name": "分布式散列表 DHT",
+  "type": "ALGORITHM",
+  "aliases": [
+   "分布式散列表",
+   "DHT",
+   "Chord"
+  ]
+ },
+ {
+  "id": "NET_CON_HTTPMethod",
+  "name": "HEAD",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_HTTPStatus",
+  "name": "301",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_STATE_PassiveAttack",
+  "name": "被动攻击",
+  "type": "STATE",
+  "aliases": [
+   "截获",
+   "流量分析"
+  ]
+ },
+ {
+  "id": "NET_STATE_ActiveAttack",
+  "name": "主动攻击",
+  "type": "STATE",
+  "aliases": [
+   "篡改",
+   "恶意程序"
+  ]
+ },
+ {
+  "id": "NET_STATE_DoS",
+  "name": "拒绝服务",
+  "type": "STATE",
+  "aliases": [
+   "DoS",
+   "分布式拒绝服务",
+   "DDoS"
+  ]
+ },
+ {
+  "id": "NET_STATE_MITM",
+  "name": "中间人攻击",
+  "type": "STATE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Confidentiality",
+  "name": "保密性",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_Integrity",
+  "name": "报文完整性",
+  "type": "CONCEPT",
+  "aliases": [
+   "实体鉴别"
+  ]
+ },
+ {
+  "id": "NET_ALG_DES",
+  "name": "数据加密标准 DES",
+  "type": "ALGORITHM",
+  "aliases": [
+   "DES",
+   "三重 DES"
+  ]
+ },
+ {
+  "id": "NET_ALG_AES",
+  "name": "高级加密标准 AES",
+  "type": "ALGORITHM",
+  "aliases": [
+   "AES",
+   "高级加密标准"
+  ]
+ },
+ {
+  "id": "NET_ALG_AsymRSA",
+  "name": "RSA 公钥",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_MD5",
+  "name": "MD5",
+  "type": "ALGORITHM",
+  "aliases": [
+   "报文摘要"
+  ]
+ },
+ {
+  "id": "NET_ALG_SHA1",
+  "name": "SHA-1",
+  "type": "ALGORITHM",
+  "aliases": [
+   "SHA"
+  ]
+ },
+ {
+  "id": "NET_ALG_PGP",
+  "name": "PGP",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_DS_SecurityAssoc",
+  "name": "安全关联 SA",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "安全关联",
+   "SA",
+   "安全参数索引",
+   "SPI"
+  ]
+ },
+ {
+  "id": "NET_ALG_IKE",
+  "name": "互联网密钥交换 IKE",
+  "type": "ALGORITHM",
+  "aliases": [
+   "互联网密钥交换",
+   "IKE"
+  ]
+ },
+ {
+  "id": "NET_ALG_SSL",
+  "name": "SSL",
+  "type": "ALGORITHM",
+  "aliases": [
+   "TLS",
+   "HTTPS"
+  ]
+ },
+ {
+  "id": "NET_CON_PacketFilter",
+  "name": "分组过滤路由器",
+  "type": "CONCEPT",
+  "aliases": [
+   "应用网关"
+  ]
+ },
+ {
+  "id": "NET_HW_IDS",
+  "name": "入侵检测系统 IDS",
+  "type": "HARDWARE",
+  "aliases": [
+   "入侵检测系统",
+   "IDS"
+  ]
+ },
+ {
+  "id": "NET_CON_SessionKey",
+  "name": "会话密钥",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_StreamingMedia",
+  "name": "流式存储音频/视频",
+  "type": "CONCEPT",
+  "aliases": [
+   "边下载边播放"
+  ]
+ },
+ {
+  "id": "NET_CON_Jitter",
+  "name": "时延抖动",
+  "type": "STATE",
+  "aliases": [
+   "抖动"
+  ]
+ },
+ {
+  "id": "NET_DS_PlayoutBuffer",
+  "name": "缓存",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "播放时延"
+  ]
+ },
+ {
+  "id": "NET_ALG_RTSP",
+  "name": "实时流式协议 RTSP",
+  "type": "ALGORITHM",
+  "aliases": [
+   "RTSP",
+   "实时流式协议",
+   "媒体服务器"
+  ]
+ },
+ {
+  "id": "NET_CON_VoIP",
+  "name": "IP 电话",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_ALG_RTP",
+  "name": "实时运输协议 RTP",
+  "type": "ALGORITHM",
+  "aliases": [
+   "RTP",
+   "实时运输协议",
+   "RTP 分组"
+  ]
+ },
+ {
+  "id": "NET_ALG_RTCP",
+  "name": "实时运输控制协议 RTCP",
+  "type": "ALGORITHM",
+  "aliases": [
+   "RTCP",
+   "实时运输控制协议"
+  ]
+ },
+ {
+  "id": "NET_ALG_H323",
+  "name": "H.323 标准",
+  "type": "ALGORITHM",
+  "aliases": [
+   "H.323"
+  ]
+ },
+ {
+  "id": "NET_ALG_SIP",
+  "name": "会话发起协议 SIP",
+  "type": "ALGORITHM",
+  "aliases": [
+   "SIP",
+   "会话发起协议"
+  ]
+ },
+ {
+  "id": "NET_CON_QoS",
+  "name": "服务质量 QoS",
+  "type": "CONCEPT",
+  "aliases": [
+   "服务质量",
+   "QoS"
+  ]
+ },
+ {
+  "id": "NET_ALG_WFQ",
+  "name": "加权公平排队 WFQ",
+  "type": "ALGORITHM",
+  "aliases": [
+   "加权公平排队",
+   "WFQ",
+   "先进先出",
+   "FIFO",
+   "优先级排队"
+  ]
+ },
+ {
+  "id": "NET_ALG_LeakyBucket",
+  "name": "漏桶",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_IntServ",
+  "name": "综合服务",
+  "type": "CONCEPT",
+  "aliases": [
+   "IntServ",
+   "资源预留协议",
+   "RSVP"
+  ]
+ },
+ {
+  "id": "NET_CON_DiffServ",
+  "name": "区分服务 DiffServ",
+  "type": "CONCEPT",
+  "aliases": [
+   "区分服务",
+   "DiffServ",
+   "DS 字段",
+   "每跳行为",
+   "PHB"
+  ]
+ },
+ {
+  "id": "NET_DS_SSID",
+  "name": "服务集标识符 SSID",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "SSID",
+   "服务集标识符"
+  ]
+ },
+ {
+  "id": "NET_CON_Portal",
+  "name": "门户",
+  "type": "CONCEPT",
+  "aliases": [
+   "漫游",
+   "关联"
+  ]
+ },
+ {
+  "id": "NET_CON_SIFS",
+  "name": "SIFS",
+  "type": "CONCEPT",
+  "aliases": [
+   "DIFS",
+   "分布协调功能帧间间隔"
+  ]
+ },
+ {
+  "id": "NET_CON_VirtualCS",
+  "name": "虚拟载波监听",
+  "type": "CONCEPT",
+  "aliases": [
+   "网络分配向量",
+   "NAV"
+  ]
+ },
+ {
+  "id": "NET_DS_80211Frame",
+  "name": "802.11 数据帧的地址",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "去往 AP",
+   "来自 AP"
+  ]
+ },
+ {
+  "id": "NET_CON_Bluetooth",
+  "name": "蓝牙",
+  "type": "CONCEPT",
+  "aliases": [
+   "802.15.1",
+   "ZigBee"
+  ]
+ },
+ {
+  "id": "NET_HW_BaseStation",
+  "name": "基站",
+  "type": "HARDWARE",
+  "aliases": [
+   "802.16 基站",
+   "移动站"
+  ]
+ },
+ {
+  "id": "NET_CON_Handover",
+  "name": "切换",
+  "type": "CONCEPT",
+  "aliases": [
+   "LTE",
+   "4G"
+  ]
+ },
+ {
+  "id": "NET_CON_HomeAgent",
+  "name": "归属代理",
+  "type": "CONCEPT",
+  "aliases": [
+   "外地代理",
+   "永久地址",
+   "转交地址"
+  ]
+ },
+ {
+  "id": "NET_CON_PointToPointProtocol",
+  "name": "PPP 链路",
+  "type": "CONCEPT",
+  "aliases": [
+   "点对点链路"
+  ]
+ },
+ {
+  "id": "NET_CON_NATTable",
+  "name": "转换表",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_DefaultGateway",
+  "name": "默认网关",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ICMPRedirect",
+  "name": "改变路由",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ICMPTimeExceeded",
+  "name": "ICMP 时间超过",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_CIDRBlock",
+  "name": "CIDR 地址块",
+  "type": "CONCEPT",
+  "aliases": [
+   "地址块"
+  ]
+ },
+ {
+  "id": "NET_CON_AutonomousSystemNumber",
+  "name": "ASN",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_RouteTableLookup",
+  "name": "查表",
+  "type": "CONCEPT",
+  "aliases": [
+   "查找转发表"
+  ]
+ },
+ {
+  "id": "NET_CON_LinkStatePacket",
+  "name": "LSP",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_BGPRoute",
+  "name": "BGP 路由",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_FlowLabel",
+  "name": "流标号",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "通信量类"
+  ]
+ },
+ {
+  "id": "NET_CON_NextHeader",
+  "name": "下一个首部",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "逐跳选项"
+  ]
+ },
+ {
+  "id": "NET_CON_ThreeWayHandshakeSyn",
+  "name": "SYN=1",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ThreeWayHandshakeAck",
+  "name": "ACK=1",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_FourWayTeardownFin",
+  "name": "FIN=1",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_CongestionWindowCwnd",
+  "name": "拥塞窗口 cwnd",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ReceiveWindowRwnd",
+  "name": "接收窗口 rwnd",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_SsthreshThreshold",
+  "name": "门限值 ssthresh",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "门限值"
+  ]
+ },
+ {
+  "id": "NET_CON_RetransmissionTimer",
+  "name": "重传计时器",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_KeepaliveTimer",
+  "name": "保活计时",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_RootDNSServer",
+  "name": "根域名",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_DNSQuery",
+  "name": "DNS 查询",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_HTTP10",
+  "name": "HTTP/1.0",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_HTTP11",
+  "name": "HTTP/1.1",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_UserAgent",
+  "name": "UA",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_POP3Protocol",
+  "name": "邮局协议",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_IMAPProtocol",
+  "name": "网际报文存取协议",
+  "type": "ALGORITHM",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_MIMEHeader",
+  "name": "Content-Type",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "MIME-Version"
+  ]
+ },
+ {
+  "id": "NET_CON_DHCPDiscover",
+  "name": "DHCP 发现报文",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_DHCPOffer",
+  "name": "DHCP 提供报文",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "DHCPOFFER"
+  ]
+ },
+ {
+  "id": "NET_CON_DHCPRequest",
+  "name": "DHCP 请求报文",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "DHCPREQUEST"
+  ]
+ },
+ {
+  "id": "NET_CON_DHCPAck",
+  "name": "DHCPACK",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_SNMPManager",
+  "name": "管理站",
+  "type": "HARDWARE",
+  "aliases": [
+   "管理进程"
+  ]
+ },
+ {
+  "id": "NET_CON_SNMPTrap",
+  "name": "Trap",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_P2PFileShare",
+  "name": "P2P 文件共享",
+  "type": "CONCEPT",
+  "aliases": [
+   "对等方",
+   "文件分发"
+  ]
+ },
+ {
+  "id": "NET_CON_PlaintextMsg",
+  "name": "加密算法",
+  "type": "ALGORITHM",
+  "aliases": [
+   "解密算法"
+  ]
+ },
+ {
+  "id": "NET_CON_CipherBlock",
+  "name": "分组密码",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_PublicKeyInfrastructure",
+  "name": "认证机构",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_DigitalCert",
+  "name": "数字证书",
+  "type": "DATASTRUCTURE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_KerberosAS",
+  "name": "鉴别服务器 AS",
+  "type": "HARDWARE",
+  "aliases": [
+   "鉴别服务器"
+  ]
+ },
+ {
+  "id": "NET_CON_KerberosTGS",
+  "name": "TGS",
+  "type": "HARDWARE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_IPsecAH",
+  "name": "AH 协议",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "鉴别首部"
+  ]
+ },
+ {
+  "id": "NET_CON_IPsecESP",
+  "name": "ESP 协议",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "封装安全有效载荷"
+  ]
+ },
+ {
+  "id": "NET_CON_PacketLossRate",
+  "name": "分组丢失率",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_RTSPMethod",
+  "name": "SETUP",
+  "type": "CONCEPT",
+  "aliases": [
+   "PLAY",
+   "TEARDOWN"
+  ]
+ },
+ {
+  "id": "NET_CON_RTPHeader",
+  "name": "RTP 首部",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "有效载荷类型"
+  ]
+ },
+ {
+  "id": "NET_CON_RTCPReport",
+  "name": "接收端报告",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "发送端报告",
+   "RR"
+  ]
+ },
+ {
+  "id": "NET_CON_SIPMessage",
+  "name": "INVITE",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "ACK",
+   "BYE"
+  ]
+ },
+ {
+  "id": "NET_CON_RSVPProtocol",
+  "name": "资源预留协议 RSVP",
+  "type": "ALGORITHM",
+  "aliases": [
+   "资源预留"
+  ]
+ },
+ {
+  "id": "NET_CON_ExpeditedForwarding",
+  "name": "EF",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_AssuredForwarding",
+  "name": "AF",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_WLANArchitecture",
+  "name": "分配系统",
+  "type": "CONCEPT",
+  "aliases": [
+   "DS"
+  ]
+ },
+ {
+  "id": "NET_CON_80211DCF",
+  "name": "分布协调功能 DCF",
+  "type": "ALGORITHM",
+  "aliases": [
+   "DCF",
+   "分布协调功能"
+  ]
+ },
+ {
+  "id": "NET_CON_80211PCF",
+  "name": "点协调功能 PCF",
+  "type": "ALGORITHM",
+  "aliases": [
+   "PCF",
+   "点协调功能"
+  ]
+ },
+ {
+  "id": "NET_CON_RTSCTSMechanism",
+  "name": "预约信道",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_80211ManagementFrame",
+  "name": "管理帧",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "信标帧"
+  ]
+ },
+ {
+  "id": "NET_CON_80211ControlFrame",
+  "name": "控制帧",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "确认帧 ACK"
+  ]
+ },
+ {
+  "id": "NET_CON_80211DataFrame",
+  "name": "802.11 数据帧",
+  "type": "DATASTRUCTURE",
+  "aliases": [
+   "数据帧"
+  ]
+ },
+ {
+  "id": "NET_CON_CellularNetwork",
+  "name": "小区",
+  "type": "CONCEPT",
+  "aliases": [
+   "蜂窝"
+  ]
+ },
+ {
+  "id": "NET_CON_FDD",
+  "name": "频分双工 FDD",
+  "type": "CONCEPT",
+  "aliases": [
+   "FDD",
+   "频分双工"
+  ]
+ },
+ {
+  "id": "NET_CON_TDD",
+  "name": "时分双工",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_MobileStation",
+  "name": "MS",
+  "type": "HARDWARE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_HomeNetwork",
+  "name": "归属网络",
+  "type": "CONCEPT",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_ForeignNetwork",
+  "name": "外地网络",
+  "type": "CONCEPT",
+  "aliases": [
+   "被访网络"
+  ]
+ },
+ {
+  "id": "NET_CON_TriangleRouting",
+  "name": "间接路由选择",
+  "type": "STATE",
+  "aliases": []
+ },
+ {
+  "id": "NET_CON_DirectMobileRouting",
+  "name": "直接路由选择",
+  "type": "CONCEPT",
+  "aliases": [
+   "直接路由"
+  ]
+ }
+]

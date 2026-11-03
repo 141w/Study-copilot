@@ -181,6 +181,8 @@ app.include_router(metrics_router, prefix="/api")
 app.include_router(classroom_router, prefix="/api")
 app.include_router(memory_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
+from app.experimental.netqa.router import router as netqa_router
+app.include_router(netqa_router, prefix="/api")
 
 
 @app.get("/")
