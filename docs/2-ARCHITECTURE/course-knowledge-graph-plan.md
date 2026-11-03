@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| 状态 | Draft v1（待评审；**本文只出方案，不动代码**） |
+| 状态 | **v1.1 已实施**（2026-11-03 后端 + 前端落地，29+7+2 测试全绿；本文保留为设计依据，实现差异见 §11） |
 | 日期 | 2026-11-03 |
 | 参考 | [ontology-integration-plan.md](ontology-integration-plan.md)（插入点 A/B 的产品侧细化）、`05-ONTOLOGY-CONSTRUCTION-SPEC.md`、`02-ENGINEERING-IMPLEMENTATION.md` §6 |
 | 关联 | 教学实验演示页（`/experimental/netqa`，exp_ 隔离通道）、课程空间（`CourseDetailView.vue`） |
@@ -353,3 +353,26 @@ _run_course_ontology_build 分段上报进度：
 | 多租户数据隔离出错 | 越权可见他人图谱 | API 层统一归属校验 + A3 测试 |
 | 建图耗时超出预期 | 大课程 1800s 超时 | 进度分段上报；超时走既有 failed 路径；页面提示文档量建议 |
 | 与并行会话改同一批文件（`task_worker.py`/`database.py`/`router/index.ts`） | 合并冲突 | 实施时先 `git status` 归因，按路径分批提交（沿用 11-03 做法） |
+
+---
+
+## 11. 实施记录（2026-11-03，v1.1）
+
+**落地文件**：迁移 `0f1e2d3c4b5a_course_ontology.py`（四表，单 head，挂在 exp_ 迁移之后）；`app/services/course_ontology_service.py`（编排）；`app/api/course_ontology.py`（五端点）；`task_worker.py` 派发 + 看门狗 + 闸门释放；`frontend/src/views/CourseKgView.vue` + 路由 + 课程详情入口。
+
+**门禁**：后端全量 **980 passed / 1 skipped**（含新增对拍 2 例）、前端 **507 passed / 68 文件**、`vue-tsc` 0 错、`vite build` 成功、`ruff` 本功能文件全清、`mypy app` 新模块零错（唯一报错为本地环境缺 `types-PyYAML` 桩，该桩在 pyproject dev 依赖与 uv.lock 中，CI 具备）。
+
+**真数据验证**（2026-11-03，本地 PG）：
+- **A1 对拍**：2,820 个 exp_ 切片走产品标注函数 → 11,550 条，与实验落库 `exp_netqa_chunk_concepts` **键集合一致、权重零偏差**；该性质已固化为 `test_course_ontology_parity.py`（fixture 对拍，CI 可跑）。
+- **端到端**：真实课程（1,296 就绪切片）跑完整构建，五段进度上报正常，产出 21 概念 / 11 关系 / 412 标注切片 / CQ 0/20（非网络内容，如实呈现）；验证数据已清理，四表归零，`exp_` 三表 523/582/11,550 未动。
+
+**实现相对方案的修正（均已文档化于代码 docstring）**：
+1. 取数改走 `course_service.get_course_documents` 双源——方案的单源 `WHERE course_space_id` 会漏掉 `/courses/generate` 只写 `description.source_doc_ids` 的课程；
+2. 排除 `is_parent` 与 `index_status != ready` 切片，与检索路径同口径；
+3. 概念集收敛为「至少命中 1 个切片」，非网络课程不再灌入 523 概念 + 582 条无关边；
+4. 「算完再单事务换图」取代方案的「先删后算」——超时/失败不清空用户已有图谱；
+5. `ontology_chunk_concepts` 主键加 `course_space_id`（同一课件被两门课程引用会撞主键）并以 FK CASCADE 替代服务层钩子；
+6. 新增 `ontology_builds` 表承载运行记录 / 并发闸门（PG 部分唯一索引）/ `doc_set_hash` 过期判定；
+7. 未构建时总览返回 `200 + built=false` 而非方案的 404（避免全局 axios 拦截器弹 toast）。
+
+**范围③未做**：图谱暂不接产品 RAG 检索（v1 只读展示与探查），列入后续。

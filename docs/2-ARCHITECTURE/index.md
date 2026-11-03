@@ -6,7 +6,7 @@
 |---|---|---|
 | [semantica-integration.md](semantica-integration.md) | 吸收 Semantica 设计：证据链（PROV-O 哈希链）/ 学习决策 / 冲突登记 / 确定性规则 | Draft（2026-09-24） |
 | [ontology-integration-plan.md](ontology-integration-plan.md) | 本体与概念层引入 RAG 建库链路：第 0 步检索基线修复 → chunk 概念标注 → 课程级 KG 归纳 → 检索期图扩展 | Revised v2（2026-10-13） |
-| [course-knowledge-graph-plan.md](course-knowledge-graph-plan.md) | 实验结论落地产品：课程知识图谱（产品表 DDL / course_ontology_build 异步任务 / 独立页面 / 与 exp_ 通道边界） | Draft v1（2026-11-03，仅方案未实施） |
+| [course-knowledge-graph-plan.md](course-knowledge-graph-plan.md) | 实验结论落地产品：课程知识图谱（产品表 DDL / course_ontology_build 异步任务 / 独立页面 / 与 exp_ 通道边界） | **v1.1 已实施**（2026-11-03，980+507 测试全绿） |
 
 ## System Architecture
 
