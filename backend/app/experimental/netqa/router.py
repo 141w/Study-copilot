@@ -23,10 +23,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.auth import get_current_user
 from app.core.llm import LLM
+from app.db import User
 from app.db.database import AsyncSessionLocal
 from app.experimental.netqa.ontology import load_seed_concepts
 from app.experimental.netqa.retrieval import get_cached_concept_index, search
+from app.services.config_service import get_llm_config_with_secret
 
 router = APIRouter(prefix="/experimental/netqa", tags=["experimental-netqa"])
 
@@ -158,7 +161,10 @@ async def execute_search(req: SearchRequest) -> dict[str, Any]:
 
 
 @router.post("/ask")
-async def ask_question(req: AskRequest) -> Any:
+async def ask_question(
+    req: AskRequest,
+    current_user: User = Depends(get_current_user),
+) -> Any:
     """Adaptive answer generation using topological scaffolding and disambiguation context."""
     retrieval_res = await search(
         req.query,
@@ -181,7 +187,12 @@ async def ask_question(req: AskRequest) -> Any:
 2. 若资料中提供了【概念辨析对比矩阵】，请在回答中显式使用 Markdown 表格横向对比概念差异，消除混淆。
 3. 紧扣参考资料，条理清晰、层次分明，若资料未提及请如实说明。"""
 
-    llm = LLM()
+    # 用户流量必须 BYOK：从「模型配置」页保存的 user_llm_configs 取凭据，
+    # 与主问答链路（chat_service → LLM.from_config）同一模式。
+    # 曾经的 LLM() 无参构造只读 .env 且默认不回落服务器 Key，必然报「尚未配置」。
+    async with AsyncSessionLocal() as db:
+        user_cfg = await get_llm_config_with_secret(db, current_user)
+    llm = LLM.from_config(user_cfg)
     messages = [
         {"role": "system", "content": "你是一名严谨专业的《计算机网络》自适应教学助教。"},
         {"role": "user", "content": prompt},
