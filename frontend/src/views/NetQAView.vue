@@ -295,7 +295,10 @@
           评测结果不可用：{{ evalError }}
         </div>
 
-        <div v-else class="overflow-x-auto">
+        <!-- 消融图表：与论文第 5 章共用同一份 /eval/results 数据，图在上、明细表在下 -->
+        <AblationChart v-if="!evalError" :rows="evalRows" />
+
+        <div v-if="!evalError && evalRows.length" class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead style="background: var(--bg-hover); color: var(--text-primary)">
               <tr>
@@ -348,6 +351,7 @@ import api from '../services/api'
 import { API_BASE } from '../services/base'
 import { useMarkdown } from '@/composables/useMarkdown'
 import OntologySubgraphCard from '@/components/netqa/OntologySubgraphCard.vue'
+import AblationChart from '@/components/netqa/AblationChart.vue'
 
 defineOptions({ name: 'NetQAView' })
 

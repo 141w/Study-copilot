@@ -7,6 +7,22 @@ import NetQAView from '@/views/NetQAView.vue'
 // 说明：tests/setup.js 里 Element Plus 的全局注册是空操作，el-* 组件不会被真正解析，
 // Vue 会把它们当原生标签渲染并保留插槽内容——因此本文件的断言走"文本/HTML 是否出现"，
 // 不依赖 EP 的真实交互行为。
+//
+// el-dialog 被当原生标签渲染 ⇒ 抽屉插槽内联出现在页面上 ⇒ AblationChart 会被真实挂载。
+// echarts 在 jsdom 里没有画布，mock 掉四个子模块（组件测试另有针对性断言）。
+const { chartInstance } = vi.hoisted(() => ({
+  chartInstance: { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() },
+}))
+vi.mock('echarts/core', () => ({
+  use: vi.fn(),
+  init: vi.fn(() => chartInstance),
+  graphic: { LinearGradient: vi.fn() },
+}))
+vi.mock('echarts/charts', () => ({ BarChart: {}, LineChart: {} }))
+vi.mock('echarts/components', () => ({
+  GridComponent: {}, TooltipComponent: {}, LegendComponent: {},
+}))
+vi.mock('echarts/renderers', () => ({ SVGRenderer: {} }))
 
 const STATUS_PAYLOAD = {
   ok: true,
@@ -106,6 +122,9 @@ describe('NetQAView 教学实验页', () => {
       .map((k) => html.indexOf(k))
     expect(order.every((i) => i > 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
+    // 消融图表与明细表同抽屉：图在上、表在下
+    expect(wrapper.text()).toContain('检索质量指标')
+    expect(wrapper.text()).toContain('检索开销')
   })
 
   it('概念徽章显示本体中文 name，而不是剥前缀后的机器 id', async () => {
