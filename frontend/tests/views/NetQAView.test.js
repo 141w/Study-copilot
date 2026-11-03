@@ -252,6 +252,7 @@ describe('NetQAView 教学实验页', () => {
   })
 
   it('/ask 走 SSE 流式：meta 首包填充元数据，token 增量拼接回答', async () => {
+    localStorage.setItem('token', 'test-token')
     const events = [
       'data: ' + JSON.stringify({ type: 'meta', mode: 'full', tokens: 1321, query_concepts: ['NET_CON_Congestion'], concept_names: { NET_CON_Congestion: '拥塞控制' }, scaffold_concepts: [], graph_concepts: [], contrast_pairs: [], has_scaffold: false, has_contrast: false, sources: [] }) + '\n\n',
       'data: ' + JSON.stringify({ type: 'token', content: '慢开始' }) + '\n\n',
@@ -283,10 +284,28 @@ describe('NetQAView 教学实验页', () => {
     const [url, init] = global.fetch.mock.calls[0]
     expect(url).toBe('/api/experimental/netqa/ask')
     expect(JSON.parse(init.body).stream).toBe(true)
+    // /ask 需要登录态（BYOK：按当前用户读模型配置），fetch 不过 axios 拦截器，
+    // 必须手动带 Authorization（本用例预置了 token）
+    expect(init.headers.Authorization).toBe('Bearer test-token')
     const text = wrapper.text()
     expect(text).toContain('慢开始通过 RTT 计时')
     expect(text).toContain('拥塞控制')
     expect(wrapper.vm.streaming).toBe(false)
+  })
+
+  it('/ask 无 token 时请求不带 Authorization，401 时给出可操作提示', async () => {
+    localStorage.removeItem('token')
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401, body: null })
+
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.vm.handleAsk()
+    await flushPromises()
+
+    const [, init] = global.fetch.mock.calls[0]
+    expect(init.headers.Authorization).toBeUndefined()
+    expect(wrapper.text()).toContain('登录状态已失效')
+    expect(wrapper.text()).not.toContain('HTTP 401')
   })
 
   it('后端返回 error 事件时进入错误态，不把异常文案当回答渲染', async () => {

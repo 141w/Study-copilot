@@ -658,9 +658,15 @@ async function handleAsk() {
   try {
     // 流式走 fetch：axios 浏览器端不支持 SSE 增量读取。前缀取自 API_BASE，
     // 子路径部署（/study/）下裸写 '/api' 会 404。
+    // /ask 需要登录态（BYOK：按当前用户读模型配置），fetch 不过 axios 拦截器，
+    // 必须手动带 Authorization，否则后端 401。
+    const authToken = localStorage.getItem('token')
     const response = await fetch(`${API_BASE}/experimental/netqa/ask`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
       body: JSON.stringify({
         query: inputQuery.value,
         mode: selectedMode.value,
@@ -672,6 +678,11 @@ async function handleAsk() {
       signal: controller.signal,
     })
     if (!response.ok || !response.body) {
+      // 401：未登录/token 过期。SSE 不过 axios 拦截器，不会自动刷新，
+      // 这里给可操作提示而不是干巴巴的 "HTTP 401"。
+      if (response.status === 401) {
+        throw new Error('登录状态已失效，请重新登录后再试（自适应生成回答需要登录以读取你的模型配置）')
+      }
       throw new Error(`HTTP ${response.status}`)
     }
 
