@@ -21,7 +21,9 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
+    PrimaryKeyConstraint,
     String,
     Table,
     Text,
@@ -583,6 +585,142 @@ class WikiPageRevision(Base):
     content: Mapped[str] = mapped_column(Text, default="")
     summary: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
+
+# ── 课程知识图谱（产品通道） ────────────────────────────────────────────────
+# 与实验通道 exp_netqa_* 三表同构，但按 (user_id, course_space_id) 实例化隔离；
+# 边界与三条铁律见 docs/2-ARCHITECTURE/course-knowledge-graph-plan.md §2.2。
+#
+# 相对初版方案的强制修正（评审 P0）：
+#   1. ontology_chunk_concepts 主键含 course_space_id——同一份课件被两门课程
+#      引用时（course_service.get_course_documents 支持该场景）不再互相覆盖；
+#   2. chunk_id 外键 CASCADE——切片删除自动连带清理标注，不必在服务层逐处补钩子；
+#   3. 新增 ontology_builds 承载「运行记录 + 并发闸门 + 过期判定」，
+#      配合「算完再单事务换图」取代初版的「先删后算」，避免一次超时清空已有图谱。
+
+
+class OntologyBuild(Base):
+    """课程图谱构建运行记录（一次构建 = 一行）。
+
+    存在的三个理由：
+
+    1. 并发闸门：同一课程同时只允许一个 pending/running 构建（迁移里另有 PG 部分唯一索引兜底）；
+    2. 过期判定：doc_set_hash 与当前课程文档集比对即得 stale，无需在概念表加状态列；
+    3. 审计：覆盖率与 CQ 结果留痕，页面直接读最后一次成功运行，不必翻 async_tasks。
+    """
+
+    __tablename__ = "ontology_builds"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    course_space_id: Mapped[str] = mapped_column(
+        ForeignKey("course_spaces.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # pending / running / succeeded / failed
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    # 构建时课程文档集指纹（文档 id + 切片数），用于判断图谱是否已过期
+    doc_set_hash: Mapped[str] = mapped_column(String(64), default="")
+    concept_count: Mapped[int] = mapped_column(Integer, default=0)
+    relation_count: Mapped[int] = mapped_column(Integer, default=0)
+    active_relation_count: Mapped[int] = mapped_column(Integer, default=0)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    annotated_chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    coverage: Mapped[float] = mapped_column(Float, default=0.0)
+    cq_passed: Mapped[int] = mapped_column(Integer, default=0)
+    cq_total: Mapped[int] = mapped_column(Integer, default=0)
+    cq_report: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class OntologyConcept(Base):
+    """课程教学本体概念（按课程实例化）。
+
+    概念身份直接用词表 lexicon_id（如 NET_CON_Architecture），不引入 UUID 代理键：
+    算法输入输出本就以词表 id 为键，多一层映射纯增复杂度。
+    """
+
+    __tablename__ = "ontology_concepts"
+    __table_args__ = (
+        PrimaryKeyConstraint("course_space_id", "lexicon_id", name="pk_ontology_concepts"),
+        # 概念列表：按类型过滤 + 按名称搜索（plan §4.4）
+        Index("ix_ontology_concepts_course_type", "course_space_id", "concept_type"),
+        Index("ix_ontology_concepts_course_name", "course_space_id", "name"),
+    )
+
+    course_space_id: Mapped[str] = mapped_column(ForeignKey("course_spaces.id", ondelete="CASCADE"))
+    lexicon_id: Mapped[str] = mapped_column(String(64))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # 产出该行的构建运行 id（审计用；读路径只按 course_space_id）
+    build_id: Mapped[str] = mapped_column(String, index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    # CONCEPT / ALGORITHM / HARDWARE / DATASTRUCTURE / STATE
+    concept_type: Mapped[str] = mapped_column(String(32))
+    aliases: Mapped[list] = mapped_column(JSON, default=list)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # 该课程内命中切片数（冗余，顶栏指标与列表排序用，避免每次聚合）
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
+
+class OntologyRelation(Base):
+    """课程教学本体关系（source/target 直接用 lexicon_id）。"""
+
+    __tablename__ = "ontology_relations"
+    __table_args__ = (
+        PrimaryKeyConstraint(
+            "course_space_id", "source_id", "target_id", "relation_type",
+            name="pk_ontology_relations",
+        ),
+        Index("ix_ontology_relations_course_source", "course_space_id", "source_id"),
+        Index("ix_ontology_relations_course_target", "course_space_id", "target_id"),
+        Index("ix_ontology_relations_course_type", "course_space_id", "relation_type"),
+        Index("ix_ontology_relations_course_status", "course_space_id", "status"),
+    )
+
+    course_space_id: Mapped[str] = mapped_column(ForeignKey("course_spaces.id", ondelete="CASCADE"))
+    source_id: Mapped[str] = mapped_column(String(64))
+    target_id: Mapped[str] = mapped_column(String(64))
+    # PrerequisiteOf / ContrastsWith / PartOf / ImplementedBy / SolvesProblem
+    relation_type: Mapped[str] = mapped_column(String(32))
+    # strong / weak
+    strength: Mapped[str] = mapped_column(String(16), default="weak")
+    # active / pending：只有 active 才可参与后续检索（v1 不接检索，字段先立住）
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    build_id: Mapped[str] = mapped_column(String, index=True)
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    signal: Mapped[str] = mapped_column(String(96), default="")
+    evidence_chunk_ids: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
+
+class OntologyChunkConcept(Base):
+    """课程切片概念标注（0-LLM 词表匹配产物）。
+
+    主键含 course_space_id：同一 chunk 可以被多门课程各自标注一份，
+    初版 (chunk_id, lexicon_id) 会在第二门课程建图时撞主键。
+    """
+
+    __tablename__ = "ontology_chunk_concepts"
+    __table_args__ = (
+        PrimaryKeyConstraint(
+            "course_space_id", "chunk_id", "lexicon_id",
+            name="pk_ontology_chunk_concepts",
+        ),
+        Index("ix_ontology_chunk_concepts_course_concept", "course_space_id", "lexicon_id"),
+    )
+
+    course_space_id: Mapped[str] = mapped_column(ForeignKey("course_spaces.id", ondelete="CASCADE"))
+    chunk_id: Mapped[str] = mapped_column(
+        ForeignKey("document_chunks.id", ondelete="CASCADE"), index=True
+    )
+    lexicon_id: Mapped[str] = mapped_column(String(64))
+    build_id: Mapped[str] = mapped_column(String, index=True)
+    occurrences: Mapped[int] = mapped_column(Integer, default=1)
+    weight: Mapped[float] = mapped_column(Float, default=0.0)
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:

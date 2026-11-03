@@ -9,6 +9,7 @@ from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.classroom_api import router as classroom_router
 from app.api.config import router as config_router
+from app.api.course_ontology import router as course_ontology_router
 from app.api.courses import router as courses_router
 from app.api.document import router as document_router
 from app.api.evaluation import router as evaluation_router
@@ -27,6 +28,7 @@ from app.config import settings
 from app.core.logger import setup_logging
 from app.db import ensure_current_schema, get_current_revision, get_db, run_migrations, stamp_head
 from app.exception_handlers import setup_exception_handlers
+from app.experimental.netqa.router import router as netqa_router
 
 setup_logging(debug=settings.debug, level=settings.log_level)
 logger = logging.getLogger(__name__)
@@ -169,6 +171,7 @@ app.include_router(quiz_router, prefix="/api")
 app.include_router(analysis_router, prefix="/api")
 app.include_router(config_router, prefix="/api")
 app.include_router(courses_router, prefix="/api")
+app.include_router(course_ontology_router, prefix="/api")
 app.include_router(notes_router, prefix="/api")
 app.include_router(favorites_router, prefix="/api")
 app.include_router(evaluation_router, prefix="/api")
@@ -181,7 +184,6 @@ app.include_router(metrics_router, prefix="/api")
 app.include_router(classroom_router, prefix="/api")
 app.include_router(memory_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
-from app.experimental.netqa.router import router as netqa_router
 app.include_router(netqa_router, prefix="/api")
 
 
