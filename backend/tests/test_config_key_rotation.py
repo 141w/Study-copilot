@@ -93,3 +93,52 @@ async def test_resave_heals_rotated_key(db_session: AsyncSession):
 
     secret = await config_service.get_llm_config_with_secret(db_session, user)
     assert secret["api_key"] == "sk-fresh-key-123"
+
+
+@pytest.mark.asyncio
+async def test_broken_classroom_key_does_not_block_main_key(db_session: AsyncSession):
+    """回归（2026-11-03 真机）：课堂侧附属 key（生图/TTS/...）是轮换前旧密文时，
+    get_llm_config_with_secret 曾对它抛 ValidationError，使 LLM 连通性测试
+    在「取已存 key」这一步就 422 失败，根本没走到真正的模型调用。
+
+    修复后：主 key 照常解密返回；附属坏 key 降级为 None，不阻塞调用方。
+    """
+    import uuid as _uuid
+
+    from app.core.encryption import get_encryption_service
+
+    user = User(
+        id="user-cls-broken",
+        username="clsbroken",
+        email="clsbroken@t.com",
+        password_hash="x" * 60,
+    )
+    db_session.add(user)
+    await db_session.commit()
+
+    enc = get_encryption_service()
+    good = enc.encrypt("sk-main-key-456")
+    broken = enc.encrypt("sk-old-image-key")[:-8] + "AAAAAAAA"
+
+    db_session.add(
+        UserLLMConfig(
+            id=str(_uuid.uuid4()),
+            user_id=user.id,
+            provider="openai",
+            api_key=good,
+            base_url="https://api.stepfun.com/step_plan/v1",
+            model_name="step-5-preview",
+            temperature=0.7,
+            max_tokens=8192,
+            embedding_model="shibing624/text2vec-base-chinese",
+            embedding_dimension=768,
+            extra_config={"classroom": {"image_api_key": broken}},
+        )
+    )
+    await db_session.commit()
+
+    secret = await config_service.get_llm_config_with_secret(db_session, user)
+
+    assert secret["api_key"] == "sk-main-key-456"                 # 主 key 照常
+    assert secret["classroom_config"]["image_api_key"] is None    # 附属坏 key 降级
+    assert secret["model_name"] == "step-5-preview"

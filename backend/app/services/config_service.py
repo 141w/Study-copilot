@@ -202,14 +202,8 @@ async def get_llm_config_with_secret(
     raw_cls = extra.get("classroom") or {}
 
     def _must_decrypt(ciphertext: str, field: str) -> str:
-        """明文消费路径：密钥不匹配时给出可行动错误，而不是把密文当 key 用出去。"""
-        try:
-            plaintext = enc.decrypt(ciphertext)
-        except Exception as exc:
-            raise ValidationError(
-                f"已保存的 {field} 无法解密（可能因服务端密钥已轮换）。"
-                "请在「模型配置」页重新填写并保存该密钥。"
-            ) from exc
+        """主 key 的明文消费路径：密钥不匹配时给出可行动错误，而不是把密文当 key 用出去。"""
+        plaintext = _safe_decrypt(ciphertext)
         if plaintext is None:
             raise ValidationError(
                 f"已保存的 {field} 无法解密（可能因服务端密钥已轮换）。"
@@ -217,17 +211,25 @@ async def get_llm_config_with_secret(
             )
         return plaintext
 
+    def _safe_decrypt(ciphertext: str) -> str | None:
+        try:
+            return enc.decrypt(ciphertext)
+        except Exception:
+            return None
+
     decrypted_cls = dict(raw_cls)
-    if raw_cls.get("image_api_key"):
-        decrypted_cls["image_api_key"] = _must_decrypt(raw_cls["image_api_key"], "生图 API Key")
-    if raw_cls.get("classroom_llm_api_key"):
-        decrypted_cls["classroom_llm_api_key"] = _must_decrypt(raw_cls["classroom_llm_api_key"], "课堂模型 API Key")
-    if raw_cls.get("tts_api_key"):
-        decrypted_cls["tts_api_key"] = _must_decrypt(raw_cls["tts_api_key"], "TTS API Key")
-    if raw_cls.get("web_search_api_key"):
-        decrypted_cls["web_search_api_key"] = _must_decrypt(raw_cls["web_search_api_key"], "联网搜索 API Key")
-    if raw_cls.get("asr_api_key"):
-        decrypted_cls["asr_api_key"] = _must_decrypt(raw_cls["asr_api_key"], "语音识别 API Key")
+    # 课堂侧附属 key（生图/TTS/搜索/ASR/课堂模型）解不动时降级为 None：
+    # 调用方（如 LLM 连通性测试）只用主 key，不该被无关的坏 key 挡下；
+    # 真正用到该附属 key 的功能会因取到 None 而给出「未配置」提示。
+    for cls_field, label in (
+        ("image_api_key", "生图 API Key"),
+        ("classroom_llm_api_key", "课堂模型 API Key"),
+        ("tts_api_key", "TTS API Key"),
+        ("web_search_api_key", "联网搜索 API Key"),
+        ("asr_api_key", "语音识别 API Key"),
+    ):
+        if raw_cls.get(cls_field):
+            decrypted_cls[cls_field] = _safe_decrypt(raw_cls[cls_field])
 
     return {
         **_config_to_dict(config),
