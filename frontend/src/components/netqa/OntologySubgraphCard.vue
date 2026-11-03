@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between gap-3 flex-wrap">
       <div class="flex items-center gap-2 font-semibold text-sm" style="color: var(--color-primary)">
         <span class="w-2 h-2 rounded-full" style="background: var(--color-primary)"></span>
-        【本体拓扑子图】{{ headline }}
+        {{ heading }}{{ headline }}
       </div>
       <span class="text-xs" style="color: var(--text-muted)">{{ metaText }}</span>
     </div>
@@ -19,7 +19,7 @@
     <p v-else-if="error" class="text-xs break-all" style="color: var(--color-error)">{{ error }}</p>
 
     <p v-else-if="!layout.nodes.length" class="text-xs" style="color: var(--text-secondary)">
-      本次提问未链接到本体概念，无子图可画。
+      {{ emptyText }}
     </p>
 
     <template v-else>
@@ -174,13 +174,25 @@ interface SubgraphResponse {
 
 const props = withDefaults(
   defineProps<{
-    /** 本次提问链接到的本体概念 id */
+    /** 作为子图种子的本体概念 id */
     concepts: string[]
-    /** 当前消融档位 */
-    mode: string
+    /** 消融档位（产品侧复用本组件时保持默认 full，仅影响标题文案） */
+    mode?: string
     hops?: number
+    /** 子图接口地址；默认实验通道，产品侧传 /courses/{id}/ontology/subgraph */
+    endpoint?: string
+    /** 卡片标题前缀 */
+    heading?: string
+    /** 无子图时的说明文案 */
+    emptyText?: string
   }>(),
-  { hops: 2 },
+  {
+    hops: 2,
+    mode: 'full',
+    endpoint: '/experimental/netqa/ontology/subgraph',
+    heading: '【本体拓扑子图】',
+    emptyText: '本次提问未链接到本体概念，无子图可画。',
+  },
 )
 
 const emit = defineEmits<{ (e: 'select', conceptId: string): void }>()
@@ -353,7 +365,7 @@ async function load() {
 
   loading.value = true
   try {
-    const { data } = await api.get<SubgraphResponse>('/experimental/netqa/ontology/subgraph', {
+    const { data } = await api.get<SubgraphResponse>(props.endpoint, {
       params: { concepts: props.concepts.join(','), hops: props.hops },
     })
     // 形状校验：接口异常返回 {} 时不能让下游 computed 抛错
