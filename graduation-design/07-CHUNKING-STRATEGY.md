@@ -964,3 +964,45 @@ v3 的核心不是再改一次分块器，而是把「顺序、坐标、语义�
 **未采纳的 high**：OCR 声称 `VNRequestTextRecognitionLevelFast == 0 / Accurate == 1`，建议把 `setRecognitionLevel_(0)` 改为 1。实测 PyObjC 常量为 `Accurate=0`、`Fast=1`，当前代码正确；改为 1 会降级为 fast，故不采纳。
 
 验证：`ruff` 全绿、`mypy` 9 个模块 0 错误、全量后端 **914 passed**；重跑摄入后 `chunks.jsonl` 哈希仍为 `239acd6f...`，三组检索抽检的 hit 标记、排序、token 预算均通过。
+
+
+### 13.7 抽检修复与 v2 重跑（2026-10-26）
+
+20 块抽检发现两个 P0（详见 `09-CHUNK-SPOT-CHECK.md`），已修复并重跑为 `netqa_v2`：
+
+| 问题 | 修复 | 复核 |
+|---|---|---|
+| 1–3 位纯数字标签被当页码丢弃（至少 1,874 个形状 / 161 页） | `_clean_lines()` 不再按“纯数字”丢行；只在收集 item 时按位置丢弃底部 10% 的页脚数字 | 1,874 个数字标签全部保留；编码比特串、协议栈层号、TCP 窗口编号、交换机接口号回归 |
+| 表格按行切开：表头/数据分离、行重复 | `PageAwareChunker` 增加表格块识别：表头+分隔行+数据行成块；超限时按行分组、行不重叠；表头写入 `metadata.table_header`，每块都带；空数据表只保留表头文本 | 92 个表格 chunk：header-only 0、以 `| ---` 开头 0、缺表头 0；chunk 重叠重复行 0；剩余 2 个 unit 的重复行来自源 PPTX 动画帧（其中完全相同块已被 `duplicate_of` 去重） |
+| 表格 chunk 的生成上下文缺列名 | `netqa_ingest.py` 把 `table_header` 追加进 `context_header`；`retrieval._context_text()` 对不含表头的行块前置表头 | 802.11 表命中时上下文为“表头 + 行”；`test_netqa_retrieval.py` 覆盖 |
+
+v2 实测：**2,662 chunks / 2,485 embedded**；`coordinate_invariant_failures=0`、`max_token_failures=0`；`chunks_sha256 = 93152c7f2a38f4e09e9843363e1cffbfd926ecfc18a7a9a246138e6aa76d218a`。
+未修项（v2 时点）：P0-3 与 P1-4/P1-5 已在 v3 修复，见 §13.8；仅剩 P2。
+
+
+### 13.8 抽检 P0-3/P1 修复与 v3 重跑（2026-10-26）
+
+在 v2 基础上继续修复抽检剩下的三个问题：
+
+| 问题 | 修复 | 复核 |
+|---|---|---|
+| tracert 12 跳缺失、PING 缺超时/Min/Max | ① OCR 缓存键加入版本与参数，淘汰旧缓存；② `_ocr_relevant` 增加终端行特征（`ms`/IP/`Trace complete`/`Reply from`/`hops`）；③ 对两张终端截图增加按图片 sha256 的人工转写覆盖（`_derived/ocr_overrides.json`），并标记 `manual-override` 来源；④ trusted 覆盖保留重复行 | PING 3 条 Reply + `Request timed out.` + Min/Max 齐全；tracert 12 跳 + `Trace complete.` 齐全；OCR 字符 545 → **1,077** |
+| 私有区字符（τ/μ/−/+ 等） | 增加 PUA→Unicode 映射（只映射确定语义的数学符号；装饰箭头映射 `→` 或删除；Kerberos 等图的歧义步骤符号直接删除，不误映射成希腊字母） | units/chunks 含 PUA：**0**；`2τ − δ`、`≤ MTU`、`Y = EK(X)` 恢复 |
+| 三列协议栈按行交叉、TCP 标志拆字 | ① 只在“3–4 列、每列有对齐短表头、列高重叠”时按列排序，表格式布局（子网掩码图、交换机图）回退按行；② 同一形状内竖排单字母合并 | p123/p3 变为“OSI 列 → TCP/IP 列 → 五层列”；p114/p136 保持按行；`URG/ACK/PSH/RST/SYN/FIN` 恢复为 6 个词 |
+
+v3 实测：**2,661 chunks / 2,489 embedded**；`coordinate_invariant_failures=0`、`max_token_failures=0`；`chunks_sha256 = 58f1da57564e3c34edf1dd5d9f1c7b60c773ada526c7b5a5d1ea89b4ccde0012`。
+人工转写文件：`graduation-design/netqa_corpus/_derived/ocr_overrides.json`（按图片 sha256 键控；重跑时自动加载）。未修项只剩 P2（目录页/连续空格）。
+
+
+### 13.9 OCR 代码评审跟进（2026-10-26）
+
+`open-code-review` 扫了 5 个 NetQA 代码文件，报 4 条（2 medium / 2 low，无 critical/high）：
+
+| 级别 | 问题 | 修复 |
+|---|---|---|
+| medium | `_make_chunk` 对表格行也套 `len<20 → low_text`，短行会被跳过向量与检索 | `_make_chunk` 增加 `low_text` 覆盖参数；`_table_chunks` 一律传 `low_text=bool(unit.low_text)`，表格行只继承 unit 级判定 |
+| medium | 去重只用 `sha256(content)`，不同表头下的相同行会被误判 duplicate | 表格 chunk 的去重键改为 `sha256(table_header + "\n" + content)`；同表头动画重复仍去重，不同表头相同行保留 |
+| low | `_TableBlock.header_start/header_end/sep_end` 未使用 | 删除死字段 |
+| low | `sep_start` 解包未使用 | 改为 `_` |
+
+复核：`ruff` / `mypy` 全绿，后端 **927 passed**；重新摄入后 `chunks_sha256` 仍为 `58f1da57564e3c34edf1dd5d9f1c7b60c773ada526c7b5a5d1ea89b4ccde0012`，**v3 产物与 DB 不需要重建**（当前语料没有短表格行，也没有不同表头下相同行）。
