@@ -11,6 +11,7 @@ from pathlib import Path
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+
 from app.db import Base
 
 BACKEND = Path(__file__).resolve().parents[1]

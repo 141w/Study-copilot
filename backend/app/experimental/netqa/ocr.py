@@ -76,7 +76,9 @@ class VisionOCR:
 
     def available(self) -> bool:
         try:
-            import Vision  # type: ignore[import-untyped]  # noqa: F401
+            # Vision / Foundation 为 macOS pyobjc 桥，已在 pyproject 的
+            # [[tool.mypy.overrides]] 中统一豁免 ignore_missing_imports。
+            import Vision  # noqa: F401
 
             return True
         except Exception:
@@ -149,7 +151,7 @@ class VisionOCR:
         tmp_path: Path | None = None
         try:
             import Vision
-            from Foundation import NSURL  # type: ignore[import-untyped]
+            from Foundation import NSURL
 
             tmp_path = self._prepare(blob)
             url = NSURL.fileURLWithPath_(str(tmp_path))

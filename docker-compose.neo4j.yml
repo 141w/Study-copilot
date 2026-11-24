@@ -1,0 +1,45 @@
+# Neo4j 5 图数据库（NetQA 毕业设计实验通道 · 独立编排，不侵入主栈）
+#
+# 用途：任务书「本体存储」要求的图数据库落地（OWL/RDF 之外的第二条存储轨道）。
+#   - PostgreSQL + pgvector：毫秒级在线 Hybrid RRF 检索（主栈，见 docker-compose.yml）
+#   - Neo4j：图本体持久化 + Cypher 图谱推理查询 + 原生图库可视化
+#
+# 使用：
+#   docker compose -f docker-compose.neo4j.yml up -d
+#   docker compose -f docker-compose.neo4j.yml down        # 保留数据卷
+#   docker compose -f docker-compose.neo4j.yml down -v     # 连同数据卷一起清掉
+#
+# 降级：不启动本服务时，后端自动回退 PostgreSQL（见 app/experimental/netqa/neo4j_store.py）。
+#       未配置 NEO4J_URI 时后端走降级路径，CI 无需 Neo4j 即可全绿。
+#
+# 端口：仅绑 127.0.0.1（不对局域网暴露）。7474 = HTTP/Browser，7687 = Bolt。
+
+services:
+  neo4j:
+    image: neo4j:5-community
+    container_name: study-copilot-neo4j
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?NEO4J_PASSWORD is required}
+      # 单机开发实例：关掉集群协商，省一次握手
+      NEO4J_dbms_mode: SINGLE
+      # 教学本体规模很小（数百节点 / 千级边），512m 堆足够且启动更快
+      NEO4J_server_memory_heap_max_size: ${NEO4J_HEAP_MAX:-512m}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-256m}
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      # HTTP 端点就绪即视为可用（Bolt 紧随其后）
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  neo4j_data:
+  neo4j_logs:

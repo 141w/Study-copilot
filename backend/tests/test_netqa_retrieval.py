@@ -32,6 +32,7 @@ def test_non_table_chunk_is_unchanged():
     assert _context_text(chunk) == "普通文本"
 
 import pytest
+
 from app.experimental.netqa.retrieval import _build_or_tsquery, search
 
 
