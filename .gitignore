@@ -155,3 +155,9 @@ semantica.tar.gz
 # NetQA 毕业设计本地产物（原始语料、派生切片、OCR 缓存，勿入库）
 graduation-design/netqa_corpus/
 backend/.ocr_cache/
+
+# 毕业设计个人材料与二进制附件（含姓名/校名/任务书/论文初稿，勿入库）
+graduation-design/毕业论文所需材料20261012/
+graduation-design/毕业论文初稿-*.docx
+graduation-design/artifacts/screenshots/
+graduation-design/artifacts/*.png

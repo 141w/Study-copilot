@@ -46,6 +46,58 @@ _DOMAIN_RE = re.compile(
     r"coax|fiber|Ethernet|Wi-Fi|WLAN)",
     re.I,
 )
+_TERMINAL_RE = re.compile(
+    r"(?i)(ping|tracert|tracing\s+route|pinging|reply\s+from|request\s+timed\s+out|"
+    r"trace\s+complete|packets\s*:|minimum\s*=|maximum\s*=|average\s*=|"
+    r"\b\d+\s*ms\b|\b\d{1,3}(?:\.\d{1,3}){3}\b|\bhops?\b)"
+)
+
+# Symbol/Wingdings fonts often store math symbols and arrows in the Private Use
+# Area. Map the common semantic ones to Unicode and drop decorative glyphs.
+_PUA_MAP = {
+    0xF02B: "+",
+    0xF02D: "−",
+    0xF03C: "<",
+    0xF03D: "=",
+    0xF03E: ">",
+    0xF053: "Σ",
+    0xF061: "α",
+    0xF062: "β",
+    0xF063: "χ",
+    0xF064: "δ",
+    0xF065: "ε",
+    0xF066: "φ",
+    0xF067: "γ",
+    0xF068: "η",
+    0xF069: "ι",
+    0xF06A: "ϕ",
+    0xF06B: "κ",
+    0xF06C: "λ",
+    0xF06D: "μ",
+    0xF06E: "ν",
+    0xF06F: "ο",
+    0xF070: "π",
+    0xF071: "θ",
+    0xF072: "ρ",
+    0xF073: "σ",
+    0xF074: "τ",
+    0xF0A3: "≤",
+    0xF0B1: "±",
+    0xF0B3: "≥",
+    0xF0B4: "×",
+    0xF0B9: "≠",
+    0xF0BB: "≈",
+    0xF0C5: "→",
+    0xF0E0: "⇒",
+}
+_PUA_RE = re.compile(r"[\ue000-\uf8ff]")
+
+
+def _normalize_pua(text: str) -> str:
+    if not text:
+        return text
+    text = text.translate(_PUA_MAP)
+    return _PUA_RE.sub("", text)
 
 
 def _emu(v: Any) -> int:
@@ -125,29 +177,37 @@ def _table_markdown(table: Any) -> str:
             if getattr(cell, "is_spanned", False):
                 cells.append("")
                 continue
-            text = " ".join((cell.text or "").split())
+            text = _normalize_pua(" ".join((cell.text or "").split()))
             cells.append(text.replace("|", "\\|"))
         rows.append(cells)
     if not rows:
         return ""
     width = max(len(r) for r in rows)
     rows = [r + [""] * (width - len(r)) for r in rows]
+    data_rows = rows[1:]
+    if not data_rows or not any(any(c.strip() for c in r) for r in data_rows):
+        # Header-only tables are usually drawing placeholders (the real data is
+        # painted with shapes). Keep the header labels as plain text instead of
+        # emitting an empty Markdown table that would later become a useless
+        # header-only chunk.
+        header = " | ".join(c for c in rows[0] if c.strip())
+        return header
     lines = ["| " + " | ".join(r) + " |" for r in rows]
-    if len(lines) >= 2:
-        lines.insert(1, "| " + " | ".join(["---"] * width) + " |")
+    lines.insert(1, "| " + " | ".join(["---"] * width) + " |")
     return "\n".join(lines)
 
 
 def _clean_lines(text: str) -> list[str]:
     out: list[str] = []
     for raw in text.splitlines():
-        line = raw.strip()
+        line = _normalize_pua(raw.strip())
         if not line:
             continue
         if _HEADER_RE.match(line):
             continue
-        if _PAGE_NO_RE.match(line):
-            continue
+        # Do NOT drop bare numbers here: 1-3 digit labels are frequently diagram
+        # data (bit streams, layer numbers, window sequence numbers). Slide page
+        # numbers are filtered by position when items are collected.
         if out and out[-1] == line:
             continue
         out.append(line)
@@ -171,13 +231,13 @@ def _pick_title(slide: Any, items: list[dict[str, Any]], slide_height: int) -> s
     try:
         title_shape = slide.shapes.title
         if title_shape is not None and title_shape.text.strip():
-            title = " ".join(title_shape.text.split())
+            title = _normalize_pua(" ".join(title_shape.text.split()))
             if not _HEADER_RE.match(title):
                 return title
     except Exception:
         pass
     for item in items:
-        text = item["text"].strip()
+        text = _normalize_pua(item["text"].strip())
         if not text or _HEADER_RE.match(text) or _PAGE_NO_RE.match(text):
             continue
         if slide_height and item["top"] > slide_height * 0.35:
@@ -217,6 +277,120 @@ def _row_order(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return ordered
 
 
+def _merge_vertical_letters(text: str) -> str:
+    """Join a shape whose text is a vertical stack of single ASCII letters.
+
+    PowerPoint often draws URG/ACK/PSH/RST/SYN/FIN as one shape per flag with
+    each letter on its own line. Splitting those lines yields 18 single-letter
+    chunks; joining them restores the six flag names.
+    """
+    parts = [p.strip() for p in (text or "").splitlines() if p.strip()]
+    if len(parts) >= 2 and all(len(p) == 1 and p.isascii() and p.isalpha() for p in parts):
+        return "".join(parts)
+    return text
+
+
+def _detect_columns(
+    items: list[dict[str, Any]], slide_width: int, slide_height: int
+) -> list[list[dict[str, Any]]] | None:
+    """Detect 3-4 side-by-side vertical stacks (e.g. OSI/TCP-IP/五层).
+
+    Row-major reading interleaves columns; for a stack diagram, reading each
+    column top-to-bottom is the semantically correct order. Only trigger when
+    the layout is unambiguous: 3-4 columns, each with >=4 items and similar
+    vertical extent.
+    """
+    if slide_width <= 0:
+        return None
+    top_zone = slide_height * 0.12
+    bottom_zone = slide_height * 0.85
+    candidates = [
+        i
+        for i in items
+        if i["width"] < slide_width * 0.35 and top_zone <= i["top"] <= bottom_zone
+    ]
+    if len(candidates) < 12:
+        return None
+    threshold = slide_width * 0.08
+    centers: list[float] = []
+    for c in sorted(i["left"] + i["width"] / 2 for i in candidates):
+        if not centers or c - centers[-1] > threshold:
+            centers.append(c)
+    if not (3 <= len(centers) <= 4):
+        return None
+    columns: list[list[dict[str, Any]]] = [[] for _ in centers]
+    for item in candidates:
+        c = item["left"] + item["width"] / 2
+        idx = min(range(len(centers)), key=lambda k: abs(centers[k] - c))
+        columns[idx].append(item)
+    if any(len(col) < 4 for col in columns):
+        return None
+    # A stack diagram has one short header per column, aligned on the same row.
+    # Tabular label/value layouts (subnet tables, switch diagrams) do not, so
+    # they fall back to row-major order.
+    header_tops: list[float] = []
+    for col in columns:
+        header = min(col, key=lambda i: i["top"])
+        text = header["text"].strip()
+        if len(text) > 30 or re.fullmatch(r"\d+(?:\.\d+)*", text):
+            return None
+        header_tops.append(header["top"])
+    if max(header_tops) - min(header_tops) > slide_height * 0.08:
+        return None
+    spans = []
+    for col in columns:
+        top = min(i["top"] for i in col)
+        bottom = max(i["top"] + i["height"] for i in col)
+        spans.append((top, bottom))
+    overlap = min(b for _, b in spans) - max(t for t, _ in spans)
+    if overlap <= 0:
+        return None
+    for col in columns:
+        col.sort(key=lambda i: (i["top"], i["left"], i["order"]))
+    return columns
+
+
+def _visual_order(
+    items: list[dict[str, Any]], slide_width: int, slide_height: int
+) -> list[dict[str, Any]]:
+    base = _row_order(items)
+    columns = _detect_columns(items, slide_width, slide_height)
+    if columns is None:
+        return base
+    column_ids = {id(i) for col in columns for i in col}
+    header_top = min(min(i["top"] for i in col) for col in columns)
+    column_bottom = max(max(i["top"] + i["height"] for i in col) for col in columns)
+    top_wide = [
+        i
+        for i in items
+        if id(i) not in column_ids
+        and (i["top"] < header_top or i["width"] >= slide_width * 0.35)
+        and i["top"] < slide_height * 0.5
+    ]
+    bottom_wide = [
+        i
+        for i in items
+        if id(i) not in column_ids
+        and (i["top"] > column_bottom or i["width"] >= slide_width * 0.35)
+        and i["top"] >= slide_height * 0.5
+    ]
+    other = [
+        i
+        for i in items
+        if id(i) not in column_ids
+        and all(i is not x for x in top_wide + bottom_wide)
+    ]
+    if other:
+        return base
+    top_wide.sort(key=lambda i: (i["top"], i["left"], i["order"]))
+    bottom_wide.sort(key=lambda i: (i["top"], i["left"], i["order"]))
+    ordered = list(top_wide)
+    for col in columns:
+        ordered.extend(col)
+    ordered.extend(bottom_wide)
+    return ordered
+
+
 def _image_info(shape: Any, box: tuple[int, int, int, int], order: int) -> dict[str, Any] | None:
     if shape.shape_type != MSO_SHAPE_TYPE.PICTURE:
         return None
@@ -249,7 +423,7 @@ def _cjk_terms(text: str) -> set[str]:
 
 
 def _ocr_relevant(line: str, native_text: str, title: str) -> bool:
-    if _DOMAIN_RE.search(line):
+    if _DOMAIN_RE.search(line) or _TERMINAL_RE.search(line):
         return True
     terms = _cjk_terms(f"{title}\n{native_text}")
     if terms and any(t in line for t in terms):
@@ -272,6 +446,7 @@ def _ocr_slide_images(
     seen: set[str] = set()
     lines: list[str] = []
     confs: list[float] = []
+    engines: set[str] = set()
     used = 0
     skipped = 0
     native_norm = " ".join(native_text.split())
@@ -303,20 +478,25 @@ def _ocr_slide_images(
         used += 1
         if conf:
             confs.append(conf)
+        if (result or {}).get("engine"):
+            engines.add(str(result["engine"]))
+        trusted = bool((result or {}).get("trusted"))
         for line in text.splitlines():
-            line = " ".join(line.split())
+            line = _normalize_pua(" ".join(line.split()))
             if len(line) < 2 or not re.search(r"[\w\u4e00-\u9fff]", line):
                 continue
             if len(re.findall(r"[\u4e00-\u9fffA-Za-z0-9]", line)) < 2:
                 continue
             if native_norm and line in native_norm:
                 continue
-            if not _ocr_relevant(line, native_text, title):
+            if not trusted and not _ocr_relevant(line, native_text, title):
                 continue
-            if line not in lines:
+            # Trusted (manual) terminal output may legitimately repeat a line
+            # (e.g. two identical ping replies); keep every occurrence.
+            if trusted or line not in lines:
                 lines.append(line)
     meta = {
-        "engine": (ocr_fn.__class__.__name__ if ocr_fn is not None else ""),
+        "engine": ",".join(sorted(engines)) if engines else "",
         "image_count": used,
         "skipped": skipped,
         "confidence": round(sum(confs) / len(confs), 4) if confs else 0.0,
@@ -359,10 +539,15 @@ def extract_pptx_units(
         for shape, box, order in _iter_leaf_shapes(slide.shapes):
             text = ""
             if getattr(shape, "has_text_frame", False) and shape.text_frame.text.strip():
-                text = shape.text_frame.text
+                text = _merge_vertical_letters(shape.text_frame.text)
             elif getattr(shape, "has_table", False) and shape.has_table:
                 text = _table_markdown(shape.table)
             if text.strip():
+                # Footer page numbers are the only bare numbers we drop; they
+                # live in the bottom 10% of the slide. Content-area numbers
+                # (bit streams, layer numbers, TCP window offsets) must survive.
+                if _PAGE_NO_RE.fullmatch(text.strip()) and box[1] >= slide_height * 0.9:
+                    continue
                 items.append(
                     {
                         "text": text,
@@ -377,7 +562,7 @@ def extract_pptx_units(
             if img:
                 images.append(img)
 
-        ordered = _row_order(items)
+        ordered = _visual_order(items, _emu(prs.slide_width), slide_height)
         raw_lines: list[str] = []
         for item in ordered:
             raw_lines.extend(_clean_lines(item["text"]))

@@ -23,6 +23,7 @@ from PIL import Image, ImageOps
 
 _CACHE_DIR = Path(__file__).resolve().parents[3] / ".ocr_cache"
 _MIN_LINE_CONF = 0.30
+_CACHE_VERSION = "v3"
 
 
 _NOISE_RE = re.compile(
@@ -129,7 +130,11 @@ class VisionOCR:
 
     def __call__(self, blob: bytes, ext: str = "png") -> dict[str, Any]:
         digest = hashlib.sha256(blob).hexdigest()
-        key = f"{digest}-r{self.revision}-{'-'.join(self.languages)}"
+        key = (
+            f"{digest}-{_CACHE_VERSION}-r{self.revision}"
+            f"-{'-'.join(self.languages)}"
+            f"-u{self.upscale_width}-x{self.max_upscale:g}-c{self.min_confidence:g}"
+        )
         cached = self._load(key)
         if cached is not None:
             return cached

@@ -12,6 +12,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -116,3 +117,48 @@ class ExpNetqaChunk(Base):
     chunking_policy: Mapped[str] = mapped_column(String(32))
     metadata_: Mapped[dict] = mapped_column(_JSON, name="metadata", default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class ExpNetqaConcept(Base):
+    """Teaching ontology concept (A-Box instance)."""
+
+    __tablename__ = "exp_netqa_concepts"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), index=True)
+    concept_type: Mapped[str] = mapped_column(String(32), index=True)
+    aliases: Mapped[list] = mapped_column(_JSON, default=list)
+    section_path: Mapped[str | None] = mapped_column(String(128))
+    description: Mapped[str | None] = mapped_column(Text)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class ExpNetqaRelation(Base):
+    """Candidate / verified teaching relation with evidence coordinates."""
+
+    __tablename__ = "exp_netqa_relations"
+    __table_args__ = (UniqueConstraint("source_id", "target_id", "relation_type"),)
+
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    source_id: Mapped[str] = mapped_column(String(64), index=True)
+    target_id: Mapped[str] = mapped_column(String(64), index=True)
+    relation_type: Mapped[str] = mapped_column(String(32), index=True)
+    strength: Mapped[str] = mapped_column(String(16), default="weak")
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    signal: Mapped[str] = mapped_column(String(96), default="")
+    evidence_chunk_ids: Mapped[list] = mapped_column(_JSON, default=list)
+    evidence_question_ids: Mapped[list] = mapped_column(_JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class ExpNetqaChunkConcept(Base):
+    """0-LLM chunk -> concept annotation (many-to-many)."""
+
+    __tablename__ = "exp_netqa_chunk_concepts"
+
+    chunk_id: Mapped[str] = mapped_column(String(96), primary_key=True)
+    concept_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    occurrences: Mapped[int] = mapped_column(Integer, default=1)
+    weight: Mapped[float] = mapped_column(Float, default=0.0)

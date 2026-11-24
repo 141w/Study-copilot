@@ -63,9 +63,31 @@ def pct(values: list[int], p: float) -> int:
     return values[idx]
 
 
+class _OcrWithOverrides:
+    """Manual OCR corrections keyed by image sha256 (e.g. terminal screenshots)."""
+
+    def __init__(self, base: VisionOCR, overrides: dict[str, str]) -> None:
+        self.base = base
+        self.overrides = overrides
+        self.engine = base.engine
+
+    def __call__(self, blob: bytes, ext: str = "png") -> dict[str, Any]:
+        key = hashlib.sha256(blob).hexdigest()
+        text = self.overrides.get(key)
+        if text:
+            return {
+                "text": text,
+                "confidence": 1.0,
+                "engine": "manual-override",
+                "lines": text.splitlines(),
+                "trusted": True,
+            }
+        return self.base(blob, ext)
+
+
 def build_units(
     files: list[Path],
-    ocr: VisionOCR | None,
+    ocr: Any | None,
     ocr_threshold: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (documents, units, chunks)."""
@@ -101,6 +123,9 @@ def build_units(
             for x in (c.get("section_path"), c.get("unit_title")):
                 if x and x not in parts:
                     parts.append(x)
+            table_header = (c.get("metadata") or {}).get("table_header")
+            if table_header and table_header not in parts:
+                parts.append(table_header)
             c["context_header"] = " | ".join(parts)[:512]
             c["document_id"] = did
             c["metadata"] = {
@@ -273,12 +298,17 @@ def write_artifacts(
         "corpus_hash": corpus_hash,
         "source": "graduation-design/netqa_corpus/02-课件",
         "chunking": {
-            "policy": "page_aware_v1",
+            "policy": "page_aware_v2",
             "unit_type": "slide",
             "tokenizer": "shibing624/text2vec-base-chinese",
             "max_tokens": max_tokens,
             "overlap_tokens": overlap_tokens,
             "split_priority": ["newline", "sentence", "comma", "hard_cut"],
+            "tables": {
+                "atomic_when_fits": True,
+                "header_in_metadata": True,
+                "row_overlap": 0,
+            },
         },
         "ocr": {
             "enabled": ocr_engine != "none",
@@ -451,6 +481,7 @@ async def main() -> None:
     ap.add_argument("--version", default="netqa_v1")
     ap.add_argument("--ocr", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--ocr-threshold", type=int, default=60)
+    ap.add_argument("--ocr-overrides", default=None, help="JSON: {image_sha256: corrected_text}")
     ap.add_argument("--write-db", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
@@ -462,9 +493,18 @@ async def main() -> None:
     if not files:
         raise SystemExit(f"no pptx in {corpus}")
 
-    ocr = VisionOCR() if args.ocr else None
+    ocr: Any | None = VisionOCR() if args.ocr else None
     if ocr is not None and not ocr.available():
         ocr = None
+    override_arg = args.ocr_overrides
+    if not override_arg:
+        # Convention: <out>/../ocr_overrides.json (i.e. _derived/ocr_overrides.json)
+        candidate = Path(args.out).parent / "ocr_overrides.json"
+        if candidate.exists():
+            override_arg = str(candidate)
+    if ocr is not None and override_arg:
+        data = json.loads(Path(override_arg).read_text(encoding="utf-8"))
+        ocr = _OcrWithOverrides(ocr, {str(k): str(v) for k, v in data.items()})
     documents, units, chunks = build_units(files, ocr, args.ocr_threshold)
     corpus_hash = sha256_text(
         "\n".join(f"{d['filename']}:{d['file_sha256']}" for d in documents)
