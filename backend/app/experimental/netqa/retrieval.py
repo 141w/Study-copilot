@@ -21,7 +21,6 @@ Follows the specifications in `01-GRADUATION-THESIS-PLAN.md` §2/§4 and
 from __future__ import annotations
 
 import re
-from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import text
@@ -29,16 +28,60 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.embedder import embedder
 from app.db.database import AsyncSessionLocal
-from app.experimental.netqa.ontology import ConceptIndex, load_seed_concepts
+from app.experimental.netqa.concept_index import (
+    IndexSource,
+    get_cached_concept_index,
+    get_concept_index_for_session,
+    invalidate_concept_index,
+)
+from app.experimental.netqa.ontology import ConceptIndex
 
 CONTINUOUS_UNITS = ("slide", "page", "section")
 RRF_K = 60
 
+#: v1 基线语料版本。**实测值，非字面量 "v1"**：存量 20 篇文档由
+#: `netqa_ingest.py --version` 写入，课件为 netqa_v3、真题为 netqa_exam_v1。
+#: 把这里写成 "v1" 会让 M0–M5 复跑查不到任何数据。
+V1_CORPUS_VERSIONS: tuple[str, ...] = ("netqa_v3", "netqa_exam_v1")
 
-@lru_cache(maxsize=1)
-def get_cached_concept_index() -> ConceptIndex:
-    """Cache loaded ConceptIndex for sub-millisecond query entity linking."""
-    return ConceptIndex.from_concepts(load_seed_concepts())
+#: v2 五源课程全集版本。
+V2_CORPUS_VERSION = "netqa_v2"
+
+
+def normalize_corpus_versions(
+    corpus_version: str | list[str] | tuple[str, ...] | None,
+) -> list[str] | None:
+    """把 corpus_version 入参归一化为列表（None = 不限版本）。
+
+    接受 "a,b" 形式（URL/查询串友好）与列表/元组形式；
+    "" / "all" / None 一律归一化为 None（不限版本，保持旧行为）。
+    """
+    if corpus_version is None:
+        return None
+    if isinstance(corpus_version, str):
+        raw = corpus_version.strip()
+        if not raw or raw.lower() == "all":
+            return None
+        items = [p.strip() for p in raw.split(",")]
+    else:
+        items = [str(p).strip() for p in corpus_version]
+    cleaned = [p for p in items if p and p.lower() != "all"]
+    return cleaned or None
+
+
+def _version_clause(
+    corpus_versions: list[str] | None,
+) -> tuple[str, dict[str, Any]]:
+    """生成 corpus_version 过滤子句与对应绑定参数。
+
+    用 `= ANY(:corpus_versions)` 而非 `IN (...)`：异步驱动对 IN 展开支持不一，
+    而 ANY(数组) 在 asyncpg 下稳定，且与现有 chunk_concepts 查询写法一致。
+    """
+    if not corpus_versions:
+        return "", {}
+    return "AND d.corpus_version = ANY(:corpus_versions)", {
+        "corpus_versions": list(corpus_versions),
+    }
 
 
 def _vec_literal(vec: Any) -> str:
@@ -82,6 +125,8 @@ async def search(
     scaffold_budget_ratio: float = 0.3,
     scaffold_max_hops: int = 2,
     source_type: str | None = "slides",
+    corpus_version: str | list[str] | tuple[str, ...] | None = None,
+    concept_index_source: IndexSource = "file",
     session: AsyncSession | None = None,
 ) -> dict[str, Any]:
     """Adaptive retrieval over exp_netqa_chunks.
@@ -94,19 +139,29 @@ async def search(
       - "scaffold": Hybrid + Prerequisite DAG scaffolding (70/30 budget) (M4).
       - "contrast": Hybrid + ContrastsWith disambiguation matrix (M3).
       - "full": Complete pipeline (Hybrid + Scaffolding + Disambiguation) (M5).
+
+    Args:
+        corpus_version: 语料版本过滤。None = 不限版本（旧行为，回归安全）；
+            V1_CORPUS_VERSIONS 或 "netqa_v3,netqa_exam_v1" = 锁死 v1 基线；
+            "netqa_v2" = 只检索五源全集。详见 normalize_corpus_versions。
+        concept_index_source: 实体链接用的概念索引来源。"file" = 静态种子词表
+            （默认，v1 基准确定性复现）；"db" = 库内 status='active' 概念。
     """
     own_session = session is None
     sess: AsyncSession = session if session is not None else AsyncSessionLocal()
+    corpus_versions = normalize_corpus_versions(corpus_version)
 
     try:
         # 1. Query Entity Linking
-        c_index = get_cached_concept_index()
+        c_index = await get_concept_index_for_session(sess, concept_index_source)
         query_concept_counts = c_index.match(query)
         query_concept_ids = sorted(query_concept_counts, key=lambda k: -query_concept_counts[k])
 
         # 2. Base Retrieval (Dense or Hybrid RRF)
         qvec = _vec_literal(await embedder.embed_query(query))
         source_filter = "AND (CAST(:source_type AS text) IS NULL OR d.source_type = CAST(:source_type AS text))"
+        version_clause, version_params = _version_clause(corpus_versions)
+        source_filter = source_filter + version_clause
 
         if mode == "dense":
             sql = f"""
@@ -123,7 +178,9 @@ async def search(
             ORDER BY c.embedding <=> CAST(:qvec AS vector)
             LIMIT :k
             """
-            rows = (await sess.execute(text(sql), {"qvec": qvec, "k": top_k, "source_type": source_type})).mappings().all()
+            rows = (await sess.execute(text(sql), {
+                "qvec": qvec, "k": top_k, "source_type": source_type, **version_params,
+            })).mappings().all()
             hits = [dict(r) for r in rows]
         else:
             # Hybrid RRF (vector + keyword)
@@ -173,7 +230,10 @@ async def search(
             try:
                 rows = (await sess.execute(
                     text(sql),
-                    {"qvec": qvec, "tsq": or_tsquery, "k": top_k, "source_type": source_type}
+                    {
+                        "qvec": qvec, "tsq": or_tsquery, "k": top_k,
+                        "source_type": source_type, **version_params,
+                    }
                 )).mappings().all()
                 hits = [dict(r) for r in rows]
             except Exception:
@@ -190,7 +250,9 @@ async def search(
                 ORDER BY c.embedding <=> CAST(:qvec AS vector)
                 LIMIT :k
                 """
-                rows = (await sess.execute(text(fallback_sql), {"qvec": qvec, "k": top_k, "source_type": source_type})).mappings().all()
+                rows = (await sess.execute(text(fallback_sql), {
+                    "qvec": qvec, "k": top_k, "source_type": source_type, **version_params,
+                })).mappings().all()
                 hits = [dict(r) for r in rows]
 
         hit_scores = {h["id"]: h.get("score", 1.0) for h in hits}
@@ -210,6 +272,7 @@ async def search(
                     "lo": lo,
                     "hi": hi,
                     "source_type": source_type,
+                    **version_params,
                 }
                 section_clause = ""
                 if same_section_only:
@@ -269,6 +332,7 @@ async def search(
                             "ut": unit_type,
                             "ord": hit["unit_ordinal"],
                             "source_type": source_type,
+                            **version_params,
                         },
                     )
                 ).mappings().all()
@@ -394,7 +458,11 @@ async def search(
                             LIMIT 6
                             """
                         ),
-                        {"scids": scaffold_concepts, "source_type": source_type}
+                        {
+                            "scids": scaffold_concepts,
+                            "source_type": source_type,
+                            **version_params,
+                        }
                     )).mappings().all()
 
                     for scr in scaffold_c_rows:
@@ -479,7 +547,11 @@ async def search(
                             LIMIT 6
                             """
                         ),
-                        {"gids": graph_concepts, "source_type": source_type}
+                        {
+                            "gids": graph_concepts,
+                            "source_type": source_type,
+                            **version_params,
+                        }
                     )).mappings().all()
 
                     for gr in graph_c_rows:
@@ -541,7 +613,11 @@ async def search(
                         LIMIT 4
                         """
                     ),
-                    {"ccids": contrast_cids, "source_type": source_type}
+                    {
+                        "ccids": contrast_cids,
+                        "source_type": source_type,
+                        **version_params,
+                    }
                 )).mappings().all()
                 for c_item in c_rows:
                     cd = dict(c_item)

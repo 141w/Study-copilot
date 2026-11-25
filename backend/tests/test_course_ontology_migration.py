@@ -15,7 +15,12 @@ from alembic.script import ScriptDirectory
 from app.db import Base
 
 BACKEND = Path(__file__).resolve().parents[1]
-HEAD_REVISION = "0f1e2d3c4b5a"
+#: 产品侧课程图谱迁移。后续每次新增迁移都会让 head 前移，
+#: 所以这里钉的是「链上必须包含它」而非「它就是 head」——
+#: 否则每加一个迁移这个测试就误报一次（曾发生过）。
+COURSE_ONTOLOGY_REVISION = "0f1e2d3c4b5a"
+#: 实验通道本体初始迁移，产品侧迁移必须挂在它之后。
+EXP_ONTOLOGY_REVISION = "c5d6e7f8a9b0"
 
 
 def _script() -> ScriptDirectory:
@@ -25,14 +30,17 @@ def _script() -> ScriptDirectory:
 
 
 def test_alembic_has_single_head():
-    assert _script().get_heads() == [HEAD_REVISION]
+    """单 head 是不变量；具体 revision id 随新迁移前移，不该在此钉死。"""
+    heads = _script().get_heads()
+    assert len(heads) == 1, f"expected exactly one head, got {heads}"
 
 
-def test_course_ontology_migration_sits_on_exp_ontology():
-    """产品图谱迁移挂在实验通道迁移之后，两条链不交错。"""
-    rev = _script().get_revision(HEAD_REVISION)
+def test_course_ontology_migration_is_in_the_chain():
+    """产品图谱迁移必须仍在链上，且挂在实验通道迁移之后（两条链不交错）。"""
+    script = _script()
+    rev = script.get_revision(COURSE_ONTOLOGY_REVISION)
     assert rev is not None
-    assert rev.down_revision == "c5d6e7f8a9b0"
+    assert rev.down_revision == EXP_ONTOLOGY_REVISION
 
 
 def test_ontology_tables_registered():

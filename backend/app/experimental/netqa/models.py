@@ -131,6 +131,10 @@ class ExpNetqaConcept(Base):
     section_path: Mapped[str | None] = mapped_column(String(128))
     description: Mapped[str | None] = mapped_column(Text)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    #: 候选状态机：active（默认，种子概念与人工终审通过）|
+    #: pending（LLM 增量抽取的新候选，未终审）| rejected（人工驳回）。
+    #: 实体链接只认 active——pending 概念不得进入检索路径。
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 
@@ -150,6 +154,16 @@ class ExpNetqaRelation(Base):
     signal: Mapped[str] = mapped_column(String(96), default="")
     evidence_chunk_ids: Mapped[list] = mapped_column(_JSON, default=list)
     evidence_question_ids: Mapped[list] = mapped_column(_JSON, default=list)
+    #: LLM 复判结论（confirm | reject | uncertain）。None = 尚未复判。
+    llm_verdict: Mapped[str | None] = mapped_column(String(16))
+    #: LLM 给出的判定理由（人审时一并展示）。
+    llm_reason: Mapped[str | None] = mapped_column(Text)
+    #: LLM 引用的原文证据句。llm_judge 硬校验它必须是证据切片的真实连续子串，
+    #: 否则判幻觉、强制维持 pending 并记 quote_mismatch。
+    evidence_quote: Mapped[str | None] = mapped_column(Text)
+    #: 人工终审溯源。reviewed_by 存用户 id，reviewed_at 为终审时间。
+    reviewed_by: Mapped[str | None] = mapped_column(String(36))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 

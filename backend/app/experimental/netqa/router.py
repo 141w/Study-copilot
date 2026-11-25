@@ -107,6 +107,17 @@ class SearchRequest(BaseModel):
     top_k: int = Field(5, ge=1, le=20)
     max_context_tokens: int = Field(1500, ge=200, le=4000)
     source_type: str | None = Field("slides", description="检索源: slides | exam | null")
+    corpus_version: str | None = Field(
+        None,
+        description=(
+            "语料版本过滤，逗号分隔多值；null/空/all = 不限版本。"
+            "基线锁定传 'netqa_v3,netqa_exam_v1'，五源全集传 'netqa_v2'"
+        ),
+    )
+    concept_index_source: str = Field(
+        "file",
+        description="实体链接概念索引来源: file(静态种子词表, v1基准) | db(库内active概念, v2动态)",
+    )
 
 
 class AskRequest(BaseModel):
@@ -115,6 +126,17 @@ class AskRequest(BaseModel):
     top_k: int = Field(5, ge=1, le=20)
     max_context_tokens: int = Field(1500, ge=200, le=4000)
     source_type: str | None = Field("slides", description="检索源: slides | exam | null")
+    corpus_version: str | None = Field(
+        None,
+        description=(
+            "语料版本过滤，逗号分隔多值；null/空/all = 不限版本。"
+            "基线锁定传 'netqa_v3,netqa_exam_v1'，五源全集传 'netqa_v2'"
+        ),
+    )
+    concept_index_source: str = Field(
+        "file",
+        description="实体链接概念索引来源: file(静态种子词表, v1基准) | db(库内active概念, v2动态)",
+    )
     stream: bool = Field(False, description="是否流式返回")
 
 
@@ -154,6 +176,8 @@ async def execute_search(req: SearchRequest) -> dict[str, Any]:
         top_k=req.top_k,
         max_context_tokens=req.max_context_tokens,
         source_type=req.source_type,
+        corpus_version=req.corpus_version,
+        concept_index_source=req.concept_index_source,
     )
     # 与 /ask 同一套证据卡序列化：检索模式下前端也要能显示切片坐标
     res["sources"] = _serialize_sources(res.get("context_chunks", []))
@@ -172,6 +196,8 @@ async def ask_question(
         top_k=req.top_k,
         max_context_tokens=req.max_context_tokens,
         source_type=req.source_type,
+        corpus_version=req.corpus_version,
+        concept_index_source=req.concept_index_source,
     )
     context = retrieval_res["context"]
     prompt = f"""你是一名《计算机网络》资深课程教学助教。请基于以下提供的课程参考资料，准确、详尽、通俗易懂地解答学生的问题。

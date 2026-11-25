@@ -381,6 +381,32 @@ flowchart TD
 - **【已完成】质量门禁基线**：`alembic heads` 单头 `0f1e2d3c4b5a`；`ruff check app/ tests/` 全过；`mypy app` 0 错误（124 文件）；`pytest tests/`（CI 等效 env）979 passed / 6 failed / cov 74.94%；`npx vue-tsc --noEmit` 0 错误。6 个失败均为 SQLite 缺 PG 特性所致，连真实 PG 库时同批 15 passed。
 - **【已完成】Stage 2 前置基建**：新增 `docker-compose.neo4j.yml`（独立编排 `neo4j:5-community`，仅绑 `127.0.0.1:7474/7687`，命名卷持久化，不启动即降级）；`pyproject.toml` 新增 `rdflib>=7.0.0` / `owlrl>=6.0.2` / `neo4j>=5.14.0` 并同步 `uv.lock`（251 包）与 mypy 豁免（`owlrl` 无类型桩、`Vision`/`Foundation` 为 pyobjc 平台桥）；`backend/.env.example` 补 `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD`（留空即降级）。
 - **【已完成】环境实机验证**：Docker Desktop 29.8.1；7474/7687 端口无占用；`docker pull neo4j:5-community`（954 MB）成功，起容器后 `verify_connectivity` / `MERGE` / Cypher `MATCH` 全通过（验证容器已清理，端口已释放）。`rdflib 7.6.0` / `owlrl 7.6.2` / `neo4j 6.4.1` 装入 `study-c` 环境无依赖冲突。
-- **【未执行】Stage 1 业务代码**：`llm_extractor.py` / `llm_judge.py` / 动态概念索引刷新 / Alembic 新迁移均尚未开始（下一步）。
 - **【未执行】文献与材料**：[7]–[10] 全文 PDF 未下载，外文翻译与开题报告未启动（Stage 0，待用户与指导教师确认选篇、字数要求与校名抬头）。
 - **【待用户确认】主力模型冻结**：数据库最新 LLM 配置为 stepfun `step-3.7-flash`（`base_url=https://api.stepfun.com/step_plan/v1`）。因会话安全策略禁止读取 `.env`，**API 余额、RPM/TPM 与连通性未验证**，需用户在本机自行确认后方可锁定为实验周期唯一底座模型。
+
+### 8.2 Stage 1 已落地部分（2026-11-25）
+
+对应 §3.2 阶段一/阶段二与 §3.1 版本隔离契约，均为**纯代码层**落地（未动库数据、未调用真实 LLM）：
+
+- **【已完成】Alembic 迁移 `b1c2d3e4f5a6`**（挂 `0f1e2d3c4b5a`，单头验证通过）：
+  - `exp_netqa_concepts.status VARCHAR(16) DEFAULT 'active'` + 索引 `ix_exp_netqa_concepts_status`；
+  - `exp_netqa_relations` 增 `llm_verdict` / `llm_reason` / `evidence_quote` / `reviewed_by` / `reviewed_at`（全部可空，不影响既有 582 条关系）。
+  - **未**执行 `signal` 列宽补丁（v2.1 已论证其多余）。
+- **【已完成】动态概念索引刷新契约**（`concept_index.py`）：
+  - 双来源缓存：`file`（静态 `seed_concepts.json`，v1 基准确定性复现）与 `db`（库内 `status='active'` 概念）；
+  - `invalidate_concept_index()` 供审核状态变更后主动失效；DB 读失败或库内无 active 概念时**自动回退 file 索引**，不让概念索引成为检索路径单点故障；
+  - `retrieval.py:38-41` 原来的 `@lru_cache` 死读已移除，`search()` 新增 `concept_index_source` 参数。
+- **【已完成】语料版本隔离契约**（`retrieval.py` + `router.py`）：
+  - `V1_CORPUS_VERSIONS = ("netqa_v3", "netqa_exam_v1")` 常量 + `normalize_corpus_versions()`（接受 CSV / 列表 / None，`""`/`"all"` 一律归一为 None 不限版本）；
+  - SQL 统一用 `AND d.corpus_version = ANY(:corpus_versions)`（不用 `IN (...)`，asyncpg 下稳定）；
+  - 已覆盖 `search()` 全部 8 处 SQL（dense / hybrid / fallback / 两个邻居扩展 / scaffold / graph / contrast）；
+  - `SearchRequest` / `AskRequest` 新增 `corpus_version` 与 `concept_index_source` 字段，默认值保持旧行为（回归安全）。
+- **【已完成】`llm_extractor.py`**（T-Box 约束下 LLM 增量抽取）：5 类实体 + 5 类关系的硬白名单；JSON 解析容错（剥 code fence、非 JSON 返回空而非抛错）；概念名长度闸（2–24）；关系端点同样过长度闸；`align_concepts_to_existing()` 做实体对齐（命中存量不重复建，只补别名）；`temperature=0.0` 保证构建阶段可复现。
+- **【已完成】`llm_judge.py`**（原文证据句锚定复判 + 幻觉硬护栏）：
+  - `quote_is_grounded()` 用**归一化空白后的连续子串**校验（不用余弦相似度——软匹配会把「语义相近但原文没有」的句子判成有据，而那正是最难发现的幻觉形式）；
+  - `quote_mismatch` → 强制 `uncertain` + `confidence=0` + 维持 `pending`，**即使模型自己说 confirm 也不放行**；
+  - 单条 30s 超时熔断、不可解析响应降级、永不抛异常（复判是质检关不是必经关，失败应保守不放行）；
+  - `verdict_to_relation_fields()` 映射到 relations 字段：仅 confirm 且通过锚定校验才推 `active`；reject 也保留痕迹不删除（防误杀）。
+- **【已完成】单测**：`tests/test_netqa_stage1.py`（15 例，版本归一化 + 索引契约 + ORM 字段）+ `tests/test_netqa_llm_pipeline.py`（21 例，T-Box 硬约束 + 幻觉护栏），合计 **36 passed**，全部 Mock LLM 零真实调用。
+- **【进行中】v2 五源语料入库**：需先取得教学大纲 / 教材核心章 / 在线资源原始素材（见 §5.2 素材采集项），且 `netqa_ingest.py` 当前**只支持 PPTX**（`build_units` 硬编码 `source_type="slides"` 且只 glob `*.pptx`），要入库 DOCX/PDF/TXT 源需先扩展该脚本的多源分支。
+- **【未执行】构建期内在评测**（B-Rule / B-LLM / B-Hybrid 三方对比 + Cohen's κ）：依赖 v2 语料与主力模型冻结。
