@@ -2,10 +2,22 @@
 
 Usage (from backend/):
 
+    # 课件（既有路径，PPTX）
     PYTHONPATH=. python3 scripts/netqa_ingest.py \
         --corpus ../graduation-design/netqa_corpus/02-课件 \
         --out ../graduation-design/netqa_corpus/_derived/netqa_v1 \
         --ocr --write-db
+
+    # v2 五源：教学大纲 / 教材核心章 / 在线资源（2026-11-25 新增多源分支）
+    PYTHONPATH=. python3 scripts/netqa_ingest.py \
+        --corpus ../graduation-design/netqa_corpus/00-教学大纲 \
+        --out ../graduation-design/netqa_corpus/_derived/netqa_v2 \
+        --source-type syllabus --version netqa_v2 --write-db
+
+`--source-type` 决定非 PPTX 文件如何解析（syllabus | textbook | online）；
+不传则保持旧行为——只收 .pptx 且 source_type=slides，v1 基线复现不受影响。
+
+`--include-pptx` 可在同一次入库里同时收课件与多源文档（混合语料批）。
 
 The script is deterministic: files sorted by name, units sorted by page, chunks
 sorted by (unit_ordinal, seq), JSON keys sorted. OCR is cached by image hash.
@@ -33,10 +45,21 @@ from app.experimental.netqa.chunking import (
     PageAwareChunker,
     mark_subsumed_units,
 )
+from app.experimental.netqa.document_sources import (
+    EXTENSION_SOURCE_MAP,
+    SUPPORTED_SOURCE_TYPES,
+    build_documents_for_sources,
+    detect_source_type,
+)
 from app.experimental.netqa.models import ExpNetqaDocument, ExpNetqaUnit
 from app.experimental.netqa.ocr import VisionOCR
 
 USER_ID = "netqa_corpus"
+
+#: 非 PPTX 的源类型 → 该批文件的 unit_type。
+#: 统一为 "section"：retrieval.py 的 CONTINUOUS_UNITS 对 slide/page/section
+#: 一视同仁，用 section 可直接复用邻域扩展，无需改检索端。
+MULTI_SOURCE_UNIT_TYPE = "section"
 
 
 def sha256_file(path: Path) -> str:
@@ -49,6 +72,50 @@ def sha256_file(path: Path) -> str:
 
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def discover_source_files(
+    corpus: Path,
+    source_type: str | None,
+    *,
+    include_pptx: bool = False,
+) -> list[tuple[Path, str]]:
+    """列出待入库文件及其 source_type。
+
+    旧行为（source_type=None 且 include_pptx=False）：只收 .pptx，
+    source_type 记为 "slides"——v1 基线复现路径，一行不变。
+
+    新行为：
+    * source_type 给定 → 收该源支持的扩展名（syllabus/textbook/online）；
+    * include_pptx=True → 同时收 .pptx（混合批，课件 + 新源一起入库）。
+    """
+    pptx_files = sorted(p for p in corpus.rglob("*") if p.suffix.lower() == ".pptx")
+    if source_type is None and not include_pptx:
+        return [(p, "slides") for p in pptx_files]
+
+    allowed = {
+        suffix
+        for suffix, st in EXTENSION_SOURCE_MAP.items()
+        if source_type is None or st == source_type
+    }
+    files: list[tuple[Path, str]] = []
+    if include_pptx or source_type is None:
+        files.extend((p, "slides") for p in pptx_files)
+    for p in sorted(corpus.rglob("*")):
+        if not p.is_file():
+            continue
+        if p.suffix.lower() not in allowed:
+            continue
+        files.append((p, detect_source_type(p, source_type)))
+    # 同一次入库里同一文件只出现一次（pptx 已按 slides 收过）
+    seen: set[Path] = set()
+    unique: list[tuple[Path, str]] = []
+    for path, st in files:
+        if path in seen:
+            continue
+        seen.add(path)
+        unique.append((path, st))
+    return unique
 
 
 def doc_id_for(filename: str, digest: str) -> str:
@@ -86,17 +153,61 @@ class _OcrWithOverrides:
 
 
 def build_units(
-    files: list[Path],
+    files: list[tuple[Path, str]],
     ocr: Any | None,
     ocr_threshold: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    """Return (documents, units, chunks)."""
+    """Return (documents, units, chunks).
+
+    Args:
+        files: (路径, source_type) 列表。slides 走 PPTX 专用解析（含 OCR）；
+            syllabus/textbook/online 走 document_sources 多源解析。
+    """
     documents: list[dict[str, Any]] = []
     all_units: list[dict[str, Any]] = []
     all_chunks: list[dict[str, Any]] = []
     chunker = PageAwareChunker(ChunkConfig())
 
-    for path in files:
+    # 先把多源文件（非 slides）统一解析成同构 units，再与 PPTX 路径合并，
+    # 这样切块/入库逻辑只有一份。
+    multi = [(p, st) for p, st in files if st != "slides"]
+    if multi:
+        m_docs, m_units = build_documents_for_sources(
+            multi,
+            user_id=USER_ID,
+            version="",
+            doc_id_fn=doc_id_for,
+            sha256_file_fn=sha256_file,
+        )
+        documents.extend(m_docs)
+        # 多源 units 也要过切块器与面包屑注入，与 PPTX 路径完全同构
+        mark_subsumed_units(m_units)
+        m_chunks = chunker.chunk_units(m_units)
+        # unit ordinal → source_type，用于把源类别带到 chunk metadata
+        # （chunk_units 不复制 unit 上的自定义键，检索侧统计要用）
+        st_by_unit = {
+            (u["doc_id"], u["unit_type"], u["ordinal"]): u.get("source_type") or ""
+            for u in m_units
+        }
+        for c in m_chunks:
+            parts: list[str] = []
+            for x in (c.get("section_path"), c.get("unit_title")):
+                if x and x not in parts:
+                    parts.append(x)
+            c["context_header"] = " | ".join(parts)[:512]
+            c["metadata"] = {
+                **(c.get("metadata") or {}),
+                "native_chars": len(c.get("content") or ""),
+                "source_type": st_by_unit.get(
+                    (c["doc_id"], c["unit_type"], c["unit_ordinal"]), ""
+                ),
+            }
+        all_units.extend(m_units)
+        all_chunks.extend(m_chunks)
+
+    for path, source_type in files:
+        if source_type != "slides":
+            continue  # 多源已在上面批量处理
         digest = sha256_file(path)
         did = doc_id_for(path.name, digest)
         raw_units = extract_pptx_units(
@@ -484,14 +595,31 @@ async def main() -> None:
     ap.add_argument("--ocr-overrides", default=None, help="JSON: {image_sha256: corrected_text}")
     ap.add_argument("--write-db", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument(
+        "--source-type",
+        default=None,
+        choices=[None, *SUPPORTED_SOURCE_TYPES],
+        help=(
+            "非 PPTX 源的类别：syllabus(教学大纲) | textbook(教材核心章) | "
+            "online(在线资源)。不传则保持旧行为（只收 .pptx，source_type=slides）"
+        ),
+    )
+    ap.add_argument(
+        "--include-pptx",
+        action="store_true",
+        help="同时收 .pptx 课件（混合批：课件 + 指定新源一起入库）",
+    )
     args = ap.parse_args()
 
     corpus = Path(args.corpus)
-    files = sorted(p for p in corpus.rglob("*") if p.suffix.lower() == ".pptx")
+    files = discover_source_files(
+        corpus, args.source_type, include_pptx=args.include_pptx
+    )
     if args.limit:
         files = files[: args.limit]
     if not files:
-        raise SystemExit(f"no pptx in {corpus}")
+        detail = f" with source-type={args.source_type}" if args.source_type else ""
+        raise SystemExit(f"no supported files in {corpus}{detail}")
 
     ocr: Any | None = VisionOCR() if args.ocr else None
     if ocr is not None and not ocr.available():
