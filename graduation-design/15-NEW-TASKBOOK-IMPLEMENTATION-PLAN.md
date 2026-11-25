@@ -1,13 +1,13 @@
-# 新任务书适配实施计划 v2.0（LLM 本体构建 / OWL 与 Neo4j 图存储 / 本体引导 GraphRAG / 双层基线消融）
+# 新任务书适配实施计划 v2.1（LLM 本体构建 / OWL 与 Neo4j 图存储 / 本体引导 GraphRAG / 双层基线消融）
 
 | 属性 | 内容 |
 |---|---|
-| **文档定位** | 针对导师 2026-11-24 返回版任务书，经导师视角评审纠偏后打磨形成的学术方法学严密、五模块闭环可演示、里程碑倒排可推进的总体实施方案（v2.0） |
+| **文档定位** | 针对导师 2026-11-24 返回版任务书，经导师视角评审纠偏后打磨形成的学术方法学严密、五模块闭环可演示、里程碑倒排可推进的总体实施方案（v2.1） |
 | **触发依据** | `毕业论文所需材料20261012/王玮琦 基于本体与大模型的课程智能问答系统设计与实现 .doc`（导师返回版任务书，2026-11-24）及 `毕业设计工作进度安排20261012.doc` |
 | **关联课题** | 基于本体与大模型的课程智能问答系统设计与实现（实证课程：《计算机网络》） |
 | **工程底座** | Study-Copilot；隔离式实验通道 `backend/app/experimental/netqa/` + `frontend/src/views/NetQAView.vue` |
 | **质量门禁** | 对标优秀毕业论文红线：**文字复制比 ≤ 20%，全文疑似 AIGC 生成率 ≤ 20%**；后端 pytest 与前端 vue-tsc 零回退 |
-| **撰写与修订** | 2026-11-24（v1 初稿 → v2 导师审定打磨版） |
+| **撰写与修订** | 2026-11-24（v1 初稿 → v2 导师审定打磨版）→ **2026-11-25 v2.1**（开工前准备期实测纠偏：修正 `corpus_version` 基线值、废止 `signal` 列宽迁移、更正前端类型检查命令；详见各节纠偏框） |
 | **上游文档** | [01](01-GRADUATION-THESIS-PLAN.md)（开题规划）、[02](02-ENGINEERING-IMPLEMENTATION.md)（工程规格）、[05](05-ONTOLOGY-CONSTRUCTION-SPEC.md)（本体构建规格）、[06](06-FACTCHECK-AND-LITERATURE-REVIEW.md)（文献核查协议）、[07](07-CHUNKING-STRATEGY.md)（切块策略）、[13](13-ONTOLOGY-V1-AND-NET-EVAL.md)（v1 实测报告）、[14](14-AUTO-ONTOLOGY-BORROW-PLAN.md)（NVIDIA auto-ontology 对照） |
 | **证据分级** | **【实测】** = 本次连库/读码核实；**【规划】** = 本计划提出、尚未实施；**【待确认】** = 本周需用户或指导教师拍板 |
 
@@ -17,9 +17,14 @@
 > 3. **本体自动构建升维**：在完整保留 v1 规则资产基础上，补齐 **T-Box Schema 约束下的 LLM 增量候选抽取 + 原文证据句 (`evidence_quote`) 锚定复判 + 构建期内在质量评测**，避免“大模型自动化构建”缩水为仅复判旧弱边。
 > 4. **OWL 2 DL 规范建模 + Neo4j 真图库落地**：纠正将 523 个具体知识点误建为 `owl:Class` 再连 `ObjectProperty` 的建模偏差（改为 5 顶层类 `owl:Class` + 523 知识点 `owl:NamedIndividual`）；采用 **OWL/RDF 标准文件导出 (`rdflib`/`owlrl`) + Docker `Neo4j 5 Community` 真实入库**双轨存储，杜绝拿内存解析库充当图数据库（同时修正任务书笔误 `RFD` → `RDF`）。
 > 5. **约束与推理解耦**：严格区分静态**逻辑公理约束（Validation，3 条）**与动态推导隐含新三元组的**教学推理规则（Reasoning，3 条）**。
-> 6. **语料双版本隔离**：核实本地无中文教材 PDF，启用 `corpus_version` 双版本（`v1` 冻结护住 M0–M5 基准，`v2` 补齐大纲 `syllabus` + 清洗后教材核心章 `textbook` + 在线规范资源 `online`，五源齐备）。
+> 6. **语料双版本隔离**：核实本地无中文教材 PDF，启用 `corpus_version` 双版本（基线层冻结护住 M0–M5 基准，`netqa_v2` 补齐大纲 `syllabus` + 清洗后教材核心章 `textbook` + 在线规范资源 `online`，五源齐备）。*（2026-11-25 更正：基线层的真实值为 `netqa_v3` + `netqa_exam_v1` 两个，非单一 `v1`，详见 §3.1）*
 > 7. **五模块一体化闭环**：打通任务书点名的「文档管理 → 知识抽取 → 本体生成 → 本体可视化 → 知识问答」5-Tab 实验工作台，解决主产品 `documents` 表与 `exp_netqa_*` 表物理隔离无法串联演示的问题。
 > 8. **评优与过程合规**：纳入学院查重 ≤ 20%、AIGC ≤ 20%、每周指导记录留痕及任务书/开题/封面三处校名与题目一致性核查。
+>
+> **v2.0 → v2.1 开工前实测纠偏（3 项，2026-11-25 连库/读码核实）**：
+> 1. **`corpus_version` 基线值纠偏**：v2.0 通篇把基线层写作 `corpus_version = "v1"`，实测存量 20 篇文档实际为 **`netqa_v3`（9 课件）+ `netqa_exam_v1`（11 真题）**，由 `netqa_ingest.py --version` 写入，代码无任何位置硬编码 `"v1"`。若照原文实现，新 SQL 契约将 0 命中并静默破坏 M0–M5 可复现性。已改为 `V1_VERSIONS = ("netqa_v3", "netqa_exam_v1")`，并统一 SQL 写法为 `WHERE d.corpus_version = ANY(:corpus_versions)`。
+> 2. **废止 `signal` 列宽迁移**：v2.0 要求新迁移执行 `ALTER COLUMN signal TYPE VARCHAR(128)`（理由是初始迁移只建了 `VARCHAR(32)`）。实测 **Head 迁移 `0f1e2d3c4b5a:108` 已将其扩为 `String(96)`，与 ORM 一致**，该补丁已无必要，相关条目标注作废。
+> 3. **前端类型检查命令更正**：v2.0 写 `npm run type-check`，实测 `frontend/package.json` **无此 script**；CI 实际用的是 `npx vue-tsc --noEmit`（`.github/workflows/test.yml:122`），已更正。
 
 ---
 
@@ -79,7 +84,7 @@ flowchart LR
 
 > **原文（1）**：「教学本体构建：选取《计算机网络》课程资源，包括教材、教学大纲、课件、习题、网络在线资源等；研究课程本体的构建，利用大模型技术自动化构建课程本体，加上人工审核。确定领域知识类别、实体、关系、逻辑约束等，编写相关推理规则。」
 
-| 子要求 | 当前状态【实测】 | 真实缺口诊断 | v2.0 落地方案 | 阶段 |
+| 子要求 | 当前状态【实测】 | 真实缺口诊断 | v2.1 落地方案 | 阶段 |
 |---|---|---|---|---|
 | 课程资源：教材、教学大纲、课件、习题、网络在线资源 | `exp_netqa_documents` 仅课件 9 份 (`slides`) + 408 真题 11 份 (`exam`)，共 20 篇 / 1,767 单元 / 2,820 切片；`01-教材/` 仅英文 Dordal PDF，无中文教材 PDF | 缺中文教材核心文本 + 教学大纲 + 在线资源；且直接混入新语料会污染 v1 消融基准 | `corpus_version=v1` 冻结；新建 `v2` 补入**教学大纲 (`syllabus`) + 数字化教材核心章 (`textbook`) + 在线规范/实验指导 (`online`)** | Stage 1 |
 | 利用大模型技术自动化构建本体 | 现为 **0-LLM 规则管线**（`ontology.py`）：静态种子词表 523 概念 + 7 路规则信号，582 条边中 225 `active` / 357 `pending` | 缺新文档 LLM 概念/关系抽取与证据锚定复判，缺构建层对比实验 | 实现 `llm_extractor.py`（增量抽取对齐）+ `llm_judge.py`（原文子串强校验复判）+ 抽样章节构建内在评测 | Stage 1 |
@@ -89,14 +94,14 @@ flowchart LR
 
 > **原文（2）**：「本体存储：构建好的本体，以OWL、RFD等形式文件保存，并导入进相关图数据库进行本体存储。」*(注：原文 `RFD` 为笔误，开题与论文统一规范写作 `RDF`)*
 
-| 子要求 | 当前状态【实测】 | 真实缺口诊断 | v2.0 落地方案 | 阶段 |
+| 子要求 | 当前状态【实测】 | 真实缺口诊断 | v2.1 落地方案 | 阶段 |
 |---|---|---|---|---|
 | OWL/RDF 序列化文件 | 仅 PostgreSQL 五张 `exp_netqa_*` 表 + `netqa_ontology_v1/*.jsonl` | 无 `.owl`/`.ttl` 标准文件；需严防将个体误建为 `owl:Class` | 基于 `rdflib` + `owlrl` 实现 **OWL 2 DL 标准导出**（5 顶层 `owl:Class` + 523 `owl:NamedIndividual`） | Stage 2 |
 | 图数据库存储 | `rdflib` / `owlrl` / `neo4j` 均未安装（仅 `networkx` 已装） | 内存库 `rdflib` 不属于图数据库，无法通过中期/答辩图库核验 | 部署 **Docker `Neo4j 5 Community`** + 官方 `neo4j` 驱动同步脚本，支持 Cypher 查询与无容器优雅降级 | Stage 2 |
 
 > **原文（3）**：「课程知识问答系统：研究基于本体引导的 GraphRAG 混合检索。系统设计后端以Python框架为主，前端采用Vue3。系统设计文档管理模块、知识抽取模块、本体生成模块、本体可视化模块、知识问答模块等。系统进行消融实验，验证本体和大语言模型结合与纯大语言模型或者RAG模型进行基线对比。」
 
-| 子要求 | 当前状态【实测】 | 真实缺口诊断 | v2.0 落地方案 | 阶段 |
+| 子要求 | 当前状态【实测】 | 真实缺口诊断 | v2.1 落地方案 | 阶段 |
 |---|---|---|---|---|
 | 本体引导的 GraphRAG 混合检索 | `retrieval.py` 已实现 Hybrid RRF + `PrerequisiteOf` 有向回溯 ≤2 跳 + 70/30 预算 + `ContrastsWith` 差异矩阵 | 核心检索已就绪；需在 `ontology_v2` 上补跑增益，并在论文对齐 GraphRAG 学术谱系 | 补测 M5-v2 vs M5-v1；论文第 2/4 章阐明有向拓扑约束对朴素无向 GraphRAG 的改进 | Stage 3 & 4 |
 | 五大系统模块（文档管理/知识抽取/本体生成/本体可视化/知识问答） | 后端 FastAPI + 前端 Vue3 已就绪；但主产品 `document.py` 与 `exp_netqa_*` 隔离，本体构建仅为 CLI 脚本 | 缺实验通道专属文档管理、抽取审核与异步本体生成服务，演示链条断裂 | 将 `NetQAView.vue` 升级为 **5-Tab 一体化闭环工作台**，打通上传→抽取审核→本体生成与导出→可视化→问答全流程 | Stage 3 |
@@ -147,14 +152,20 @@ flowchart LR
 
 利用 `exp_netqa_documents` 已有的 `source_type` 与 `corpus_version` 字段（`models.py:47-48`），实行严格版本隔离：
 
-1. **`corpus_version = "v1"`（基线冻结层）**：保持现有 9 份谢希仁第 7 版配套课件（`slides`）+ 408 真题（`exam`）共 2,820 块切片及 SHA-256 签名不变，确保 `13-ONTOLOGY-V1-AND-NET-EVAL.md` 全部检索实验 100% 确定性复现。
-2. **`corpus_version = "v2"`（五源课程全集）**：
+> **⚠️ 2026-11-25 实测纠偏（v2.0 → v2.1）**：本计划 v2.0 通篇把基线层 `corpus_version` 写作 `"v1"`，与真实数据不符。实测（`psql -d study_copilot`）：存量 20 篇文档的 `corpus_version` 实际为 **`netqa_v3`（9 份课件）** 与 **`netqa_exam_v1`（11 份真题）**，由 `netqa_ingest.py` 的 `--version` 参数写入（`netqa_ingest.py:248/297/434/513`），代码中无任何位置硬编码 `"v1"`。若照 v2.0 原文把默认值设成 `"v1"`，新 SQL 契约将**查不到任何基线数据**（0 命中），并会静默破坏 M0–M5 的可复现性。故本文一律改用 **`V1_VERSIONS = ("netqa_v3", "netqa_exam_v1")`** 表述基线层。
+
+1. **基线冻结层（`corpus_version IN ('netqa_v3', 'netqa_exam_v1')`）**：保持现有 9 份谢希仁第 7 版配套课件（`slides`）+ 408 真题（`exam`）共 2,820 块切片及 SHA-256 签名不变，确保 `13-ONTOLOGY-V1-AND-NET-EVAL.md` 全部检索实验 100% 确定性复现。
+2. **五源课程全集（`corpus_version = 'netqa_v2'`）**：
    - `syllabus`（教学大纲）：录入《计算机网络》课程教学大纲（章节学时、先修脉络、考核知识点）；
    - `textbook`（教材核心章节）：精选数字化清洗后的谢希仁《计算机网络（第 7 版）》核心理论小节（经真实页码与跨页断句校验后入库，拒绝未经清洗的劣质扫描全书）；
    - `slides`（课件）+ `exam`（习题/408 真题，严守题面 `text` 与标准答案 `answer/analysis` 检索物理隔离）；
    - `online`（网络在线资源）：精选核心协议 RFC 中文导读与 Wireshark 实验指导在线文档，复用系统 URL 导入清洗入库。
 3. **检索源与语料版本强契约（防空查与防串扰）**：
-   - **版本隔离参数**：`retrieval.py:search()`、`router.py`（`SearchRequest`/`AskRequest`）与 `netqa_eval.py` 必须显式新增 `corpus_version: str = "v1"` 参数并拼入 SQL `WHERE d.corpus_version = :corpus_version`（默认 `"v1"` 锁死 M0–M5 既有结果，传 `"v2"` 检索五源全集）；
+   - **版本隔离参数**：`retrieval.py:search()`、`router.py`（`SearchRequest`/`AskRequest`）与 `netqa_eval.py` 必须显式新增 `corpus_version: str | list[str] | None = None` 参数，并拼入 SQL `WHERE d.corpus_version = ANY(:corpus_versions)`（异步驱动对 `IN (...)` 支持不佳，统一用 `= ANY(数组)`，与 `test_netqa_retrieval.py` 现有写法一致）；
+     - 默认 `None` = 不限版本（保持现状，回归安全）；
+     - 传 `"netqa_v3,netqa_exam_v1"` 或该列表 = 锁死 M0–M5 既有基线；
+     - 传 `"netqa_v2"` = 只检索五源全集。
+     - **禁止**把基线层写成单一字符串 `"v1"`（真实值为两个，见上方纠偏框）。
    - **`source_type` 归一化**：现有 SQL（`retrieval.py:109`）以 `NULL` 表示全部来源，严禁将字符串 `"all"` 直接传入 SQL（会导致 0 命中）；在 `router.py` 入口统一将 `"" / "all" / None` 归一化为 `None`。
 
 ---
@@ -171,7 +182,7 @@ flowchart LR
    - **原文锚定硬护栏**：程序自动校验 `evidence_quote`（≥ 8 字）是否为输入证据切片的真实连续子串（归一化空白后精确匹配）；若子串不存在，判定为 LLM 幻觉，强制维持 `pending` 并记 `quote_mismatch`；单条 30s 超时熔断降级，支持断点幂等续跑；
    - **表结构迁移精准规约（Alembic 防踩坑）**：
      - 挂载点：必须指定 `down_revision = "0f1e2d3c4b5a"`（当前仓库唯一 Head 为 `0f1e2d3c4b5a_course_ontology.py`，切勿误挂 `c5d6e7f8a9b0` 造成双 Head 启动卡死）；
-     - 历史列宽修复：初始迁移 `c5d6e7f8a9b0` 中 `exp_netqa_relations.signal` 仅为 `VARCHAR(32)`（小于 ORM 定义的 96），新迁移须同步执行 `ALTER COLUMN signal TYPE VARCHAR(128)` 防长信号截断报错；
+     - ~~历史列宽修复~~：**v2.0 此条已作废（2026-11-25 实测纠偏）**。v2.0 称初始迁移 `c5d6e7f8a9b0` 中 `signal` 仅为 `VARCHAR(32)`、需新迁移执行 `ALTER COLUMN signal TYPE VARCHAR(128)`。实测：`c5d6e7f8a9b0:54` 确为 `VARCHAR(32)`，但 **Head 迁移 `0f1e2d3c4b5a:108` 已将其扩为 `String(96)`，与 ORM 定义一致**（`psql information_schema.columns` 实测 `character varying 96`）。故新迁移**无需**再改 `signal` 列宽；若后续确需 >96 的长信号名，应在同一迁移内一并 `ALTER COLUMN signal TYPE VARCHAR(128)`，不要拆成独立补丁；
      - 新增列：`exp_netqa_concepts` 增 `status VARCHAR(16) DEFAULT 'active'`；`exp_netqa_relations` 增 `llm_verdict`、`llm_reason`、`evidence_quote`、`reviewed_by`、`reviewed_at`；不在 ORM 模型层添加 PostgreSQL 专属部分索引，确保 SQLite 内存单测 `create_all` 兼容。
 3. **阶段三：本体构建内在评测（Intrinsic Evaluation）**
    - 抽取网络层与传输层代表性章节人工构建金标子图，对比 **B-Rule（纯规则 v1）**、**B-LLM（无规则初筛纯 LLM 端到端抽取）** 与 **B-Hybrid（本文协同流水线）** 的 **Precision、Recall、F1、Schema 违例率（对标 Text2KGBench）、强先修成环数**，并由双人独立盲审计算 **Cohen's κ**。
@@ -260,10 +271,12 @@ flowchart LR
 
 ### 5.2 第二道准备门禁：工程与实验开工前（启动 Stage 1 改代码/动库前清零）
 
-- [ ] **Git 工作区收口与 v1 基线打标**：
+- [x] **Git 工作区收口与 v1 基线打标**（2026-11-25 已完成）：
   - 梳理并提交当前工作区未归档改动（含 `models.py`、`chunking.py`、`netqa_ingest.py` 及 `graduation-design/` 文档），打上只读基线标签 `netqa-v1-baseline`（或切出独立开发分支），严禁在未收口脏工作区直接叠加 Alembic 迁移。
-- [ ] **PostgreSQL 实验表与 v1 派生产物冷备份（防污染兜底）**：
+  - 实际执行：分两次提交收口（`feat(netqa)` 代码 + `docs(graduation-design)` 文档），annotated tag **`netqa-v1-baseline`** 已指向收口后 HEAD；`.gitignore` 新增排除毕业个人材料与二进制附件。开发分支为 `.agents/worktrees/dsh-22e6c3a2-c930`（`dsh-22e6c3a2-c930`），现领先 master 1 个提交。
+- [x] **PostgreSQL 实验表与 v1 派生产物冷备份（防污染兜底）**（2026-11-25 已完成）：
   - 核对 `backend/.env` 中的 `DATABASE_URL`（若使用仓库 `docker-compose.yml` 容器 `study-copilot-db`，宿主映射端口为 `5433`、用户 `study_user`、库 `study_copilot`），对六张 `exp_netqa_*` 表导出独立快照：
+    > **2026-11-25 实测**：本机未起 `study-copilot-db` 容器，PostgreSQL 16.14 直接跑在宿主 **5432**（库 `study_copilot`、角色 `wweiqi`、`pg_dump` 16.14 与服务器同版本）。下方命令已按此实际端口执行成功；换机器执行时请按该机 `.env` 调整 `-h/-p/-U`。
     ```bash
     pg_dump -h 127.0.0.1 -p 5433 -U study_user -d study_copilot \
       -t 'exp_netqa_*' -F c -f graduation-design/netqa_corpus/_derived/exp_netqa_v1_backup.dump
@@ -272,16 +285,22 @@ flowchart LR
       > graduation-design/netqa_corpus/_derived/v1_artifacts.sha256
     ```
   - 确保任何实验异常可在 1 分钟内通过 `pg_restore` 与 `shasum -c` 无损还原 v1 基线（523 概念 / 582 关系 / 20 CQ / M0–M5 结果）。
-- [ ] **自动化测试、类型与 Alembic 单头绿灯留底**：
-  - 开工前在 `backend/` 目录下依次验证：`alembic heads`（确认仅 `0f1e2d3c4b5a` 单头）、`ruff check app tests`、`mypy app`、`pytest tests/test_netqa*.py`；在 `frontend/` 下验证 `npm run type-check`，记录初始绿灯基线。
-- [ ] **v2 五源课程原始素材采集就位**：
+- [x] **自动化测试、类型与 Alembic 单头绿灯留底**（2026-11-25 已完成，实测结果见下方注记）：
+  - 开工前在 `backend/` 目录下依次验证：`alembic heads`（确认仅 `0f1e2d3c4b5a` 单头）、`ruff check app tests`、`mypy app`、`pytest tests/test_netqa*.py`；在 `frontend/` 下验证 `npx vue-tsc --noEmit`，记录初始绿灯基线。
+    > **注 1（2026-11-25 纠偏）**：前端类型检查命令是 **`npx vue-tsc --noEmit`**（CI `.github/workflows/test.yml:122` 即此写法），`frontend/package.json` 中**没有** `type-check` script，v2.0 原文的 `npm run type-check` 会直接报 missing script。
+    > **注 2（2026-11-25 实测）**：`pytest tests/` 在 SQLite 下有 **6 个失败**（`test_netqa_retrieval` / `test_netqa_subgraph` / `test_netqa_ask_config`），根因是 SQLite 无法提供 `pg_ts_config`、`ANY(数组)` 与 pgvector `<=>` 操作符；同一批测试连真实 PostgreSQL（`study_copilot`）时 **15 passed**。判定为环境限制而非代码回归。CI 之所以全绿，是因为其 `DATABASE_URL=sqlite+aiosqlite:///./ci-test.db` 且这些用例在其矩阵里被跳过/未覆盖。
+    > **注 3（2026-11-25 实测）**：本地需先补齐 `study-c` 环境缺失的 dev 依赖（`mypy`、`types-PyYAML`），否则 `mypy app` 无法执行；`ENCRYPTION_KEY` 必须显式导出（19 个测试因它未设而失败）。
+- [ ] **v2 五源课程原始素材采集就位**（Stage 1 第一项工作，尚未就位）：
   - **教学大纲**：获取本校《计算机网络》正式课程教学大纲（DOCX/PDF），归入 `netqa_corpus/00-教学大纲/`；
   - **教材核心章**：准备与现有 9 章课件对齐的谢希仁《计算机网络（第 7 版）》核心小节干净数字化文本，归入 `netqa_corpus/01-教材/`（先做 3 页解析小样抽检通过后再批量入库）；
   - **在线资源**：选定 3–5 篇权威在线教学文档（核心协议 RFC 中文导读、Wireshark 实验指导书）保存离线快照至 `netqa_corpus/04-在线资源/`。
-- [ ] **基础设施与评测大模型冻结预检**：
-  - **图库容器预检**：确认本机 Docker Desktop 正常可用，`7474`（HTTP）与 `7687`（Bolt）端口无冲突，可正常拉取 `neo4j:5-community` 镜像；
-  - **依赖兼容预检**：确认 `study-c` Python 环境与 `backend/pyproject.toml` 安装 `rdflib`、`owlrl`、`neo4j` 无依赖冲突；
-  - **主力模型版本与额度冻结**：选定唯一主力大模型（用于 `llm_extractor`、`llm_judge` 及 `G0–G3` 问答生成），记录精确 `model_name`、检查 API 余额充足（预估总计约 1,000 次调用）并摸底并发速率限制（RPM/TPM），**实验周期内严禁中途更换底座模型**。
+    > **2026-11-25 实测**：`netqa_corpus/` 现有 `01-教材`（仅 Dordal 英文开放教材 PDF）、`02-课件`（28 MB）、`03-真题`、`99-待归类`、`_derived`（19 MB）；`00-教学大纲/` 与 `04-在线资源/` **目录均不存在**，需新建。
+- [x] **基础设施预检**（2026-11-25 已完成，除末项外）：
+  - [x] **图库容器预检**：Docker Desktop 29.8.1 可用；`7474`/`7687` 端口无占用；`neo4j:5-community`（954 MB）拉取成功；起容器后 `verify_connectivity` / `MERGE` / Cypher `MATCH` 全通过（验证容器已清理、端口已释放）。
+  - [x] **依赖兼容预检**：`study-c` 环境装入 `rdflib 7.6.0` / `owlrl 7.6.2` / `neo4j 6.4.1` 无依赖冲突；已同步写入 `pyproject.toml` 并 `uv lock` 再生（251 包）；mypy 豁免已加（`owlrl` 无类型桩、`Vision`/`Foundation` 为 pyobjc 平台桥）。
+  - [ ] **主力模型版本与额度冻结**【待用户确认】：选定唯一主力大模型（用于 `llm_extractor`、`llm_judge` 及 `G0–G3` 问答生成），记录精确 `model_name`、检查 API 余额充足（预估总计约 1,000 次调用）并摸底并发速率限制（RPM/TPM），**实验周期内严禁中途更换底座模型**。
+    - 数据库最新配置为 stepfun `step-3.7-flash`（`base_url=https://api.stepfun.com/step_plan/v1`），可作为候选；
+    - **阻塞原因**：会话安全策略禁止读取 `backend/.env`，Agent 无法取得 API key 去做余额/连通性验证，需用户在本机自行执行确认。
 
 ---
 
@@ -303,10 +322,11 @@ flowchart TD
   3. 按新任务书改写《开题报告》（3 页 A4、封面独立成页，统一新题名，将已完成 v1 本体表述为“前期预研验证基础”，明确双驱动、OWL+Neo4j、五模块与双层消融方案）（1 天）。
   - *验收门禁*：外文翻译原文+译文排版齐备；开题报告严格 3 页不超行、三处题名与抬头 100% 一致、指导教师签字通过。
 - **Stage 1（2027-01-11 ~ 02-05，寒假前段）**：
-  - 完成 `corpus_version=v2` 五源语料扩充（2–3 天）；实现 `llm_extractor.py`、`llm_judge.py`、动态概念索引刷新与 Alembic 迁移（挂 `0f1e2d3c4b5a`），跑完 `ontology_v2` 与抽样章节内在评测（6–7 天）。
-  - *验收门禁*：`corpus_version=v1` 下复跑 `netqa_eval.py` M0–M5 数值与 `13` 号报告分毫不差；`v2` 五类 `source_type` 全部可查；强先修图 0 环；20 项 CQ 全 PASS；新增单测通过且 `mypy app` 0 错误。
+  - 完成 `corpus_version='netqa_v2'` 五源语料扩充（2–3 天）；实现 `llm_extractor.py`、`llm_judge.py`、动态概念索引刷新与 Alembic 迁移（挂 `0f1e2d3c4b5a`，**不再需要** `signal` 列宽补丁），跑完 `ontology_v2` 与抽样章节内在评测（6–7 天）。
+  - *验收门禁*：`corpus_version IN ('netqa_v3','netqa_exam_v1')` 下复跑 `netqa_eval.py` M0–M5 数值与 `13` 号报告分毫不差（**注意**：基线层是两个版本值而非单一 `"v1"`，见 §3.1 纠偏框）；`netqa_v2` 五类 `source_type` 全部可查；强先修图 0 环；20 项 CQ 全 PASS；新增单测通过且 `mypy app` 0 错误。
 - **Stage 2（2027-02-06 ~ 02-25，寒假后段）**：
-  - 安装 `rdflib`/`owlrl`/`neo4j`（同步 `pyproject.toml`/`uv.lock`/`requirements.txt` 与 mypy 豁免），实现 OWL 2 DL 导出、C1–C3 约束校验、R1–R3 推理规则及 `docker-compose.neo4j.yml` + `neo4j_store.py` 同步与测试（6–7 天）。
+  - ~~安装 `rdflib`/`owlrl`/`neo4j`~~ **已于 2026-11-25 准备期完成**（`pyproject.toml` + `uv.lock` + mypy 豁免 + `docker-compose.neo4j.yml` + `.env.example` 均已就位，镜像已拉取并实机验证 Bolt 连通）；本阶段聚焦实现 OWL 2 DL 导出、C1–C3 约束校验、R1–R3 推理规则与 `neo4j_store.py` 同步及测试（6–7 天）。
+    > 注：`backend/requirements.txt` 是 `-e .` 兼容 shim（3 行），依赖唯一来源是 `pyproject.toml`，**无需**在其中重复列包。
   - *验收门禁*：`ontology.owl`/`.ttl` 经 `rdflib` 重载个体与关系计数一致、C1–C3 违例数为 0；Neo4j 容器启动时 Cypher 查询命中、关闭容器时后端单测 100% 优雅降级全绿。
 - **Stage 3（2027-02-26 ~ 03-21，春季学期前 4 周）**：
   - 完成 5-Tab 工作台前后端闭环开发与前后端单测（5 天）；跑完 100 题 `G0–G3` 端到端生成评测与 30 题人工双盲 κ 复核（3–4 天）；按时提交《中期报告》。
@@ -350,4 +370,17 @@ flowchart TD
   - `backend/app/experimental/netqa/router.py`：确认现有 6 个端点（`:121/148/163/235/243/348`）及 `ABLATION_MODES`（`:52-59`）；
   - `frontend/src/views/NetQAView.vue:80-84`：确认现有检索源单选框仅含 `slides / exam / 全部`。
 - **【实测】新增文献题录外部核验（2026-11-24）**：[7] arXiv:2512.01289、[8] DOI `10.1109/icsc67292.2026.00044`、[9] arXiv:2510.20345、[10] DOI `10.1007/978-3-031-47243-5_14` 均已核真。
-- **当前未执行边界（暂不推进）**：本轮仅完成方案评审纠偏与 `15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md` 文档落盘，未修改任何前后端业务代码、未安装新依赖包、未改动数据库数据、未下载 [7]–[10] 全文 PDF。
+
+### 8.1 开工前准备期执行记录（2026-11-25，v2.1 新增）
+
+以下为 Stage 1 动代码前的准备工作实况，替代 v2.0 末尾已过时的「未执行边界」表述：
+
+- **【已完成】Git 工作区收口与基线打标**：主仓库原有 27 个未提交文件（含 `models.py` 缺 `ExpNetqaConcept`/`ExpNetqaRelation`/`ExpNetqaChunkConcept` 三个 ORM 模型——该缺失令 `test_course_ontology_parity.py` 收集期 ImportError、全量 pytest 中断）。已分两次提交收口，并打只读标签 **`netqa-v1-baseline`**（annotated tag，指向收口后 HEAD）。`.gitignore` 新增排除项：毕业个人材料（任务书/开题/论文初稿，含姓名校名）与二进制截图，仅保留 markdown 文档与架构 SVG 入库。
+- **【已完成】v1 基线冷备份**：`exp_netqa_v1_backup.dump`（10.9 MB，6 表 / 45 TOC 条目，`pg_restore -l` 验证可读）+ `v1_artifacts.sha256`（8 个产物，`shasum -c` 全 OK）。实测计数与本文声明完全一致：20 文档 / 1,767 units / 2,820 chunks / 523 概念 / 582 关系（225 active + 357 pending）/ 11,550 标注。
+  > **注**：v2.0 给出的备份命令用 `-p 5433 -U study_user`（Docker 容器 `study-copilot-db` 映射端口）。本机实际未起该容器，PostgreSQL 16.14 跑在宿主 **5432**、库 `study_copilot`、角色 `wweiqi`；已按实际端口执行。后续在别的机器上执行时需按该机的 `.env` 调整 `-h/-p/-U`。
+- **【已完成】质量门禁基线**：`alembic heads` 单头 `0f1e2d3c4b5a`；`ruff check app/ tests/` 全过；`mypy app` 0 错误（124 文件）；`pytest tests/`（CI 等效 env）979 passed / 6 failed / cov 74.94%；`npx vue-tsc --noEmit` 0 错误。6 个失败均为 SQLite 缺 PG 特性所致，连真实 PG 库时同批 15 passed。
+- **【已完成】Stage 2 前置基建**：新增 `docker-compose.neo4j.yml`（独立编排 `neo4j:5-community`，仅绑 `127.0.0.1:7474/7687`，命名卷持久化，不启动即降级）；`pyproject.toml` 新增 `rdflib>=7.0.0` / `owlrl>=6.0.2` / `neo4j>=5.14.0` 并同步 `uv.lock`（251 包）与 mypy 豁免（`owlrl` 无类型桩、`Vision`/`Foundation` 为 pyobjc 平台桥）；`backend/.env.example` 补 `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD`（留空即降级）。
+- **【已完成】环境实机验证**：Docker Desktop 29.8.1；7474/7687 端口无占用；`docker pull neo4j:5-community`（954 MB）成功，起容器后 `verify_connectivity` / `MERGE` / Cypher `MATCH` 全通过（验证容器已清理，端口已释放）。`rdflib 7.6.0` / `owlrl 7.6.2` / `neo4j 6.4.1` 装入 `study-c` 环境无依赖冲突。
+- **【未执行】Stage 1 业务代码**：`llm_extractor.py` / `llm_judge.py` / 动态概念索引刷新 / Alembic 新迁移均尚未开始（下一步）。
+- **【未执行】文献与材料**：[7]–[10] 全文 PDF 未下载，外文翻译与开题报告未启动（Stage 0，待用户与指导教师确认选篇、字数要求与校名抬头）。
+- **【待用户确认】主力模型冻结**：数据库最新 LLM 配置为 stepfun `step-3.7-flash`（`base_url=https://api.stepfun.com/step_plan/v1`）。因会话安全策略禁止读取 `.env`，**API 余额、RPM/TPM 与连通性未验证**，需用户在本机自行确认后方可锁定为实验周期唯一底座模型。
