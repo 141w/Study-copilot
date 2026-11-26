@@ -27,6 +27,7 @@ from app.api.auth import get_current_user
 from app.core.llm import LLM
 from app.db import User
 from app.db.database import AsyncSessionLocal
+from app.experimental.netqa import service as netqa_service
 from app.experimental.netqa.ontology import load_seed_concepts
 from app.experimental.netqa.retrieval import get_cached_concept_index, search
 from app.services.config_service import get_llm_config_with_secret
@@ -137,6 +138,13 @@ class AskRequest(BaseModel):
         "file",
         description="实体链接概念索引来源: file(静态种子词表, v1基准) | db(库内active概念, v2动态)",
     )
+    llm_only: bool = Field(
+        False,
+        description=(
+            "纯大模型模式（G0 基线）：不检索、不注入本体上下文，直接问模型。"
+            "用于论文 G0-G3 生成层对比与前端同题对比演示"
+        ),
+    )
     stream: bool = Field(False, description="是否流式返回")
 
 
@@ -189,18 +197,41 @@ async def ask_question(
     req: AskRequest,
     current_user: User = Depends(get_current_user),
 ) -> Any:
-    """Adaptive answer generation using topological scaffolding and disambiguation context."""
-    retrieval_res = await search(
-        req.query,
-        mode=req.mode,
-        top_k=req.top_k,
-        max_context_tokens=req.max_context_tokens,
-        source_type=req.source_type,
-        corpus_version=req.corpus_version,
-        concept_index_source=req.concept_index_source,
-    )
-    context = retrieval_res["context"]
-    prompt = f"""你是一名《计算机网络》资深课程教学助教。请基于以下提供的课程参考资料，准确、详尽、通俗易懂地解答学生的问题。
+    """Adaptive answer generation using topological scaffolding and disambiguation context.
+
+    `llm_only=True` 走 G0 纯大模型基线：跳过检索与本体上下文，直接问模型。
+    这是论文 G0-G3 生成层对比的最左端，也是前端同题对比演示的另一半。
+    """
+    if req.llm_only:
+        retrieval_res = {
+            "context": "",
+            "context_chunks": [],
+            "query_concepts": [],
+            "scaffold_concepts": [],
+            "graph_concepts": [],
+            "concept_names": {},
+            "contrast_pairs": [],
+            "has_scaffold": False,
+            "has_contrast": False,
+            "tokens": 0,
+        }
+        prompt = (
+            "你是一名《计算机网络》资深课程教学助教。请基于你的知识，"
+            "准确、详尽、通俗易懂地解答学生的问题。若不确定请如实说明，不要编造。\n\n"
+            "【学生问题】\n" + req.query
+        )
+    else:
+        retrieval_res = await search(
+            req.query,
+            mode=req.mode,
+            top_k=req.top_k,
+            max_context_tokens=req.max_context_tokens,
+            source_type=req.source_type,
+            corpus_version=req.corpus_version,
+            concept_index_source=req.concept_index_source,
+        )
+        context = retrieval_res["context"]
+        prompt = f"""你是一名《计算机网络》资深课程教学助教。请基于以下提供的课程参考资料，准确、详尽、通俗易懂地解答学生的问题。
 
 【参考资料】
 {context}
@@ -475,3 +506,139 @@ async def get_ontology_subgraph(
         truncated=truncated,
         total_nodes=len(ordered),
     )
+
+
+# ════════════════════════════════════════════════════════════════
+# Stage 3 · 五模块一体化工作台（Tab 1 文档管理 / Tab 2 抽取审核 / Tab 3 本体生成存储）
+# ════════════════════════════════════════════════════════════════
+
+
+class ReviewAction(BaseModel):
+    action: str = Field(
+        ..., description="approve(通过) | reject(驳回) | defer(暂缓)"
+    )
+    note: str | None = Field(None, description="人工终审意见（可选）")
+
+
+@router.get("/documents")
+async def list_documents(
+    source_type: str | None = Query(None, description="按五类资源过滤"),
+    corpus_version: str | None = Query(None, description="按语料版本过滤"),
+) -> dict[str, Any]:
+    """Tab 1 文档管理：文档列表 + 五类资源聚合统计。"""
+    async with AsyncSessionLocal() as s:
+        return await netqa_service.list_documents(
+            s, source_type=source_type, corpus_version=corpus_version
+        )
+
+
+@router.delete("/documents/{doc_id}")
+async def delete_document(doc_id: str) -> dict[str, Any]:
+    """Tab 1 删除文档。v1 基线文档拒绝删除（保护 M0-M5 可复现性）。"""
+    async with AsyncSessionLocal() as s:
+        res = await netqa_service.delete_document(s, doc_id)
+    if not res.get("ok"):
+        if res.get("reason") == "not_found":
+            raise HTTPException(status_code=404, detail="文档不存在")
+        raise HTTPException(status_code=409, detail=res.get("detail") or "删除被拒绝")
+    return res
+
+
+@router.get("/relations/pending")
+async def list_pending_relations(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    signal: str | None = Query(None, description="按规则信号过滤，如 quote_mismatch"),
+    only_unjudged: bool = Query(False, description="只要 LLM 未复判过的"),
+) -> dict[str, Any]:
+    """Tab 2 人工终审队列：pending 候选边 + LLM 判定 + 原文证据。"""
+    async with AsyncSessionLocal() as s:
+        return await netqa_service.list_pending_relations(
+            s,
+            limit=limit,
+            offset=offset,
+            signal=signal,
+            only_unjudged=only_unjudged,
+        )
+
+
+@router.get("/relations/review-stats")
+async def get_review_stats() -> dict[str, Any]:
+    """Tab 2 顶栏：各状态关系数与 LLM 复判覆盖情况。"""
+    async with AsyncSessionLocal() as s:
+        return await netqa_service.get_review_stats(s)
+
+
+@router.patch("/relations/{relation_id}/review")
+async def review_relation(
+    relation_id: str,
+    body: ReviewAction,
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Tab 2 一键终审：approve / reject / defer。
+
+    审核后概念索引会失效，新 active 的边下一次检索即生效。
+    """
+    async with AsyncSessionLocal() as s:
+        res = await netqa_service.review_relation(
+            s,
+            relation_id,
+            action=body.action,
+            reviewer_id=current_user.id,
+            note=body.note,
+        )
+    if not res.get("ok"):
+        if res.get("reason") == "not_found":
+            raise HTTPException(status_code=404, detail="关系不存在")
+        raise HTTPException(status_code=400, detail="非法终审动作")
+    return res
+
+
+@router.get("/ontology/report")
+async def get_ontology_report() -> dict[str, Any]:
+    """Tab 3 本体质检：CQ + C1-C3 约束 + R1-R3 推理边统计。"""
+    async with AsyncSessionLocal() as s:
+        return await netqa_service.build_ontology_report(s)
+
+
+@router.get("/ontology/export")
+async def export_ontology(
+    include_pending: bool = Query(False, description="连 pending 边一起导出"),
+) -> dict[str, Any]:
+    """Tab 3 一键导出 OWL/TTL，返回文件路径与 roundtrip 校验结果。
+
+    导出到 `graduation-design/netqa_corpus/_derived/netqa_owl_v1/`（与归档产物同目录），
+    这样论文里引用的文件路径与页面上下载到的永远是同一份。
+    """
+    out_dir = ARTIFACT_DIR / "netqa_owl_v1"
+    async with AsyncSessionLocal() as s:
+        res = await netqa_service.export_ontology_files(
+            s, out_dir, include_pending=include_pending
+        )
+    if not res.get("ok"):
+        raise HTTPException(status_code=404, detail="库内没有可导出的概念")
+    return res
+
+
+@router.post("/ontology/sync-neo4j")
+async def sync_neo4j() -> dict[str, Any]:
+    """Tab 3 一键同步 Neo4j。
+
+    未配置/连不上时返回 degraded 结果（HTTP 200），前端据此提示
+    「图库未启用，已回退 PostgreSQL」——不是错误，是设计内的降级。
+    """
+    async with AsyncSessionLocal() as s:
+        res = await netqa_service.sync_ontology_to_neo4j(s)
+    if not res.get("ok") and res.get("reason") == "no_concepts":
+        raise HTTPException(status_code=404, detail="库内没有可同步的概念")
+    return res
+
+
+@router.get("/neo4j/stats")
+async def neo4j_stats() -> dict[str, Any]:
+    """图库规模（Tab 3 展示用，未配置时降级）。"""
+    from app.experimental.netqa import neo4j_store as ns
+
+    return ns.graph_stats()
+
+
