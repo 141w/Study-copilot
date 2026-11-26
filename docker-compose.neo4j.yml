@@ -76,9 +76,10 @@ services:
     volumes:
       # 只读挂载：容器内不写产物
       - ./graduation-design:/graduation-design:ro
-    ports:
-      # Neo4j Browser，演示时直接开 http://127.0.0.1:7474
-      - "127.0.0.1:7474:7474"
+    # 不在 app 上重复映射 7474——neo4j 服务自己已经映射了，
+    # 两个端点映射同一个宿主端口会让容器起不来
+    # （Bind for 127.0.0.1:7474 failed: port is already allocated）。
+    # 演示时 Neo4j Browser 直接开 http://127.0.0.1:7474 即可。
     depends_on:
       neo4j:
         condition: service_healthy

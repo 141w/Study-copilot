@@ -289,6 +289,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-11-27（凌晨） | **Docker 全栈冒烟通过**。主仓库一条命令起 db+app+neo4j 四容器全 healthy；逐项验证 /health（fts_config=zh）、netqa /status（六张 exp_netqa 表已建）、/ontology/report、/documents、/relations/review-stats、/neo4j/stats（degraded=false，容器内后端连上图库——此前该链路是断的）、前端与 SPA 路由 200、Neo4j Browser 200、容器内 Bolt 可达。**修掉 5 个全新部署必踩的阻断**：根目录缺 .env（Compose 插值只读项目根）、init 脚本漏建 vector 扩展、package-lock.json 工作区脏导致 npm ci 失败、端口 80 被占与 7474 重复映射、experimental_netqa_enabled 默认 False 导致空库漏建 exp_netqa 表且不自愈 |
 | 2026-11-26（深夜） | 修正进度表过期数据（提交数 4 到 8、Stage 2 升到 100%、门禁数字对齐 1107 passed / 132 files）；新增「需要用户提供的事项」 actionable 清单（P0 素材 / P0 模型 / P1 金标 / P2 前端授权），含素材到手后的执行顺序 |
 | 2026-11-26（晚） | **A 阶段**：Stage 3 后端 API 完成。新增 service.py（538 行）+ router 9 个新端点（共 15 个路由）。Tab 1 文档管理（五类统计 + v1 基线拒删）、Tab 2 抽取审核（pending 队列带证据切片 + approve/reject/defer 三态 + 索引自动失效）、Tab 3 本体报告/导出/Neo4j 同步、Tab 5 问答 llm_only（G0 基线）。真实库迁移 b1c2d3e4f5a6 已应用并冒烟通过。**C 阶段**：修掉 3 处 C1 建模违例（比特差错 CONCEPT→STATE），C1-C3 全部零违例；修后重跑 M0-M5 确认 30 项指标零漂移。新增 23 单测，全量 1107 passed / cov 75.24% |
 | 2026-11-26（下午） | Neo4j 同步链路用 v1 真实数据跑通：523 节点 + 220 关系，幂等验证通过，Cypher 先修链查询正确。修掉 3 个实测缺陷（compose env 名、MERGE 漏 relation_type 导致静默丢边、先修链方向反） |
