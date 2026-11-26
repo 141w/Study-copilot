@@ -192,7 +192,7 @@ def test_sync_relations_filters_inactive_by_default(monkeypatch):
     res = ns.sync_ontology([], rels)
     assert res["ok"] is True
     assert res["relations_merged"] == 1
-    rel_cypher = [c for c, _ in d.calls if "MERGE (s)-[r:REL]->(t)" in c]
+    rel_cypher = [c for c, _ in d.calls if "MERGE (s)-[r:REL {relation_type" in c]
     assert rel_cypher, "relation cypher should have run"
 
 
@@ -222,8 +222,31 @@ def test_cypher_uses_merge_not_create():
     """必须 MERGE 而非 CREATE——重复同步不能让节点翻倍。"""
     assert "MERGE (c:Concept {id: row.id})" in ns.MERGE_CONCEPT_CYPHER
     assert "CREATE" not in ns.MERGE_CONCEPT_CYPHER
-    assert "MERGE (s)-[r:REL]->(t)" in ns.MERGE_RELATION_CYPHER
+    assert "MERGE (s)-[r:REL {relation_type: row.relation_type}]->(t)" in ns.MERGE_RELATION_CYPHER
     assert "CREATE" not in ns.MERGE_RELATION_CYPHER
+
+
+def test_relation_merge_pattern_includes_relation_type():
+    """MERGE 模式必须带 relation_type，否则同对节点的多类型关系会被折叠。
+
+    2026-11-26 实测踩坑：v1 里 `域名 -> DNS` 同时有 PrerequisiteOf 与
+    ImplementedBy，只写 `[r:REL]` 会把两条压成一条、后一条 SET 覆盖前一条，
+    造成静默数据丢失（220 条变 219 条）。
+    """
+    assert "relation_type: row.relation_type" in ns.MERGE_RELATION_CYPHER
+
+
+def test_relation_merge_uses_match_not_merge_for_endpoints():
+    """端点用 MATCH——不存在就不建这条边，由调用方统计 skipped。
+
+    若用 MERGE 建端点会产生「只有边没有节点」的幽灵概念，比丢边更难排查。
+    """
+    lines = [ln.strip() for ln in ns.MERGE_RELATION_CYPHER.splitlines()]
+    assert "MATCH (s:Concept {id: row.source_id})" in lines
+    assert "MATCH (t:Concept {id: row.target_id})" in lines
+    assert "MERGE (s" not in " ".join(lines).replace(
+        "MERGE (s)-[r:REL", ""
+    )  # 只有关系用 MERGE，节点不用
 
 
 def test_clear_only_deletes_netqa_source(monkeypatch):
@@ -247,4 +270,50 @@ def test_prerequisite_cypher_bounded_hops():
     """变长路径必须带上界，否则深链会炸。"""
     assert "*1..2" in ns.PREREQUISITE_PATH_CYPHER
     assert "PrerequisiteOf" in ns.PREREQUISITE_PATH_CYPHER
+
+
+def test_prerequisite_cypher_direction_is_inbound():
+    """查「X 的先修」必须找指向 X 的入边。
+
+    prerequisiteOf(source, target) 的语义是「source 是 target 的先修」，
+    所以 X 的先修在 X 的入边上。写成出边查到的是后继概念，方向整个反了
+    （2026-11-26 实测踩坑）。
+    """
+    cypher = ns.PREREQUISITE_PATH_CYPHER
+    assert "(prereq:Concept)-[:REL*1..2]->(start:Concept {id: $seed_id})" in cypher
+
+
+def test_prerequisite_cypher_has_distinct():
+    """变长路径会对同一节点产出多条路径，必须 DISTINCT 去重。"""
+    assert "RETURN DISTINCT" in ns.PREREQUISITE_PATH_CYPHER
+
+
+def test_sync_relations_reports_skipped_count(monkeypatch):
+    """悬空边必须被计数报出来，不能静默丢失。"""
+    _configure(monkeypatch)
+
+    class _PartialSession(_FakeSession):
+        """只 MERGE 到 3 条（模拟 5 条因端点缺失被吃掉）。"""
+
+        def run(self, cypher: str, **params: Any):
+            self.driver.calls.append((cypher, params))
+            key = "n" if "DELETE" in cypher else "merged"
+            n = 3 if "MERGE (s)" in cypher else self.driver.merged_count
+            return _FakeResult(n, key)
+
+    class _D(_FakeDriver):
+        def session(self):
+            return _PartialSession(self)
+
+    d = _D(merged_count=5)
+    monkeypatch.setattr(ns, "_open_driver", lambda: d)
+    rels = [
+        {"source_id": f"S{i}", "target_id": f"T{i}",
+         "relation_type": "PrerequisiteOf", "status": "active"}
+        for i in range(5)
+    ]
+    res = ns.sync_ontology([], rels)
+    assert res["ok"] is True
+    assert res["relations_merged"] == 3
+    assert res["relations_skipped"] == 2
 

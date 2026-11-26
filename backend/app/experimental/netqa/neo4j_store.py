@@ -83,16 +83,26 @@ SET c.name = row.name,
 RETURN count(c) AS merged
 """
 
-#: 关系边的 Cypher。端点不存在也要能 MERGE 出来（避免丢边），
-#: 但会打上 dangling 标记供人工排查——与 OWL 导出的「拒悬空」策略不同：
-#: 图库是排查工具，宁可留下带标记的边让人看见，也不能静默丢失。
+#: 关系边的 Cypher。
+#:
+#: **两个关键点（2026-11-26 实测踩坑后修正）**：
+#:
+#: 1. `MERGE (s)-[r:REL {relation_type: row.relation_type}]->(t)` ——
+#:    MERGE 的模式里**必须带上 relation_type**。若只写 `[r:REL]`，
+#:    同一对节点间的多条不同类型关系会被折叠成一条，后写入的
+#:    SET 覆盖前一条，造成静默数据丢失。实测：v1 里
+#:    `域名 -> DNS` 同时有 PrerequisiteOf 与 ImplementedBy 两种关系，
+#:    不带 relation_type 的 MERGE 会把两条压成一条。
+#:
+#: 2. 用 `MATCH` 而非 `MERGE` 找端点——端点不存在时这条边不建，
+#:    由调用方统计 skipped。若用 MERGE 建端点会产生「只有边没有节点」
+#:    的幽灵概念，比丢边更难排查。
 MERGE_RELATION_CYPHER = """
 UNWIND $rows AS row
 MATCH (s:Concept {id: row.source_id})
 MATCH (t:Concept {id: row.target_id})
-MERGE (s)-[r:REL]->(t)
-SET r.relation_type = row.relation_type,
-    r.strength = row.strength,
+MERGE (s)-[r:REL {relation_type: row.relation_type}]->(t)
+SET r.strength = row.strength,
     r.confidence = row.confidence,
     r.signal = row.signal,
     r.status = row.status,
@@ -166,7 +176,19 @@ def sync_relations(
         logger.warning("neo4j sync_relations failed: %s", exc)
         return {"ok": False, "reason": f"sync_relations: {exc}", "degraded": True}
 
-    return {"ok": True, "merged": merged, "skipped": 0}
+    # MERGE 是按 (source, target, relation_type) 去重的：传入 N 条但只有
+    # M 条真的建/更新了边，差集就是被端点缺失（MATCH 不上）吃掉的。
+    # 这个数必须报出来——静默丢边比报错更难排查（OWL 导出侧同理）。
+    skipped = len(rows) - merged
+    if skipped:
+        logger.warning(
+            "neo4j sync_relations: %d/%d edges skipped (dangling endpoints or "
+            "duplicate pairs)",
+            skipped,
+            len(rows),
+        )
+
+    return {"ok": True, "merged": merged, "skipped": max(0, skipped)}
 
 
 def sync_ontology(
@@ -214,6 +236,7 @@ def sync_ontology(
             "degraded": False,
             "concepts_merged": c_res.get("merged", 0),
             "relations_merged": r_res.get("merged", 0),
+            "relations_skipped": r_res.get("skipped", 0),
         }
     finally:
         try:
@@ -223,12 +246,16 @@ def sync_ontology(
 
 
 #: 先修回溯查询（Neo4j 侧等价实现，供图谱展示与 Cypher 推理演示）。
+#:
+#: **方向（2026-11-26 实测后修正）**：`prerequisiteOf(source, target)` 的语义是
+#: 「source 是 target 的先修」。所以查「X 的先修」必须找**指向 X 的入边**
+#: `(prereq)-[:REL]->(start)`；写成出边查到的是后继概念，方向整个反了。
+#: 与 retrieval.py scaffold 回溯的语义（沿 source 向上找先修）一致。
 PREREQUISITE_PATH_CYPHER = """
-MATCH path = (start:Concept {id: $seed_id})
-              -[:REL*1..2]->(prereq:Concept)
+MATCH path = (prereq:Concept)-[:REL*1..2]->(start:Concept {id: $seed_id})
 WHERE ALL(r IN relationships(path) WHERE r.relation_type = 'PrerequisiteOf'
       AND r.status = 'active')
-RETURN prereq.id AS id, prereq.name AS name, length(path) AS hops
+RETURN DISTINCT prereq.id AS id, prereq.name AS name, length(path) AS hops
 ORDER BY hops, prereq.id
 LIMIT $limit
 """

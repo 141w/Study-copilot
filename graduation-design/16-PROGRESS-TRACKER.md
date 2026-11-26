@@ -113,7 +113,7 @@
 | S2-3 | `owl_exporter.py`（OWL 2 DL 序列化） | ✅ | 5 顶层 `owl:Class` + 523 `owl:NamedIndividual`；产出 `ontology.owl`(RDF/XML, 389KB) + `ontology.ttl`(Turtle, 175KB)，3482 三元组。roundtrip 一致。悬空引用拒绝导出（否则 Protégé 打不开） |
 | S2-4 | C1–C3 逻辑公理约束校验 | ✅ | `reasoning.py`。实测 v1：C2 0 违例；C1 抓到 3 处（`比特差错` 被建成 CONCEPT 而非 STATE）；C3 抓到 3 处（同一对既强先修又易混对比） |
 | S2-5 | R1–R3 教学推理规则 | ✅ | 同模块。实测 v1 推出 77 条隐含边（R1 对称补全 11 + R2 先修传递 56 + R3 排障链 10），全部带 `status=inferred` + signal 标记 |
-| S2-6 | `neo4j_store.py` 同步脚本 | ✅ | MERGE 幂等 Cypher + `verify_connectivity` 预检 + 未配置/未安装/连不上三种降级均不抛异常；`clear_graph` 只删 `source=netqa` 不碰共用库 |
+| S2-6 | `neo4j_store.py` 同步脚本 | ✅ | MERGE 幂等 Cypher + `verify_connectivity` 预检 + 未配置/未安装/连不上三种降级均不抛异常；`clear_graph` 只删 `source=netqa` 不碰共用库。**2026-11-26 已用 v1 真实数据跑通**：523 节点 / 220 关系，幂等复跑数量不变，Cypher 先修链查询返回 9 个先修（7 个 1 跳 + 2 个 2 跳） |
 | S2-7 | Neo4j 相关单测 | ✅ | 19 例全过（Fake driver 覆盖，不连真库）。真实容器连通已在准备期验证 |
 
 ### Stage 2 重要实测发现（2026-11-26）
@@ -132,6 +132,29 @@ C1 的 3 处是 v2 需修正的类型错误（把 `比特差错` 改判为 STATE
 > 对验收门禁的影响：计划要求「C1-C3 违例数为 0」。当前 active 子图 C2/C3 已为 0，
 > C1 剩 3 处待修（v2 语料入库时一并改判类型）。修不上不影响代码交付，
 > 但论文里应把这一项写成「约束校验发现并修正了 N 处建模错误」——这是方法的价值证据，不是缺陷。
+
+### Neo4j 同步链路实测（2026-11-26，用 v1 真实数据）
+
+环境：Docker Desktop 29.8.1 + `neo4j:5-community`，Bolt 7687 / HTTP 7474 仅绑 127.0.0.1。
+
+同步结果：**523 个 Concept 节点 + 220 条 REL 关系**，与源数据完全对齐
+（225 条 active 边 − 5 条端点缺失的悬空边 = 220）。重复同步后节点/关系数不变，
+MERGE 幂等验证通过。
+
+Cypher 先修链查询（拥塞控制）返回 9 个先修：7 个 1 跳直接先修
+（确认号/拥塞窗口/RTT/发送窗口/序号/滑动窗口/慢开始门限）+ 2 个 2 跳传递先修
+（拥塞避免算法/慢开始算法），语义与 `retrieval.py` 的 scaffold 回溯一致。
+
+**实测中发现并修掉的 3 个缺陷**：
+
+| # | 缺陷 | 后果 | 修法 |
+|---|---|---|---|
+| 1 | `docker-compose.neo4j.yml` 的 env 名写错（`NEO4J_dbms_mode` 不是合法设置；`NEO4J_server_memory_heap_max_size` 单下划线） | 容器起不来，报 `Unrecognized setting` | Neo4j 5 的设置名里的点号要写成**双下划线**；去掉 `dbms_mode`（单机本就是默认） |
+| 2 | 关系 MERGE 模式没带 `relation_type`：`MERGE (s)-[r:REL]->(t)` | 同一对节点的多类型关系被折叠成一条，后一条 SET 覆盖前一条——**静默数据丢失**（220 变 219）。实测 `域名 -> DNS` 同时有 PrerequisiteOf 与 ImplementedBy | 改为 `MERGE (s)-[r:REL {relation_type: row.relation_type}]->(t)` |
+| 3 | 先修链 Cypher 方向写反：`(start)-[:REL]->(prereq)` | 查到的是后继概念而非先修 | `prerequisiteOf(source,target)` 语义是「source 是 target 的先修」，故 X 的先修在**入边**上，改为 `(prereq)-[:REL*1..2]->(start)` |
+
+另加 `DISTINCT` 去掉重（变长路径会对同一节点产出多条路径），并给
+`sync_relations` 补 `skipped` 计数——悬空边从「静默丢失」变成「显式报数」。
 
 ---
 

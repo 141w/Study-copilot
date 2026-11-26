@@ -21,9 +21,12 @@ services:
     environment:
       NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?NEO4J_PASSWORD is required}
       # 单机开发实例：关掉集群协商，省一次握手
-      NEO4J_dbms_mode: SINGLE
-      # 教学本体规模很小（数百节点 / 千级边），512m 堆足够且启动更快
-      NEO4J_server_memory_heap_max_size: ${NEO4J_HEAP_MAX:-512m}
+      # 教学本体规模很小（数百节点 / 千级边），512m 堆足够且启动更快。
+      # 注意 Neo4j 5 的 env 转设置规则：单下划线是命名空间分隔，
+      # 设置名里的点号要写成**双下划线**。写成单下划线会报
+      # "Unrecognized setting: server.memory.heap.max_size" 而容器起不来
+      # （2026-11-26 实测踩过）。
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX:-512m}
       NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-256m}
     ports:
       - "127.0.0.1:7474:7474"
