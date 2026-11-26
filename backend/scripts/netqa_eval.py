@@ -27,6 +27,7 @@ import json
 import math
 import time
 from collections import defaultdict
+import os
 from pathlib import Path
 from typing import Any
 
@@ -34,8 +35,18 @@ from sqlalchemy import text
 from app.db.database import AsyncSessionLocal
 from app.experimental.netqa.retrieval import search
 
-EVAL_DATASET_PATH = Path("../graduation-design/netqa_corpus/_derived/netqa_eval_v1/questions.jsonl")
-RESULTS_DIR = Path("../graduation-design/netqa_corpus/_derived/netqa_eval_v1")
+# 产物目录按 __file__ 反推仓库根，不再用 "../graduation-design/..." 相对路径——
+# 后者的解析结果取决于进程 CWD：从仓库根启动时指向仓库外、从 backend/ 启动时才
+# 恰好命中，容器里则必然 FileNotFoundError（计划 §4 工程接线规范第 2 条）。
+# 与 router.py:41 同一套写法，并允许用 NETQA_ARTIFACT_DIR 覆盖
+# （git worktree / 容器里产物可能不在本 checkout 内）。
+_BACKEND_ROOT = Path(__file__).resolve().parents[2]
+_REPO_ROOT = _BACKEND_ROOT.parent
+_DEFAULT_ARTIFACT_DIR = _REPO_ROOT / "graduation-design" / "netqa_corpus" / "_derived"
+ARTIFACT_DIR = Path(os.getenv("NETQA_ARTIFACT_DIR") or _DEFAULT_ARTIFACT_DIR)
+
+EVAL_DATASET_PATH = ARTIFACT_DIR / "netqa_eval_v1" / "questions.jsonl"
+RESULTS_DIR = ARTIFACT_DIR / "netqa_eval_v1"
 
 
 def dcg_at_k(r: list[float], k: int = 10) -> float:
@@ -68,6 +79,7 @@ async def evaluate_model(
     *,
     top_k: int = 5,
     max_tokens: int = 1500,
+    corpus_version: str | list[str] | tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     print(f"\n>>> Running Evaluation for Mode: {mode.upper()} ({len(questions)} questions) ...")
     t0 = time.perf_counter()
@@ -99,6 +111,7 @@ async def evaluate_model(
                 top_k=top_k,
                 max_context_tokens=max_tokens,
                 source_type="slides",
+                corpus_version=corpus_version,
                 session=sess,
             )
             lat_ms = (time.perf_counter() - start_t) * 1000.0
@@ -171,6 +184,14 @@ async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--modes", nargs="+", default=["dense", "hybrid", "graph", "contrast", "scaffold", "full"])
     parser.add_argument("--limit", type=int, default=0, help="Limit number of questions (0=all 100)")
+    parser.add_argument(
+        "--corpus-version",
+        default=None,
+        help=(
+            "语料版本过滤，逗号分隔多值；不传=不限版本。"
+            "复现 v1 基线传 netqa_v3,netqa_exam_v1；评测 v2 五源传 netqa_v2"
+        ),
+    )
     args = parser.parse_args()
 
     q_lines = EVAL_DATASET_PATH.read_text(encoding="utf-8").splitlines()
@@ -197,7 +218,9 @@ async def main():
     }
 
     for m in args.modes:
-        metrics = await evaluate_model(m, questions, chunk_concepts)
+        metrics = await evaluate_model(
+            m, questions, chunk_concepts, corpus_version=args.corpus_version
+        )
         all_results[m] = {
             "name": mode_names.get(m, m),
             **metrics,
