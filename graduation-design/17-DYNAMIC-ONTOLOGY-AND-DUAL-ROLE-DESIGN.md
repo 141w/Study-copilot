@@ -374,3 +374,134 @@ Palantir Foundry 的 Ontology（前称 Dynamic Ontology）是其平台的**语�
 | 开题报告要做修改 | 结构性修改，不是润色 | 第四节 |
 | 写出教师端、学生端功能 | 按登录账号区分；教师构建本体/管学生/看错题与提问知识点；学生做作业/传资料/知识问答 | 第三节 |
 
+
+---
+
+## 附录 A · 出处索引（含代码行号，按 commit 106cbdf 钉定）
+
+> 行号随代码演进而漂移。若对不上，用符号名重新定位：grep -n '<符号名>' <路径>。
+
+### A.1 需改动的既有位置
+
+| 改造点 | 文件 | 行号 | 符号 / 现状 |
+|---|---|---|---|
+| User 模型加 role | backend/app/db/database.py | **121** | class User(Base)，现有 id/username/email/password_hash/created_at/is_active，无 role |
+| 教师鉴权依赖 | backend/app/utils/auth.py | — | 同文件已有 get_current_user；需新增 require_teacher / require_student |
+| netqa 实验开关 | backend/app/config.py | **16** | experimental_netqa_enabled: bool = False |
+| 实验模型注册 | backend/app/db/bootstrap.py | **68** | _register_experimental_models()，仅在该开关为真时注册 exp_netqa_* |
+| 概念索引失效钩子 | backend/app/experimental/netqa/concept_index.py | **61** | invalidate_concept_index()，审核后需调用 |
+
+### A.2 T-Box 硬编码位置（议题一「静态」的证据）
+
+| 硬编码项 | 文件 | 行号 |
+|---|---|---|
+| 5 个 OWL 顶层类 | backend/app/experimental/netqa/owl_exporter.py | **51**（CONCEPT_CLASSES） |
+| 6 个对象属性映射 | backend/app/experimental/netqa/owl_exporter.py | **110**（RELATION_TO_PROPERTY） |
+| 抽取侧 5 类白名单 | backend/app/experimental/netqa/llm_extractor.py | **31**（CONCEPT_TYPES） |
+| 抽取侧 5 种关系白名单 | backend/app/experimental/netqa/llm_extractor.py | **40**（RELATION_TYPES） |
+
+### A.3 已就绪可复用的接口（双端改造的地基）
+
+| 能力 | 路由 | 实现位置（router → service） |
+|---|---|---|
+| 文档列表 + 五类统计 | GET /api/experimental/netqa/documents | router.py:523 → service.py:66 list_documents / :136 summarize_by_source |
+| 文档删除（v1 拒删） | DELETE /api/experimental/netqa/documents/{id} | router.py:535 → service.py:180 delete_document |
+| pending 审核队列 | GET /api/experimental/netqa/relations/pending | router.py:547 → service.py:213 list_pending_relations |
+| 审核统计 | GET /api/experimental/netqa/relations/review-stats | router.py:565 → service.py:380 get_review_stats |
+| 一键终审三态 | PATCH /api/experimental/netqa/relations/{id}/review | router.py:572 → service.py:328 review_relation |
+| 本体质检报告 | GET /api/experimental/netqa/ontology/report | router.py:597 → service.py:457 build_ontology_report |
+| OWL/TTL 导出 | GET /api/experimental/netqa/ontology/export | router.py:604 → service.py:527 export_ontology_files |
+| Neo4j 同步 | POST /api/experimental/netqa/ontology/sync-neo4j | router.py:623 → service.py:559 sync_ontology_to_neo4j |
+| 图库规模 | GET /api/experimental/netqa/neo4j/stats | router.py:637 |
+| 知识问答（含 llm_only） | POST /api/experimental/netqa/ask | router.py:195 |
+| 语料统计 | GET /api/experimental/netqa/status | router.py:151 |
+| 本体子图可视化 | GET /api/experimental/netqa/ontology/subgraph | router.py:405 |
+| 学生错题（仅本人） | GET /api/quiz/wrong-questions | backend/app/api/quiz.py:128 |
+| 学情-错题分析（仅本人） | GET /api/analysis/wrong | backend/app/api/analysis.py:32 |
+| 学情-知识点（仅本人） | GET /api/analysis/knowledge | backend/app/api/analysis.py:40 |
+| 学情-进度（仅本人） | GET /api/analysis/progress | backend/app/api/analysis.py:49 |
+
+### A.4 需 API 化的现有 CLI
+
+| 脚本 | 位置 | 双端中的归属 |
+|---|---|---|
+| 多源入库 | backend/scripts/netqa_ingest.py → discover_source_files / async def main | T4 课程资源管理（拟 POST /api/teacher/ingest） |
+| 检索消融评测 | backend/scripts/netqa_eval.py → evaluate_model / main | 论文实验，不上双端界面 |
+
+### A.5 双端改造要新建的文件
+
+| 文件 | 用途 |
+|---|---|
+| backend/alembic/versions/xxxx_users_add_role.py | users 加 role / student_no / class_name |
+| backend/alembic/versions/xxxx_tbox_extensions.py | T-Box 受控扩展表（方案 B） |
+| backend/app/api/teacher.py | 教师端新增接口（T1-T5 中标注需新增的部分） |
+| backend/app/api/student.py | 学生端新增接口（S1-S4 中标注需新增的部分） |
+| frontend/src/views/teacher/* | 教师端 5 模块页面 |
+| frontend/src/views/student/* | 学生端 4 模块页面 |
+
+---
+
+## 附录 B · 各改造项的出处标注
+
+> 第三节与第四节的每条改动都可在此找到确切位置。路径相对 `backend/`。
+
+### B.1 对应 3.2 账号与角色体系
+
+| 改造点 | 出处 |
+|---|---|
+| users 加三列 | `app/db/database.py:121`（class User） |
+| 登录响应加 role | `app/api/auth.py` 登录端点（同文件 create_access_token 调用处） |
+| require_teacher 依赖 | `app/utils/auth.py`（get_current_user 同文件新增） |
+
+### B.2 对应 3.3 教师端 T1 本体构建与治理台
+
+| 功能 | 现状出处 |
+|---|---|
+| 候选关系审核队列 | `experimental/netqa/router.py:547` → `service.py:213` |
+| 一键终审三态 | `router.py:572` → `service.py:328` |
+| 本体健康看板 | `router.py:597` → `service.py:457` |
+| 导出 OWL/TTL | `router.py:604` → `service.py:527` |
+| 同步 Neo4j | `router.py:623` → `service.py:559` |
+| T-Box 扩展提议 | **需新增**；硬编码位置见 A.2（owl_exporter.py:51/110、llm_extractor.py:31/40） |
+| 概念管理 | `service.py:407` load_ontology_from_db 已能读 concepts；concepts 缺审核字段需加 |
+| 快照与回滚 | **需新增** |
+
+### B.3 对应 3.3 教师端 T2-T5
+
+| 功能 | 现状出处 |
+|---|---|
+| T2 学生管理 | **需新增**（database.py:121 加 role 是前提） |
+| T2 班级进度总览 | `api/analysis.py:49` /progress（现仅本人，需教师视角聚合） |
+| T3 班级错题看板 | `api/quiz.py:128` /wrong-questions（现仅本人，需跨学生聚合） |
+| T3 知识点掌握度 | `api/analysis.py:40` /knowledge（现仅本人，需班级聚合） |
+| T3 提问知识点分析 | **需新增**（依赖 chat 消息表 + concept_index.py 实体链接） |
+| T4 文档上传/删除 | `netqa/router.py:523/535` → `service.py:66/180` |
+| T4 触发入库 | **需新增**；CLI 在 `scripts/netqa_ingest.py`（见 A.4） |
+| T5 生成测验 | `api/quiz.py` /generate |
+| T5 提交统计 | `api/quiz.py` /result-history（现仅本人） |
+
+### B.4 对应 3.4 学生端 S1-S4
+
+| 功能 | 现状出处 |
+|---|---|
+| S1 课程知识问答 | `api/chat.py` /ask |
+| S1 本体引导问答 | `netqa/router.py:195` /ask |
+| S1 纯 LLM 对比 | `netqa/router.py:195` 同函数 llm_only 参数 |
+| S2 浏览课程文档 | `netqa/router.py:523` → `service.py:66` |
+| S2 上传自己的资料 | `api/document.py` /upload（需定私有/共享，见 3.6） |
+| S3 完成作业 | `api/quiz.py` /submit |
+| S3 错题与解析 | `api/quiz.py:128` /wrong-questions |
+| S3 我的进度 | `api/analysis.py:49` /progress |
+| S4 笔记 | `api/notes.py` |
+| S4 提问记录 | `api/chat.py` 会话历史（需按知识点归类） |
+
+### B.5 对应第四节 开题报告修改点的代码依据
+
+| 开题修改点 | 依据出处 |
+|---|---|
+| 双端角色体系 | `app/db/database.py:121`（无 role 字段，需新增） |
+| 本体动态性设计 | A.2 四处硬编码 + `concept_index.py:61` 失效机制 + `service.py:328` 审核三态 |
+| Palantir 对比 | 无代码改动，纯第 2 章文字 |
+| 权限设计 | `app/utils/auth.py` get_current_user + 新增 require_teacher |
+| 应用层验证（提问知识点分析） | 需新增，依赖 `api/chat.py` 消息表 + `concept_index.py` 实体链接 |
+
