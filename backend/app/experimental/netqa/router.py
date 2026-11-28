@@ -32,7 +32,15 @@ from app.experimental.netqa.ontology import load_seed_concepts
 from app.experimental.netqa.retrieval import get_cached_concept_index, search
 from app.services.config_service import get_llm_config_with_secret
 
-router = APIRouter(prefix="/experimental/netqa", tags=["experimental-netqa"])
+# 整条实验通道必须登录：15 条路由里只有 /ask 与审核端点原先显式注入 current_user，
+# 其余文档删除、审核队列、本体导出、Neo4j 同步等敏感操作可直接匿名调用。
+# 在 router 层统一挂载鉴权依赖，避免逐条路由遗漏；
+# 需要教师/管理员权限的端点可在此基础之上再加角色校验。
+router = APIRouter(
+    prefix="/experimental/netqa",
+    tags=["experimental-netqa"],
+    dependencies=[Depends(get_current_user)],
+)
 
 # 评测与本体产物在仓库内的 `graduation-design/` 下（与 backend/ 同级）。
 # 原先写成相对路径 "../graduation-design/..."，其解析结果取决于进程 CWD：
