@@ -11,8 +11,8 @@ from unittest.mock import patch
 import pytest
 
 from app.db.database import ExpNetqaActionLog, User
-from app.experimental.netqa import actions as A
-from app.experimental.netqa import ingest_service as I
+from app.experimental.netqa import actions as act
+from app.experimental.netqa import ingest_service as ing
 from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
 
 
@@ -63,32 +63,32 @@ class _FakeMod:
 
 
 def test_ingest_meta_and_is_allowed():
-    meta = I.ingest_supported_meta()
+    meta = ing.ingest_supported_meta()
     assert "textbook" in meta["source_types"]
     assert "pdf" in meta["extensions"]
-    assert I.is_allowed("a.PDF") is True
-    assert I.is_allowed("a.exe") is False
-    assert I.is_allowed("noext") is False
+    assert ing.is_allowed("a.PDF") is True
+    assert ing.is_allowed("a.exe") is False
+    assert ing.is_allowed("noext") is False
 
 
 @pytest.mark.asyncio
 async def test_ingest_validation_errors():
     with pytest.raises(ValueError):
-        await I.ingest_upload(filename="a.txt", content=b"x", source_type="exam", corpus_version="v")
+        await ing.ingest_upload(filename="a.txt", content=b"x", source_type="exam", corpus_version="v")
     with pytest.raises(ValueError):
-        await I.ingest_upload(filename="a.exe", content=b"x", source_type="textbook", corpus_version="v")
+        await ing.ingest_upload(filename="a.exe", content=b"x", source_type="textbook", corpus_version="v")
     with pytest.raises(ValueError):
-        await I.ingest_upload(filename="a.txt", content=b"", source_type="textbook", corpus_version="v")
+        await ing.ingest_upload(filename="a.txt", content=b"", source_type="textbook", corpus_version="v")
 
 
 @pytest.mark.asyncio
 async def test_ingest_success_textbook_and_slides():
-    with patch.object(I, "_load_script_module", return_value=_FakeMod):
-        res = await I.ingest_upload(filename="chapter.txt", content=b"hello", source_type="textbook", corpus_version="v2")
+    with patch.object(ing, "_load_script_module", return_value=_FakeMod):
+        res = await ing.ingest_upload(filename="chapter.txt", content=b"hello", source_type="textbook", corpus_version="v2")
     assert res["ok"] and res["documents"] == 1 and res["units"] == 1 and res["chunks"] == 1
     assert _FakeMod.called
-    with patch.object(I, "_load_script_module", return_value=_FakeMod):
-        res2 = await I.ingest_upload(filename="deck.pptx", content=b"x", source_type="slides", corpus_version="v2")
+    with patch.object(ing, "_load_script_module", return_value=_FakeMod):
+        res2 = await ing.ingest_upload(filename="deck.pptx", content=b"x", source_type="slides", corpus_version="v2")
     assert res2["source_type"] == "slides"
 
 
@@ -97,9 +97,9 @@ async def test_ingest_success_textbook_and_slides():
 @pytest.mark.asyncio
 async def test_write_audit_and_list(db_session):
     u = await _mk_user(db_session)
-    row = await A.write_audit(db_session, actor=u, action_type="X", payload={"k": 1})
+    row = await act.write_audit(db_session, actor=u, action_type="X", payload={"k": 1})
     assert row.action_type == "X" and row.actor_role == "teacher"
-    listed = await A.list_action_logs(db_session, action_type="X")
+    listed = await act.list_action_logs(db_session, action_type="X")
     assert listed["count"] >= 1
 
 
@@ -108,10 +108,10 @@ async def test_write_audit_and_list(db_session):
 @pytest.mark.asyncio
 async def test_review_relation_not_found_and_invalid(db_session):
     u = await _mk_user(db_session)
-    r = await A.review_relation_action(db_session, actor=u, relation_id="nope", action="approve")
+    r = await act.review_relation_action(db_session, actor=u, relation_id="nope", action="approve")
     assert r["ok"] is False
-    with pytest.raises(A.ActionError):
-        await A.review_relation_action(db_session, actor=u, relation_id="nope", action="bogus")
+    with pytest.raises(act.ActionError):
+        await act.review_relation_action(db_session, actor=u, relation_id="nope", action="bogus")
 
 
 @pytest.mark.asyncio
@@ -120,11 +120,11 @@ async def test_review_relation_approve_reject_defer(db_session):
     await _mk_concept(db_session, "A")
     await _mk_concept(db_session, "B")
     rel = await _mk_relation(db_session, "A", "B", "PrerequisiteOf", "weak")
-    r1 = await A.review_relation_action(db_session, actor=u, relation_id=rel.id, action="defer")
+    r1 = await act.review_relation_action(db_session, actor=u, relation_id=rel.id, action="defer")
     assert r1["new_status"] == "pending"
-    r2 = await A.review_relation_action(db_session, actor=u, relation_id=rel.id, action="reject")
+    r2 = await act.review_relation_action(db_session, actor=u, relation_id=rel.id, action="reject")
     assert r2["new_status"] == "rejected"
-    r3 = await A.review_relation_action(db_session, actor=u, relation_id=rel.id, action="approve", note="ok")
+    r3 = await act.review_relation_action(db_session, actor=u, relation_id=rel.id, action="approve", note="ok")
     assert r3["new_status"] == "active"
 
 
@@ -134,8 +134,8 @@ async def test_review_relation_c1_block(db_session):
     await _mk_concept(db_session, "S", "CONCEPT")
     await _mk_concept(db_session, "T", "CONCEPT")  # 非 STATE
     rel = await _mk_relation(db_session, "S", "T", "SolvesProblem")
-    with pytest.raises(A.ActionError):
-        await A.review_relation_action(db_session, actor=u, relation_id=rel.id, action="approve")
+    with pytest.raises(act.ActionError):
+        await act.review_relation_action(db_session, actor=u, relation_id=rel.id, action="approve")
 
 
 # ── actions: CurateConceptAction ─────────────────────────────────────────
@@ -143,14 +143,14 @@ async def test_review_relation_c1_block(db_session):
 @pytest.mark.asyncio
 async def test_curate_concept_branches(db_session):
     u = await _mk_user(db_session)
-    assert (await A.curate_concept_action(db_session, actor=u, concept_id="nope"))["ok"] is False
+    assert (await act.curate_concept_action(db_session, actor=u, concept_id="nope"))["ok"] is False
     await _mk_concept(db_session, "C1")
-    with pytest.raises(A.ActionError):
-        await A.curate_concept_action(db_session, actor=u, concept_id="C1", concept_type="BAD")
-    r = await A.curate_concept_action(db_session, actor=u, concept_id="C1", concept_type="ALGORITHM", aliases=["x"], status="active")
+    with pytest.raises(act.ActionError):
+        await act.curate_concept_action(db_session, actor=u, concept_id="C1", concept_type="BAD")
+    r = await act.curate_concept_action(db_session, actor=u, concept_id="C1", concept_type="ALGORITHM", aliases=["x"], status="active")
     assert r["ok"] and r["curated"]["concept_type"] == "ALGORITHM"
-    with pytest.raises(A.ActionError):
-        await A.curate_concept_action(db_session, actor=u, concept_id="C1", status="bogus")
+    with pytest.raises(act.ActionError):
+        await act.curate_concept_action(db_session, actor=u, concept_id="C1", status="bogus")
 
 
 @pytest.mark.asyncio
@@ -160,8 +160,8 @@ async def test_curate_concept_c1_guard(db_session):
     await _mk_concept(db_session, "SRC", "ALGORITHM")
     await _mk_relation(db_session, "SRC", "ST", "SolvesProblem", status="active")
     # 把被 SolvesProblem 指向的 ST 改成非 STATE 应被 C1 拦
-    with pytest.raises(A.ActionError):
-        await A.curate_concept_action(db_session, actor=u, concept_id="ST", concept_type="CONCEPT")
+    with pytest.raises(act.ActionError):
+        await act.curate_concept_action(db_session, actor=u, concept_id="ST", concept_type="CONCEPT")
 
 
 # ── actions: T-Box propose/approve ───────────────────────────────────────
@@ -169,9 +169,9 @@ async def test_curate_concept_c1_guard(db_session):
 @pytest.mark.asyncio
 async def test_propose_tbox_branches(db_session):
     u = await _mk_user(db_session)
-    with pytest.raises(A.ActionError):
-        await A.propose_and_approve_tbox_action(db_session, actor=u, kind="class", code_name="Concept", display_name="dup")
-    ok = await A.propose_and_approve_tbox_action(db_session, actor=u, kind="class", code_name="ProtoHdr", display_name="协议首部", auto_approve=True)
+    with pytest.raises(act.ActionError):
+        await act.propose_and_approve_tbox_action(db_session, actor=u, kind="class", code_name="Concept", display_name="dup")
+    ok = await act.propose_and_approve_tbox_action(db_session, actor=u, kind="class", code_name="ProtoHdr", display_name="协议首部", auto_approve=True)
     assert ok["status"] == "approved"
 
 
@@ -183,14 +183,14 @@ async def test_publish_ontology_violation_and_ok(db_session):
     bad = {"concepts": 1, "relations": 0, "validation": {"rules": [{"rule": "C1", "passed": False, "violations": 2}], "total_violations": 2, "passed": False}, "inference": {}, "inferred_total": 0, "cq_summary": {"fail": 0}}
     svc = __import__("app.experimental.netqa.service", fromlist=["x"])
     with patch.object(svc, "build_ontology_report", return_value=bad):
-        with pytest.raises(A.ActionError):
-            await A.publish_ontology_action(db_session, actor=u)
+        with pytest.raises(act.ActionError):
+            await act.publish_ontology_action(db_session, actor=u)
     good = {"concepts": 1, "relations": 0, "validation": {"rules": [], "total_violations": 0, "passed": True}, "inference": {"r1": 1}, "inferred_total": 1, "cq_summary": {"fail": 0}}
     with ExitStack() as st:
         st.enter_context(patch.object(svc, "build_ontology_report", return_value=good))
         st.enter_context(patch.object(svc, "export_ontology_files", return_value={"ok": True}))
         st.enter_context(patch.object(svc, "sync_ontology_to_neo4j", return_value={"status": "ok"}))
-        res = await A.publish_ontology_action(db_session, actor=u)
+        res = await act.publish_ontology_action(db_session, actor=u)
     assert res["ok"] is True
 
 
@@ -201,13 +201,13 @@ async def test_submit_quiz_and_track(db_session):
     u = await _mk_user(db_session, role="student")
     qsvc = __import__("app.services.quiz_service", fromlist=["x"])
     with patch.object(qsvc, "submit_answer", return_value={"is_correct": True}):
-        r = await A.submit_quiz_and_track_action(db_session, actor=u, quiz_id="q1", user_answer="A")
+        r = await act.submit_quiz_and_track_action(db_session, actor=u, quiz_id="q1", user_answer="A")
     assert r["is_correct"] is True
     async def _boom(*a, **k):
         raise RuntimeError("x")
     with patch.object(qsvc, "submit_answer", side_effect=_boom):
         with pytest.raises(RuntimeError):
-            await A.submit_quiz_and_track_action(db_session, actor=u, quiz_id="q1", user_answer="A")
+            await act.submit_quiz_and_track_action(db_session, actor=u, quiz_id="q1", user_answer="A")
 
 
 # ── actions: AskAndLogQA ─────────────────────────────────────────────────
@@ -215,5 +215,5 @@ async def test_submit_quiz_and_track(db_session):
 @pytest.mark.asyncio
 async def test_ask_and_log_qa_action(db_session):
     u = await _mk_user(db_session, role="student")
-    res = await A.ask_and_log_qa_action(db_session, actor=u, query="q", mode="full", llm_only=False)
+    res = await act.ask_and_log_qa_action(db_session, actor=u, query="q", mode="full", llm_only=False)
     assert res["ok"] and res["qa_log_id"]
