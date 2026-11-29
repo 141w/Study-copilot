@@ -13,7 +13,18 @@
       <div class="w-10 h-10 bg-[var(--color-accent-light)] rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-[var(--color-accent-light)] transition-colors">
         <el-icon class="w-5 h-5 text-[var(--color-accent)]"><Reading /></el-icon>
       </div>
-      <div class="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+      <span
+        v-if="course.is_owner === false"
+        class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border border-[var(--border-default)] font-medium"
+        data-test="public-readonly-badge"
+      >
+        公共课程 · 只读
+      </span>
+      <div
+        v-else
+        class="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity"
+        data-test="course-owner-actions"
+      >
         <el-button
           @click.stop="$emit('edit', course)"
           title="编辑课程"
@@ -31,6 +42,12 @@
 
     <div class="flex items-center gap-2 mb-1">
       <h3 class="font-semibold text-[var(--text-primary)] truncate flex-1">{{ course.name }}</h3>
+      <span
+        v-if="course.ontology_engine === 'netqa_v2_ed8'"
+        class="text-[10px] px-2 py-0.5 rounded-full font-medium flex-shrink-0 bg-[var(--color-success-light)] text-[var(--color-success)]"
+      >
+        第8版本体
+      </span>
       <span
         v-if="parsed.isAiGenerated"
         class="text-[10px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"

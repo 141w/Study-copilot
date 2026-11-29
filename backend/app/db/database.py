@@ -29,6 +29,7 @@ from sqlalchemy import (
     Text,
     TypeDecorator,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -127,6 +128,12 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # ── 双端角色分流（教师端 T1–T5 / 学生端 S1–S4）─────────────────────
+    # role: 账号角色。默认注册为 student；教师账号由 CLI 脚本提权。
+    # student_no / class_name: 班级维度聚合与学情看板的分组依据（学生注册时可选）。
+    role: Mapped[str] = mapped_column(String(16), default="student", server_default="student", index=True)
+    student_no: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    class_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class Document(Base):
@@ -191,6 +198,13 @@ class Quiz(Base):
     answer: Mapped[str] = mapped_column(Text)
     explanation: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+    # ── 教师端按班级发布测验（T5）─────────────────────────────────────
+    # created_by: 出题教师 id（NULL = 历史/个人测验）。
+    # assigned_class: 发布的班级名；非空表示这是「班级待办测验」。
+    # concept_ids: 该题挂靠的本体知识点（JSONB），用于按知识点聚合错题率。
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    assigned_class: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    concept_ids: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
 
 
 class QuizResult(Base):
@@ -264,6 +278,18 @@ class CourseSpace(Base):
         DateTime,
         default=_utcnow_naive,
         onupdate=_utcnow_naive,
+    )
+    # ── 课程绑定桥接（双端架构核心决策）─────────────────────────────────
+    # ontology_engine: 该课程走哪套本体底座。
+    #   standard  —— 默认，走产品通道 ontology_* 轻量图谱；
+    #   netqa_v2_ed8 —— 绑定内置《计算机网络（第 8 版）》课程，路由到
+    #                  已通过单测的 netqa 双驱动完整底座（exp_netqa_*）。
+    # is_public_course: TRUE 表示全班师生可见的公共课程（教师维护，学生只读）。
+    ontology_engine: Mapped[str] = mapped_column(
+        String(32), default="standard", server_default="standard", index=True
+    )
+    is_public_course: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
     )
 
     # relationships
@@ -721,6 +747,99 @@ class OntologyChunkConcept(Base):
     build_id: Mapped[str] = mapped_column(String, index=True)
     occurrences: Mapped[int] = mapped_column(Integer, default=1)
     weight: Mapped[float] = mapped_column(Float, default=0.0)
+
+
+# ── 双端（教师/学生）应用层数据（Palantir 动能层 + 学情闭环）────────────────
+# 三张表服务 Wave 1/3：问答结构化日志、T-Box 受控扩展、Action 统一审计。
+# 与 exp_netqa_* 语料表同库但语义独立；沿用 JSON 类型以兼容 SQLite 单测。
+
+class ExpNetqaQaLog(Base):
+    """课程本体问答的结构化日志（T3 提问知识点分析 / S4 个人提问档案唯一数据源）。
+
+    /netqa/ask 每次（含纯 LLM 对比、流式与非流式）都落一行；matched_concept_ids /
+    scaffold_concept_ids 为实体链接与先修支架命中的概念 id 列表，供教师端按本体
+    章节聚类做「提问知识点热力图」，学生端按章节归类个人提问档案。has_contrast
+    标记该次回答是否触发了概念辨析对比矩阵。
+    """
+
+    __tablename__ = "exp_netqa_qa_logs"
+    __table_args__ = (
+        Index("ix_exp_netqa_qa_logs_user", "user_id"),
+        Index("ix_exp_netqa_qa_logs_class", "class_name"),
+        Index("ix_exp_netqa_qa_logs_created", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    course_space_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    class_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    query: Mapped[str] = mapped_column(Text)
+    mode: Mapped[str] = mapped_column(String(16), default="full")
+    llm_only: Mapped[bool] = mapped_column(Boolean, default=False)
+    corpus_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    matched_concept_ids: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
+    scaffold_concept_ids: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
+    has_contrast: Mapped[bool] = mapped_column(Boolean, default=False)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
+
+class ExpNetqaTboxExtension(Base):
+    """T-Box 受控动态扩展（Palantir Object/Link Type 的受控演进）。
+
+    kind=class：新增受控对象类（父类 parent_class，须挂 TeachingEntity 下）；
+    kind=relation：新增对象属性（domain_class / range_class，axioms 声明
+    Symmetric/Asymmetric/Transitive 等 OWL 公理特征）。
+    status: pending | approved | rejected；只有 approved 才会动态注入
+    owl_exporter 与 llm_extractor 生效。
+    """
+
+    __tablename__ = "exp_netqa_tbox_extensions"
+    __table_args__ = (
+        Index("ix_exp_netqa_tbox_ext_status", "status"),
+        UniqueConstraint("kind", "code_name", name="uq_exp_netqa_tbox_ext_kind_code"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    kind: Mapped[str] = mapped_column(String(16), default="class")  # class | relation
+    code_name: Mapped[str] = mapped_column(String(64))
+    display_name: Mapped[str] = mapped_column(String(128))
+    parent_class: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    domain_class: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    range_class: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    axioms: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    proposed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
+
+class ExpNetqaActionLog(Base):
+    """Palantir Action Type 统一操作审计表（6 个一等 Action 的状态写回留痕）。
+
+    validation_passed=False 表示护栏（C1-C3 / Kahn 无环 / 权限）拦截，
+    error_msg 记录拦截原因；所有写操作无论成功失败都落一行，构成审计时间线。
+    """
+
+    __tablename__ = "exp_netqa_action_logs"
+    __table_args__ = (
+        Index("ix_exp_netqa_action_logs_actor", "actor_id"),
+        Index("ix_exp_netqa_action_logs_type", "action_type"),
+        Index("ix_exp_netqa_action_logs_created", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    actor_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    actor_role: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    action_type: Mapped[str] = mapped_column(String(48))
+    target_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    target_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    payload: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
+    validation_passed: Mapped[bool] = mapped_column(Boolean, default=True)
+    error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:

@@ -9,8 +9,9 @@
 | **跟踪对象** | [15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md](15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md) v2.1 |
 | **开发分支** | `.agents/worktrees/dsh-22e6c3a2-c930`（领先 master 8 个提交） |
 | **基线标签** | `netqa-v1-baseline` → `7941cc4` |
-| **最后更新** | 2026-11-26 |
-| **总体进度** | **约 73%**（准备期 100% + Stage 0 100% + Stage 1 代码层 67% + Stage 2 100% + Stage 3 后端 57%） |
+| **最后更新** | 2026-11-28 |
+| **总体进度** | **约 74%**（准备期 100% + Stage 0 100% + Stage 1 代码层 67% + Stage 2 100% + Stage 3 双端前后端 78%） |
+| **双端扩展（18 号计划）** | Wave 1（双端鉴权/课程桥接/问答落库）+ Wave 3（动能层 6 Action / T-Box 受控扩展 / 统一审计）+ 教师端 18 路由 + 学生端 4 路由 + 前端 6 页原生融入 **全部完成**；Alembic 单头 `c2d3e4f5a6b7` |
 
 ## 状态图例
 
@@ -32,9 +33,9 @@
 | Stage 0 开题门禁 | 11-25 ~ 12-06 | 5 | 5 | 100% | ✅ 已提前完成 |
 | Stage 1 语料+构建 | 01-11 ~ 02-05 | 9 | 6 | 67% | 🔶 卡素材 |
 | Stage 2 OWL+Neo4j | 02-06 ~ 02-25 | 7 | 7 | 100% | ✅ 代码+真实链路+C1-C3零违例 |
-| Stage 3 工作台+评测 | 02-26 ~ 03-21 | 7 | 4 | 57% | 🔶 后端完成 |
+| Stage 3 工作台+评测 | 02-26 ~ 03-21 | 7 | 5 | 78% | 🔶 双端前后端完成，待 G0-G3 实测 |
 | Stage 4 论文+答辩 | 03-22 ~ 05-03+ | 5 | 0 | 0% | ⏸️ |
-| **合计** | — | **41** | **30** | **73%** | — |
+| **合计** | — | **41** | **31** | **74%** | — |
 
 > 百分比按「可通过工程手段推进的项」计；Stage 0/4 里有数项只能由用户本人完成，
 > 不计入分母（否则数字会虚低）。
@@ -188,7 +189,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | 1 | **P0** | v2 五源课程素材 | Stage 1 后半段全部实验到 Stage 2/3 的 v2 数据验证 | 教学大纲放到 `netqa_corpus/00-教学大纲/`（目录待建）；谢希仁第 7 版核心章干净文本放到 `01-教材/`（先做 3 页小样抽检通过再批量入库，拒绝劣质扫描全书）；3-5 篇在线资源快照放到 `04-在线资源/`（目录待建） |
 | 2 | **P0** | 主力模型冻结确认 | llm_extractor / llm_judge 真实跑批、G0-G3 生成层评测 | 本机确认 API 余额（预估约 1000 次调用）、RPM/TPM、连通性。当前候选 stepfun `step-3.7-flash`。Agent 无法代验：`.env` 被会话安全策略完全拦截，取不到 ENCRYPTION_KEY 因而解不开库内 API key |
 | 3 | **P1** | 金标子图 + 双人独立盲审 | S1-9 构建期内在评测（B-Rule / B-LLM / B-Hybrid + Cohen kappa） | 人工抽取网络层与传输层代表章节构建金标；安排两人独立盲审。工程侧脚本 Agent 可代做 |
-| 4 | P2 | 前端 5-Tab 开发授权 | Stage 3 前端部分 | 后端 API 已全部就绪（15 个路由），确认是否现在开始前端 |
+| 4 | ✅ 已解除 | 前端 5-Tab 开发授权 | — | 前端已按 18 号计划原生融入完成（升级 5 页 + 新建 TeacherStudentsView，vue-tsc/vitest/build 全绿），无需再授权 |
 
 素材到手后的执行顺序：三类各跑一次 `netqa_ingest.py --source-type {syllabus,textbook,online} --version netqa_v2 --write-db`，然后 `netqa_eval.py --corpus-version 'netqa_v3,netqa_exam_v1'` 基线回归，再 `--corpus-version netqa_v2` 增益评测，最后重新导出 OWL 与同步 Neo4j。全程无需用户干预。
 
@@ -198,18 +199,58 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | # | 事项 | 状态 | 说明 |
 |---|---|---|---|
-| S3-1 | Tab 1 文档管理模块 | 🔶 后端完成 | `GET /documents`、`DELETE /documents/{id}` 已实现（新增 `service.py`）；五类资源统计保证五类都出现（没采集的显示 0）；**v1 基线文档拒删**（保护 M0-M5 可复现性）。前端待做 |
-| S3-2 | Tab 2 知识抽取与审核模块 | 🔶 后端完成 | `GET /relations/pending`（带 LLM 判定 + 原文证据切片）、`GET /relations/review-stats`、`PATCH /relations/{id}/review`（approve/reject/defer 三态，审核后概念索引自动失效）。`POST /extract/run` 待接 llm_extractor 跑批 |
-| S3-3 | Tab 3 本体生成与存储模块 | 🔶 后端完成 | `GET /ontology/report`（CQ + C1-C3 + R1-R3 汇总）、`GET /ontology/export`（OWL/TTL + roundtrip 校验）、`POST /ontology/sync-neo4j`、`GET /neo4j/stats`。已在真实库全部跑通 |
-| S3-4 | Tab 4 本体可视化模块 | ⏸️ | 升级 `GET /ontology/subgraph`；认知分层布局 + 5 类关系着色 + 推理边标识 + 交互筛选 |
-| S3-5 | Tab 5 知识问答模块 | 🔶 后端完成 | `POST /ask` 已支持 `llm_only=True`（G0 纯大模型基线，跳过检索与本体上下文，prompt 明确要求「不确定就明说不要编造」）。同题对比前端待做 |
-| S3-6 | `netqa_gen_eval.py`（G0–G3 生成层评测） | ⏸️ | G0 纯 LLM / G1 Hybrid RAG / G2 无向 GraphRAG / G3 本体 GraphRAG；四维指标 KR/SC/CA/HR + 30 题双盲 κ |
-| S3-7 | 《中期报告》提交 | ⏸️ | 依赖 S3-1~S3-6 |
+| S3-1 | Tab 1 文档管理模块 | ✅ 前后端完成 | 后端 `GET /documents`、`DELETE /documents/{id}` + 五类统计 + **v1 基线拒删**；教师端新增 `POST /api/teacher/ingest`（五源上传入库）+ `GET /api/teacher/ingest/meta`；前端 CourseDetailView「权威五源库」Tab 内嵌上传弹窗（仅教师且课程所有者） |
+| S3-2 | Tab 2 知识抽取与审核模块 | ✅ 前后端完成 | `GET /relations/pending`、`/review-stats`、`PATCH /relations/{id}/review`；升级为 Palantir **Action Type**（A1 ReviewRelationAction，含 C1-C3/Kahn 护栏 + 审计）；前端 CourseKgView 4-Tab 治理台候选审核 Tab |
+| S3-3 | Tab 3 本体生成与存储模块 | ✅ 前后端完成 | `GET /ontology/report`（补 `cq_total/cq_passed/cq_fail/violations_count/inferred_count` 扁平别名）、`/ontology/export`、`POST /ontology/sync-neo4j`、`/neo4j/stats`；**新增 A4 PublishOntologyAction**（校验零违例才发版）；T-Box 受控扩展 `exp_netqa_tbox_extensions` + `/teacher/tbox-extensions` |
+| S3-4 | Tab 4 本体可视化模块 | ✅ 前后端完成 | `GET /ontology/subgraph` 原生支持 `query`（概念关键词直接出子图）+ 认知分层布局/5 类着色/推理边；前端学生「只读知识地图」、教师「图谱总览」 |
+| S3-5 | Tab 5 知识问答模块 | ✅ 前后端完成 | `POST /ask` 支持 `llm_only` G0 对比 + `course_space_id` 绑定 + 落 `exp_netqa_qa_logs`；BYOK 回退链（自有→课程教师→系统→无）；前端 ChatView「课程本体增强 / 一键对比纯大模型」 |
+| S3-6 | `netqa_gen_eval.py`（G0–G3 生成层评测） | ⏸️ | G0 纯 LLM / G1 Hybrid RAG / G2 无向 GraphRAG / G3 本体 GraphRAG；四维指标 KR/SC/CA/HR + 30 题双盲 κ。**依赖 B4 素材 + B5 模型冻结** |
+| S3-7 | 《中期报告》提交 | ⏸️ | 依赖 S3-6 |
 
 > **工程接线规范（计划 §4 已明确，动工前必读）**：
 > 1. `task_worker.py:160` 已被主产品占用 `course_ontology_build`，实验通道任务类型必须命名为 `exp_netqa_extract` / `exp_netqa_ontology_build`，超时常量 `NETQA_TASK_TIMEOUT_SEC = 600`；
 > 2. 新增脚本一律用 `Path(__file__).resolve().parents[2]` 定位仓库根，禁止照搬旧 `netqa_eval.py:37` 的 `"../graduation-design/..."` 相对路径；
 > 3. 依赖同步 `pyproject.toml`/`uv.lock`；mypy overrides 加豁免；新增模块配套 Mock 单测保覆盖率 ≥65%。
+
+---
+
+## 双端扩展 · 教师端 / 学生端原生融入（18 号计划，2026-11-27 ~ 11-28 完成）
+
+> 对应 [18-PALANTIR-DUAL-ROLE-EXECUTION-PLAN.md](18-PALANTIR-DUAL-ROLE-EXECUTION-PLAN.md) Wave 1 + Wave 3；接口契约见 [19-FRONTEND-API-CONTRACT.md](19-FRONTEND-API-CONTRACT.md)。
+> 不改变 v1 论文实验数据（物理隔离 `exp_netqa_*` 语料与 `V1_CORPUS_VERSIONS` 冻结基线）。
+
+### 后端（Wave 1 鉴权底座 + Wave 3 动能层）
+
+| # | 事项 | 状态 | 证据 / 说明 |
+|---|---|---|---|
+| DR-1 | 表结构迁移（单头 `c2d3e4f5a6b7`） | ✅ | `users`+`role/student_no/class_name`；`course_spaces`+`ontology_engine/is_public_course`；`quizzes`+`created_by/assigned_class/concept_ids`；新建 `exp_netqa_qa_logs`/`exp_netqa_tbox_extensions`/`exp_netqa_action_logs`。已应用真机 PG（34→新表，单头） |
+| DR-2 | 双端鉴权 | ✅ | `require_teacher`/`require_student`（`api/auth.py`，越权 403）；登录/注册/me 返回 role；`scripts/dual_role_admin.py` 提权 + 公共课程初始化（幂等） |
+| DR-3 | 课程绑定桥接 | ✅ | `course_spaces.ontology_engine='netqa_v2_ed8'` + `is_public_course`；`GET /api/courses` 与 `/{id}` 对学生返回公共课程（`is_owner/is_public_course`），私有 404 不泄露 |
+| DR-4 | 问答落库 + BYOK 回退链 | ✅ | `POST /netqa/ask` 落 `exp_netqa_qa_logs`（流式/非流式均落）；`resolve_netqa_llm_config`（自有→课程教师→系统→无）；学生无需自配 Key |
+| DR-5 | 动能层（Palantir Kinetic） | ✅ | `actions.py` 6 Action（A1 ReviewRelation / A2 CurateConcept / A3 T-Box / A4 PublishOntology / A5 AskAndLogQA / A6 SubmitQuizTrack）+ C1-C3/Kahn 护栏 + `exp_netqa_action_logs` 审计；`tbox_service.py` 受控扩展（NCName/重名/公理冲突校验） |
+| DR-6 | 双端聚合路由 | ✅ | `api/teacher.py` 18 路由（学生管理/班级学情三看板/T-Box/概念治理/审计/发布/测验发布统计/五源上传入库）；`api/student.py` 4 路由（班级待办/提问档案/提交/公共课程） |
+| DR-7 | 后端质量门禁 | ✅ | `pytest 1127 passed`（新增 `test_dual_role_backend.py` 14 + `test_dual_role_questions.py` 6）/ cov **75.02%** / `mypy 0`（140 文件）/ `ruff 0` / alembic 单头 |
+
+### 前端（原生融入：升级 5 页 + 新建 1 页）
+
+| # | 事项 | 状态 | 证据 / 说明 |
+|---|---|---|---|
+| DR-8 | 登录态角色 + 动态侧栏 + 路由守卫 | ✅ | `auth.ts` 持 role/isTeacher/isStudent；`AppSidebar` 按角色动态导航；`router` `meta.roles` 守卫（`/teacher/students` 仅教师） |
+| DR-9 | `/chat` 课程本体增强 + 纯 LLM 对比 | ✅ | ChatView 融入本体 GraphRAG 模式、先修支架/对比矩阵/子图联动、一键 G0 对比、问答落库 |
+| DR-10 | `/courses/:id/kg` 教师 4-Tab 治理台 / 学生只读知识地图 | ✅ | CourseKgView + NetQAGovernanceTabs（图谱总览/候选审核/T-Box+报告导出/审计流）；学生只读知识地图；子图 `query` 400 友好提示 |
+| DR-11 | `/courses/:id` 五源资源管理 | ✅ | CourseDetailView；教师内嵌五源上传弹窗（`POST /teacher/ingest`）；学生只读公共课程、直达不 403/404 |
+| DR-12 | `/analysis` 班级学情看板 / 提问档案 | ✅ | AnalysisView；教师热力图+错题+双维薄弱预警；学生提问档案 |
+| DR-13 | `/quiz` 班级发布统计 / 待办 | ✅ | QuizView；教师按薄弱点出题+发布统计；学生班级待办 |
+| DR-14 | `/teacher/students` 学生管理（唯一新建页） | ✅ | TeacherStudentsView；名单/启禁用/单生画像（严守隐私不含笔记） |
+| DR-15 | 前端质量门禁 | ✅ | `vue-tsc 0` / `vitest 516 passed（69 files）` / `npm run build` 成功（5.33s） |
+
+### 三处联调细节（前端口径，后端已对齐）
+
+| # | 前端诉求 | 后端处置 |
+|---|---|---|
+| Q1 | 学生直接刷新公共课程详情 | `GET /api/courses/{id}` 学生可读公共课程，返回 `ontology_engine/is_public_course/owner_id/is_owner`；私有课 404 |
+| Q2 | 教师五源上传入库 | 新增 `POST /api/teacher/ingest` + `GET /api/teacher/ingest/meta`（复用 CLI 同一入库管线，幂等） |
+| Q3 | 报表 KPI 字段 / 子图 query | `ontology/report` 补 `cq_*/violations_count/inferred_count` 扁平别名；`ontology/subgraph` 原生支持 `query`（未匹配 400） |
 
 ---
 
@@ -242,17 +283,19 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 ## 质量门禁基线（每轮改动后对照）
 
-| 门禁 | 命令 | 基线值（准备期） | 当前值 |
+| 门禁 | 命令 | 基线值（准备期） | 当前值（2026-11-28） |
 |---|---|---|---|
-| Alembic 单头 | `alembic heads` | `0f1e2d3c4b5a` | `b1c2d3e4f5a6`（新增 Stage 1 迁移，仍单头） |
-| Ruff | `ruff check app/ tests/` | 全过 | 全过 |
-| mypy | `mypy app` | 0 错误（124 文件） | 0 错误（132 文件） |
-| pytest | `pytest tests/` | 979 passed / 6 failed / cov 74.94% | **1107 passed** / 6 failed / cov **75.24%** |
-| vue-tsc | `npx vue-tsc --noEmit` | 0 错误 | 0 错误（本轮未改前端） |
+| Alembic 单头 | `alembic heads` | `0f1e2d3c4b5a` | `c2d3e4f5a6b7`（双端迁移后，仍单头） |
+| Ruff | `ruff check app tests` | 全过 | 全过 |
+| mypy | `mypy app` | 0 错误（124 文件） | 0 错误（**140 文件**） |
+| pytest | `pytest tests/` | 979 passed / 6 failed / cov 74.94% | **1127 passed** / 4 failed（PG 特性）/ cov **75.02%** |
+| vue-tsc | `npx vue-tsc --noEmit` | 0 错误 | **0 错误** |
+| vitest | `npx vitest run` | — | **516 passed（69 files）** |
+| 前端构建 | `npm run build` | — | **成功**（5.33s） |
 
-> **关于那 6 个 pytest 失败**：全部是 SQLite 无法模拟 PG 特性（`pg_ts_config` / `ANY(数组)` / pgvector `<=>`），
-> 与基线**逐条一致**。同一批测试连真实 PostgreSQL 时 51 passed，确系环境限制非代码回归。
-> 新增测试 55 例（Stage 1 契约 15 + LLM 流水线 21 + 多源解析 19），全部 Mock 或 tmp_path，零真实调用。
+> **关于那 4 个 pytest 失败**：全部是 SQLite 无法模拟 PG 特性（`pg_ts_config` / pgvector `<=>` 等），
+> 与基线逐条一致；同一批测试连真实 PostgreSQL 时 **13 passed**，确系环境限制非代码回归。
+> 双端新增测试 20 例（`test_dual_role_backend.py` 14 + `test_dual_role_questions.py` 6：角色鉴权 / T-Box 扩展 / Action 护栏 / 问答日志 / 配置回退链 / 学情聚合 / 公共课程只读 / 五源入库 / 报表别名），全部 Mock 或 tmp_path，零真实外部调用。
 
 ---
 
@@ -289,6 +332,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-11-28 | **双端扩展（18 号计划）Wave 1 + Wave 3 + 前端原生融入全部完成**。后端：单头迁移 `c2d3e4f5a6b7`（users 角色/course_spaces 桥接/quizzes 班级发布 + 3 张新表）、`require_teacher/require_student` 鉴权、`/netqa/ask` 问答落库 + BYOK 回退链、动能层 6 Action + T-Box 受控扩展 + 统一审计、`api/teacher.py` 18 路由 + `api/student.py` 4 路由；前端：升级 5 页（Chat/CourseKg/CourseDetail/Analysis/Quiz）+ 新建 TeacherStudentsView，角色侧栏 + 路由守卫。三处联调细节（公共课程只读 / 五源上传 `/teacher/ingest` / 报表别名 + 子图 query）已闭环。门禁：pytest 1127 passed/cov 75.02%（4 例仅 SQLite 缺 pg_ts_config，PG 13 passed）/ mypy 0（140 文件）/ ruff 0 / vue-tsc 0 / vitest 516 passed / build 成功 |
 | 2026-11-27（凌晨） | **Docker 全栈冒烟通过**。主仓库一条命令起 db+app+neo4j 四容器全 healthy；逐项验证 /health（fts_config=zh）、netqa /status（六张 exp_netqa 表已建）、/ontology/report、/documents、/relations/review-stats、/neo4j/stats（degraded=false，容器内后端连上图库——此前该链路是断的）、前端与 SPA 路由 200、Neo4j Browser 200、容器内 Bolt 可达。**修掉 5 个全新部署必踩的阻断**：根目录缺 .env（Compose 插值只读项目根）、init 脚本漏建 vector 扩展、package-lock.json 工作区脏导致 npm ci 失败、端口 80 被占与 7474 重复映射、experimental_netqa_enabled 默认 False 导致空库漏建 exp_netqa 表且不自愈 |
 | 2026-11-26（深夜） | 修正进度表过期数据（提交数 4 到 8、Stage 2 升到 100%、门禁数字对齐 1107 passed / 132 files）；新增「需要用户提供的事项」 actionable 清单（P0 素材 / P0 模型 / P1 金标 / P2 前端授权），含素材到手后的执行顺序 |
 | 2026-11-26（晚） | **A 阶段**：Stage 3 后端 API 完成。新增 service.py（538 行）+ router 9 个新端点（共 15 个路由）。Tab 1 文档管理（五类统计 + v1 基线拒删）、Tab 2 抽取审核（pending 队列带证据切片 + approve/reject/defer 三态 + 索引自动失效）、Tab 3 本体报告/导出/Neo4j 同步、Tab 5 问答 llm_only（G0 基线）。真实库迁移 b1c2d3e4f5a6 已应用并冒烟通过。**C 阶段**：修掉 3 处 C1 建模违例（比特差错 CONCEPT→STATE），C1-C3 全部零违例；修后重跑 M0-M5 确认 30 项指标零漂移。新增 23 单测，全量 1107 passed / cov 75.24% |

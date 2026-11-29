@@ -2,18 +2,25 @@
  * Core Data Models
  */
 
+export type UserRole = 'teacher' | 'student'
+
 export interface User {
   id: string
   username: string
   email: string
   /** 注册时间（GET/PUT /auth/me 返回，ProfileView 展示用） */
   created_at?: string
+  /** 双端角色（默认 student；教师由运维提权） */
+  role?: UserRole
+  student_no?: string | null
+  class_name?: string | null
 }
 
 export interface AuthTokens {
   access_token: string
   refresh_token: string
   token_type: string
+  role?: UserRole
 }
 
 export interface Document {
@@ -89,6 +96,10 @@ export interface Course {
   created_at: string
   document_count?: number
   note_count?: number
+  ontology_engine?: 'standard' | 'netqa_v2_ed8'
+  is_public_course?: boolean
+  owner_id?: string
+  is_owner?: boolean
 }
 
 export interface Quiz {

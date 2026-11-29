@@ -38,6 +38,11 @@ class CourseResponse(BaseModel):
     updated_at: str
     document_count: int = 0
     note_count: int = 0
+    # 双端：让学生/前端能判断课程走哪套本体底座、是否公共只读、是否本人拥有
+    ontology_engine: str = "standard"
+    is_public_course: bool = False
+    owner_id: str | None = None
+    is_owner: bool = False
 
 
 class AddDocRequest(BaseModel):
@@ -56,6 +61,26 @@ class CourseDocResponse(BaseModel):
 # ── Endpoints ───────────────────────────────────────────────────────────
 
 
+def _course_response(
+    course, counts: dict, current_user: User
+) -> CourseResponse:
+    is_owner = course.user_id == current_user.id
+    return CourseResponse(
+        id=course.id,
+        name=course.name,
+        description=course.description,
+        color=course.color,
+        created_at=isoformat_utc(course.created_at),
+        updated_at=isoformat_utc(course.updated_at),
+        document_count=counts.get(course.id, {}).get("document_count", 0),
+        note_count=counts.get(course.id, {}).get("note_count", 0),
+        ontology_engine=getattr(course, "ontology_engine", "standard") or "standard",
+        is_public_course=bool(getattr(course, "is_public_course", False)),
+        owner_id=course.user_id,
+        is_owner=is_owner,
+    )
+
+
 @router.post("", response_model=CourseResponse)
 async def create_course(
     data: CourseCreate,
@@ -66,16 +91,7 @@ async def create_course(
         db, current_user, data.name, data.description, data.color
     )
     counts = await course_service.get_courses_counts(db, current_user, [course])
-    return CourseResponse(
-        id=course.id,
-        name=course.name,
-        description=course.description,
-        color=course.color,
-        created_at=isoformat_utc(course.created_at),
-        updated_at=isoformat_utc(course.updated_at),
-        document_count=counts.get(course.id, {}).get("document_count", 0),
-        note_count=counts.get(course.id, {}).get("note_count", 0),
-    )
+    return _course_response(course, counts, current_user)
 
 
 @router.get("", response_model=list[CourseResponse])
@@ -83,21 +99,10 @@ async def list_courses(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    courses = await course_service.list_course_spaces(db, current_user)
-    counts = await course_service.get_courses_counts(db, current_user, courses)
-    return [
-        CourseResponse(
-            id=c.id,
-            name=c.name,
-            description=c.description,
-            color=c.color,
-            created_at=isoformat_utc(c.created_at),
-            updated_at=isoformat_utc(c.updated_at),
-            document_count=counts.get(c.id, {}).get("document_count", 0),
-            note_count=counts.get(c.id, {}).get("note_count", 0),
-        )
-        for c in courses
-    ]
+    # 双端：本人课程 ∪ 公共课程（is_public_course），学生可只读公共课程
+    courses = await course_service.list_accessible_courses(db, current_user)
+    counts = await course_service.get_accessible_counts(db, current_user, courses)
+    return [_course_response(c, counts, current_user) for c in courses]
 
 
 @router.get("/{course_id}", response_model=CourseResponse)
@@ -106,18 +111,10 @@ async def get_course(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    course = await course_service.get_course_space(db, current_user, course_id)
-    counts = await course_service.get_courses_counts(db, current_user, [course])
-    return CourseResponse(
-        id=course.id,
-        name=course.name,
-        description=course.description,
-        color=course.color,
-        created_at=isoformat_utc(course.created_at),
-        updated_at=isoformat_utc(course.updated_at),
-        document_count=counts.get(course.id, {}).get("document_count", 0),
-        note_count=counts.get(course.id, {}).get("note_count", 0),
-    )
+    # 双端：本人 OR 公共课程均可读取（学生刷新 /courses/:id 不再 404）
+    course = await course_service.get_accessible_course(db, current_user, course_id)
+    counts = await course_service.get_accessible_counts(db, current_user, [course])
+    return _course_response(course, counts, current_user)
 
 
 @router.put("/{course_id}", response_model=CourseResponse)
@@ -131,16 +128,7 @@ async def update_course(
         db, current_user, course_id, data.name, data.description, data.color
     )
     counts = await course_service.get_courses_counts(db, current_user, [course])
-    return CourseResponse(
-        id=course.id,
-        name=course.name,
-        description=course.description,
-        color=course.color,
-        created_at=isoformat_utc(course.created_at),
-        updated_at=isoformat_utc(course.updated_at),
-        document_count=counts.get(course.id, {}).get("document_count", 0),
-        note_count=counts.get(course.id, {}).get("note_count", 0),
-    )
+    return _course_response(course, counts, current_user)
 
 
 @router.delete("/{course_id}")
@@ -162,7 +150,9 @@ async def get_course_documents(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """List documents in course."""
+    """List documents in course（学生可只读查看公共课程文档）。"""
+    # 先确认课程可见（本人 OR 公共），学生访问公共课程才不 404
+    await course_service.get_accessible_course(db, current_user, course_id)
     docs = await course_service.get_course_documents(db, current_user, course_id)
     return [
         CourseDocResponse(

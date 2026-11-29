@@ -1,5 +1,16 @@
 <template>
   <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <!-- 课程绑定 netqa_v2_ed8 引擎时：自动切换到原生融入的双驱动治理台 / 只读知识地图 -->
+    <NetQAGovernanceTabs
+      v-if="isNetqaEngine"
+      :course-id="courseId"
+      :course-name="effectiveCourseName"
+      :is-teacher="authStore.isTeacher"
+      :initial-concept-query="initialConceptQuery"
+    />
+
+    <!-- 标准课程轻量图谱（保持既有 0-LLM 逻辑与单测完全兼容） -->
+    <template v-else>
     <!-- Header -->
     <div class="bg-[var(--bg-secondary)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -309,6 +320,7 @@
         </el-tab-pane>
       </el-tabs>
     </div>
+    </template>
   </div>
 </template>
 
@@ -317,9 +329,12 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import OntologySubgraphCard from '../components/netqa/OntologySubgraphCard.vue'
+import NetQAGovernanceTabs from '../components/netqa/NetQAGovernanceTabs.vue'
 import { ArrowLeft, Loading, TrendCharts, WarningFilled } from '../components/icons'
 import api from '../services/api'
 import { useCourseStore } from '../stores/course'
+import { useAuthStore } from '../stores/auth'
+import { getCourseOntologyEngine } from '../services/dualRole'
 
 defineOptions({ name: 'CourseKgView' })
 
@@ -377,9 +392,27 @@ const POLL_MAX_TICKS = 120
 
 const route = useRoute()
 const courseStore = useCourseStore()
+const authStore = useAuthStore()
 
 const courseId = computed(() => route.params.id as string)
 const courseName = computed(() => courseStore.currentCourse?.name || '课程')
+const detectedEngine = ref<'standard' | 'netqa_v2_ed8'>(
+  route.query.engine === 'netqa_v2_ed8' ? 'netqa_v2_ed8' : 'standard'
+)
+const detectedCourseName = ref<string>(
+  typeof route.query.name === 'string' ? route.query.name : ''
+)
+const initialConceptQuery = computed(() =>
+  typeof route.query.concept === 'string' ? route.query.concept : ''
+)
+const isNetqaEngine = computed(
+  () =>
+    detectedEngine.value === 'netqa_v2_ed8' ||
+    courseStore.currentCourse?.ontology_engine === 'netqa_v2_ed8'
+)
+const effectiveCourseName = computed(
+  () => detectedCourseName.value || courseStore.currentCourse?.name || '计算机网络（第8版）'
+)
 const subgraphEndpoint = computed(
   () => '/courses/' + courseId.value + '/ontology/subgraph'
 )
@@ -552,6 +585,18 @@ onMounted(async () => {
     await courseStore.fetchCourse(courseId.value)
   } catch {
     // 课程信息拿不到时仍尝试加载图谱（越权会由后续请求 404）
+  }
+  if (authStore.isTeacher && !isNetqaEngine.value) {
+    try {
+      const eng = await getCourseOntologyEngine(courseId.value)
+      detectedEngine.value = eng.ontology_engine
+      if (eng.name) detectedCourseName.value = eng.name
+    } catch {
+      /* 保持 standard 兼容路径 */
+    }
+  }
+  if (isNetqaEngine.value) {
+    return
   }
   try {
     await loadOverview()

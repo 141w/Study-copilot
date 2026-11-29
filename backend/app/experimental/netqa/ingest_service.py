@@ -1,0 +1,129 @@
+"""教师五源语料上传 + 增量入库服务（T4 / S2 后端衔接）。
+
+复用 scripts/netqa_ingest.py 的同一套解析→切块→embedding→落库管线，避免两套
+入库逻辑漂移。上传的单个文件临时落盘（保留原始文件名以保证 doc_id 稳定），
+再调用 build_units + write_db 做幂等入库（同内容重复上传会覆盖同 doc_id）。
+
+source_type 语义（与 netqa_ingest 一致）：
+  syllabus(教学大纲) | textbook(教材核心章) | online(在线资源) | slides(课件 PPTX)
+exam(真题) 走既有 netqa_exam_ingest，不在本接口范围。
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from app.experimental.netqa.document_sources import SUPPORTED_SOURCE_TYPES
+
+#: 本接口允许的 source_type（exam 单独走真题脚本）。
+INGEST_SOURCE_TYPES: tuple[str, ...] = (*SUPPORTED_SOURCE_TYPES, "slides")
+
+#: 上传允许的扩展名（与 document_sources / pptx 解析一致）。
+INGEST_ALLOWED_EXTS: set[str] = {"pdf", "docx", "pptx", "txt", "md", "markdown"}
+
+_BACKEND_ROOT = Path(__file__).resolve().parents[3]
+_SCRIPT_PATH = _BACKEND_ROOT / "scripts" / "netqa_ingest.py"
+_module: Any | None = None
+
+
+def _load_script_module() -> Any:
+    """把 scripts/netqa_ingest.py 以模块方式加载（scripts 非包，故用 file loader）。
+
+    加载一次后缓存，避免每次上传重复编译。模块导入阶段不执行 main()。
+    """
+    global _module
+    if _module is not None:
+        return _module
+    spec = importlib.util.spec_from_file_location("netqa_ingest_script", _SCRIPT_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"无法加载入库脚本：{_SCRIPT_PATH}")
+    mod = importlib.util.module_from_spec(spec)
+    if str(_BACKEND_ROOT) not in sys.path:
+        sys.path.insert(0, str(_BACKEND_ROOT))
+    spec.loader.exec_module(mod)
+    _module = mod
+    return mod
+
+
+def is_allowed(filename: str) -> bool:
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    return ext in INGEST_ALLOWED_EXTS
+
+
+async def ingest_upload(
+    *,
+    filename: str,
+    content: bytes,
+    source_type: str,
+    corpus_version: str,
+) -> dict[str, Any]:
+    """解析并入库一个上传文件，返回统计摘要。
+
+    Raises:
+        ValueError: source_type / 扩展名非法，或解析后无有效单元。
+    """
+    if source_type not in INGEST_SOURCE_TYPES:
+        raise ValueError(
+            "非法 source_type：" + source_type + "（可选：" + ", ".join(INGEST_SOURCE_TYPES) + "）"
+        )
+    if not is_allowed(filename):
+        raise ValueError(
+            "不支持的文件类型：" + filename + "（仅支持 " + ", ".join(sorted(INGEST_ALLOWED_EXTS)) + "）"
+        )
+    if not content:
+        raise ValueError("文件内容为空")
+
+    safe_name = Path(filename).name  # 去目录，防路径穿越
+    mod = _load_script_module()
+
+    tmp_dir = Path(tempfile.mkdtemp(prefix="netqa_ingest_"))
+    try:
+        target = tmp_dir / safe_name
+        target.write_bytes(content)
+        files = [(target, source_type)]
+
+        ocr = None
+        if source_type == "slides":
+            try:
+                ocr = mod.VisionOCR()
+                if not ocr.available():
+                    ocr = None
+            except Exception:
+                ocr = None
+
+        documents, units, chunks = mod.build_units(files, ocr, 60)
+        if not units:
+            raise ValueError("解析后没有可入库的文本单元（文件可能为空或不可读）")
+
+        for d in documents:
+            d["corpus_version"] = corpus_version
+            d["source_type"] = source_type
+
+        await mod.write_db(documents, units, chunks, corpus_version)
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    return {
+        "ok": True,
+        "filename": safe_name,
+        "source_type": source_type,
+        "corpus_version": corpus_version,
+        "documents": len(documents),
+        "units": len(units),
+        "chunks": len(chunks),
+        "document_ids": [d["id"] for d in documents],
+        "char_count": sum(len(c.get("content") or "") for c in chunks),
+    }
+
+
+def ingest_supported_meta() -> dict[str, Any]:
+    return {
+        "source_types": list(INGEST_SOURCE_TYPES),
+        "extensions": sorted(INGEST_ALLOWED_EXTS),
+        "note": "exam(真题) 走既有 netqa_exam_ingest 脚本，不在本接口范围",
+    }

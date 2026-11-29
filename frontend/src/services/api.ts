@@ -4,10 +4,14 @@ import { refreshAccessToken, redirectToLogin } from './authRefresh'
 import { isSessionExpiredDetail, shouldToastAuthError } from './authErrorPolicy'
 import { API_BASE } from './base'
 
-// Extend AxiosRequestConfig to include _retry
+// Extend AxiosRequestConfig to include _retry & silentError
 declare module 'axios' {
+  interface AxiosRequestConfig {
+    silentError?: boolean
+  }
   interface InternalAxiosRequestConfig {
     _retry?: boolean
+    silentError?: boolean
   }
 }
 
@@ -154,6 +158,11 @@ api.interceptors.response.use(
 
     // 认证类 401：交给表单内联提示 / 登录过期提示 / 路由守卫，不全局 toast
     if (!shouldToastAuthError(error.response?.status)) {
+      return Promise.reject(error)
+    }
+
+    // 调用方显式自行处理错误（例如子图 400 友好提示、弹窗内联报错）时不重复弹出全局 toast
+    if (originalRequest.silentError) {
       return Promise.reject(error)
     }
 

@@ -34,10 +34,11 @@
             </el-button>
           </el-tooltip>
 
-          <!-- 模式切换：问答 / 讨论 -->
+          <!-- 模式切换：问答 / 课程本体 / 讨论 -->
           <div class="flex items-center gap-1.5 text-sm border-l border-[var(--border-default)] pl-2.5 ml-0.5">
             <el-radio-group v-model="chatMode" size="small">
               <el-radio-button label="qa">问答</el-radio-button>
+              <el-radio-button label="ontology" data-test="chat-mode-ontology">课程本体</el-radio-button>
               <el-radio-button label="discuss">讨论</el-radio-button>
             </el-radio-group>
           </div>
@@ -152,7 +153,16 @@
         </div>
       </div>
 
-      <!-- Messages Area -->
+      <!-- 课程本体增强模式（GraphRAG + 同题纯大模型对比 + 认知子图联动） -->
+      <OntologyChatPanel
+        v-if="chatMode === 'ontology'"
+        :is-teacher="authStore.isTeacher"
+        :initial-course-id="initialOntologyCourseId"
+        :initial-query="initialOntologyQuery"
+      />
+
+      <!-- Messages Area (普通问答 / 多角色研讨) -->
+      <template v-else>
       <div class="flex-1 min-h-0 overflow-hidden relative">
         <!-- 固定在视口右侧的定位轨，不随对话滚动 -->
         <ProximitySidebar
@@ -291,6 +301,7 @@
           />
         </div>
       </div>
+      </template>
     </div>
 
     <!-- History Sidebar -->
@@ -322,7 +333,9 @@ import type { BotMood } from '../components/CopilotBotAvatar.vue'
 import type { ExpressionId } from '../bot/expressions'
 import { useDocumentStore } from '../stores/document'
 import { useCourseStore } from '../stores/course'
+import { useAuthStore } from '../stores/auth'
 import ChatInput from '../components/chat/ChatInput.vue'
+import OntologyChatPanel from '../components/chat/OntologyChatPanel.vue'
 import ChatHistoryPanel from '../components/chat/ChatHistoryPanel.vue'
 import ChatMessageItem from '../components/chat/ChatMessageItem.vue'
 import ChatDiscussionItem from '../components/chat/ChatDiscussionItem.vue'
@@ -364,6 +377,7 @@ const { containerHeightStyle } = useVisualViewport()
 const chatStore = useChatStore()
 const documentStore = useDocumentStore()
 const courseStore = useCourseStore()
+const authStore = useAuthStore()
 const selectedDocs = ref<string[]>([])
 
 const scopeChips = computed(() =>
@@ -410,7 +424,15 @@ const showPersonaDialog = ref(false)
 const botMood = ref<BotMood>('idle')
 const messagesRef = ref<HTMLElement | null>(null)
 const route = useRoute()
-const chatMode = ref<'qa' | 'discuss'>('qa')
+const chatMode = ref<'qa' | 'ontology' | 'discuss'>(
+  route.query.mode === 'ontology' ? 'ontology' : 'qa'
+)
+const initialOntologyCourseId = computed(() =>
+  typeof route.query.course_id === 'string' ? route.query.course_id : ''
+)
+const initialOntologyQuery = computed(() =>
+  typeof route.query.q === 'string' ? route.query.q : ''
+)
 const researchMode = ref<'fast' | 'deep_research'>('fast')
 // 讨论上下文模式（rag_snippets=检索片段 / full_docs=全文打包）
 const discussContextMode = ref<'rag_snippets' | 'full_docs'>('rag_snippets')

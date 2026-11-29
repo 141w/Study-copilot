@@ -1,5 +1,192 @@
 <template>
-  <div class="max-w-4xl mx-auto px-6 py-8">
+  <div class="max-w-5xl mx-auto px-6 py-8">
+    <!-- 教师视角：班级学情与提问知识点分析看板 -->
+    <template v-if="authStore.isTeacher">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 class="text-2xl font-semibold text-[var(--text-primary)]">班级学情看板</h1>
+          <p class="text-xs text-[var(--text-muted)] mt-1">
+            基于教学本体实体链接与测验错题聚合，量化呈现全班提问热点与双维薄弱点预警
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <el-input
+            v-model="teacherClassFilter"
+            size="small"
+            clearable
+            placeholder="按班级筛选（留空全部）"
+            class="w-44"
+            @keyup.enter="loadTeacherAnalytics"
+            @clear="loadTeacherAnalytics"
+          />
+          <el-radio-group v-model="teacherDays" size="small" @change="loadTeacherAnalytics">
+            <el-radio-button :value="7">近 7 天</el-radio-button>
+            <el-radio-button :value="30">近 30 天</el-radio-button>
+            <el-radio-button :value="90">近 90 天</el-radio-button>
+          </el-radio-group>
+          <el-button size="small" :loading="teacherLoading" @click="loadTeacherAnalytics">
+            刷新看板
+          </el-button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        <div class="card p-4">
+          <span class="text-xs text-[var(--text-muted)]">统计周期提问总数</span>
+          <div class="text-2xl font-bold tabular-nums text-[var(--text-primary)] mt-1">
+            {{ teacherQaStats?.total_questions ?? 0 }}
+          </div>
+        </div>
+        <div class="card p-4">
+          <span class="text-xs text-[var(--text-muted)]">涉及本体概念数</span>
+          <div class="text-2xl font-bold tabular-nums text-[var(--text-primary)] mt-1">
+            {{ teacherQaStats?.by_concept?.length ?? 0 }}
+          </div>
+        </div>
+        <div class="card p-4">
+          <span class="text-xs text-[var(--text-muted)]">高频错题数</span>
+          <div class="text-2xl font-bold tabular-nums text-[var(--color-error)] mt-1">
+            {{ teacherWrongItems.length }}
+          </div>
+        </div>
+        <div class="card p-4">
+          <span class="text-xs text-[var(--text-muted)]">薄弱知识点预警</span>
+          <div class="text-2xl font-bold tabular-nums text-[var(--color-warning)] mt-1">
+            {{ teacherWeakAlerts.length }}
+          </div>
+        </div>
+      </div>
+
+      <SkeletonList v-if="teacherLoading && !teacherQaStats" variant="blocks" :count="2" />
+
+      <div v-else class="space-y-6">
+        <!-- 双维薄弱点预警清单 -->
+        <div class="card overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[var(--border-default)] flex items-center justify-between bg-[var(--bg-secondary)]">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+              双维薄弱知识点预警（测验错误率 × 提问频次）
+            </h2>
+            <span class="text-xs text-[var(--text-muted)]">建议课堂重点补讲清单</span>
+          </div>
+          <div v-if="teacherWeakAlerts.length === 0" class="py-8 text-center text-xs text-[var(--text-muted)]">
+            当前周期暂无薄弱点预警数据
+          </div>
+          <div v-else class="divide-y divide-[var(--border-default)]">
+            <div
+              v-for="item in teacherWeakAlerts"
+              :key="item.concept_id"
+              class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[var(--bg-hover)] transition-colors"
+            >
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-sm text-[var(--text-primary)]">{{ item.name }}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]">
+                    {{ item.chapter || '未分章' }}
+                  </span>
+                </div>
+                <div class="text-xs text-[var(--text-muted)] mt-1 flex flex-wrap gap-3">
+                  <span>错误率：<strong class="text-[var(--color-error)]">{{ item.error_rate }}%</strong> ({{ item.wrong_count }}/{{ item.total_count }})</span>
+                  <span>提问频次：<strong class="text-[var(--text-primary)]">{{ item.ask_count }}</strong> 次</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span
+                  class="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-full"
+                  :class="item.alert_score >= 70
+                    ? 'bg-[var(--color-error-light)] text-[var(--color-error)]'
+                    : 'bg-[var(--bg-secondary)] text-[var(--text-primary)] border border-[var(--border-default)]'"
+                >
+                  预警分 {{ item.alert_score }}
+                </span>
+                <el-button
+                  size="small"
+                  plain
+                  @click="jumpToConceptKg(item.name)"
+                >
+                  看先修图谱
+                </el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 提问知识点章节分布 + 高频概念热力 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card p-5">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)] mb-4">提问知识点 · 章节热度分布</h2>
+            <div v-if="!teacherQaStats?.by_chapter?.length" class="py-8 text-center text-xs text-[var(--text-muted)]">
+              暂无章节提问统计
+            </div>
+            <div v-else class="space-y-3">
+              <div v-for="ch in teacherQaStats.by_chapter" :key="ch.chapter" class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-[var(--text-primary)] truncate">{{ ch.chapter }}</span>
+                  <span class="tabular-nums text-[var(--text-muted)]">{{ ch.count }} 次</span>
+                </div>
+                <div class="h-2 bg-[var(--bg-tertiary)] rounded-full overflow-hidden">
+                  <div
+                    class="h-full bg-[var(--color-primary)] rounded-full"
+                    :style="{ width: `${Math.max(6, Math.round((ch.count / maxChapterCount) * 100))}%` }"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-5">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)] mb-4">提问高频本体概念 Top 10</h2>
+            <div v-if="!teacherQaStats?.by_concept?.length" class="py-8 text-center text-xs text-[var(--text-muted)]">
+              暂无概念提问统计
+            </div>
+            <div v-else class="space-y-2.5">
+              <div
+                v-for="c in teacherQaStats.by_concept.slice(0, 10)"
+                :key="c.concept_id"
+                class="flex items-center justify-between gap-2 text-xs p-2 rounded-lg bg-[var(--bg-secondary)] cursor-pointer hover:bg-[var(--bg-hover)]"
+                @click="jumpToConceptKg(c.name)"
+              >
+                <div class="min-w-0">
+                  <span class="font-medium text-[var(--text-primary)]">{{ c.name }}</span>
+                  <span class="text-[var(--text-muted)] ml-2">{{ c.chapter }}</span>
+                </div>
+                <span class="tabular-nums font-semibold text-[var(--text-primary)] shrink-0">{{ c.count }} 次</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 班级高频错题排行 -->
+        <div class="card overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-secondary)]">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">班级高频错题排行</h2>
+          </div>
+          <div v-if="teacherWrongItems.length === 0" class="py-8 text-center text-xs text-[var(--text-muted)]">
+            当前周期暂无高频错题记录
+          </div>
+          <div v-else class="divide-y divide-[var(--border-default)]">
+            <div
+              v-for="w in teacherWrongItems"
+              :key="w.quiz_id"
+              class="px-5 py-3 flex items-start justify-between gap-3 text-sm"
+            >
+              <div class="min-w-0">
+                <p class="text-[var(--text-primary)]">{{ w.question }}</p>
+                <div class="text-xs text-[var(--text-muted)] mt-1">
+                  题型：{{ w.question_type === 'choice' ? '选择题' : '简答题' }}
+                  <span v-if="w.concept_ids?.length"> · 关联概念：{{ w.concept_ids.join(', ') }}</span>
+                </div>
+              </div>
+              <span class="shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--color-error-light)] text-[var(--color-error)]">
+                错 {{ w.wrong_count }} 次
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- 学生视角（保持既有结构并新增「提问档案」Tab） -->
+    <template v-else>
     <div class="flex items-center justify-between mb-8">
       <h1 class="text-2xl font-semibold text-[var(--text-primary)]">学习分析</h1>
       <el-button
@@ -59,6 +246,7 @@
     <el-tabs v-model="activeTab" class="mb-6">
       <el-tab-pane label="做题历史" name="history" />
       <el-tab-pane label="统计概览" name="stats" />
+      <el-tab-pane label="提问档案" name="qa-archive" />
       <el-tab-pane label="课堂学习" name="classroom" />
     </el-tabs>
 
@@ -265,6 +453,50 @@
       </template>
     </div>
 
+    <!-- Student QA Archive Tab（个人提问知识点档案） -->
+    <div v-else-if="activeTab === 'qa-archive'">
+      <SkeletonList v-if="qaArchiveLoading && !qaArchive" variant="blocks" :count="2" />
+      <div v-else-if="!qaArchive || qaArchive.by_chapter.length === 0" class="text-center py-12 text-[var(--text-muted)]">
+        <p>暂无课程本体提问档案</p>
+        <p class="text-xs mt-1">在「AI 问答 → 课程本体」中提问后，这里会自动按章节归类你的历史提问</p>
+        <el-button
+          type="primary"
+          plain
+          class="mt-4"
+          @click="$router.push({ path: '/chat', query: { mode: 'ontology' } })"
+        >
+          去课程本体问答
+        </el-button>
+      </div>
+      <div v-else class="space-y-4" data-test="student-qa-archive">
+        <div class="text-xs text-[var(--text-muted)]">
+          累计记录 {{ qaArchive.total }} 条课程提问，已按《计算机网络》章节自动归类
+        </div>
+        <div
+          v-for="group in qaArchive.by_chapter"
+          :key="group.chapter"
+          class="card p-4 space-y-2.5"
+        >
+          <div class="flex items-center justify-between border-b border-[var(--border-default)] pb-2">
+            <span class="font-semibold text-sm text-[var(--text-primary)]">{{ group.chapter }}</span>
+            <span class="text-xs text-[var(--text-muted)] tabular-nums">{{ group.count }} 条提问</span>
+          </div>
+          <div class="space-y-2">
+            <div
+              v-for="(q, qi) in group.questions"
+              :key="qi"
+              class="p-2.5 rounded-lg bg-[var(--bg-secondary)] flex items-center justify-between gap-3 text-sm"
+            >
+              <span class="text-[var(--text-primary)]">{{ q.query }}</span>
+              <span class="text-[11px] text-[var(--text-muted)] shrink-0 tabular-nums">
+                {{ q.created_at ? formatDate(q.created_at) : '' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Classroom Learning Tab（AI 互动课堂） -->
     <div v-else-if="activeTab === 'classroom'">
       <div v-if="classroomLoading" class="text-center py-12">
@@ -308,6 +540,7 @@
         </div>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
@@ -316,6 +549,9 @@
 defineOptions({ name: 'AnalysisView' })
 
 import { ref, computed, onMounted, onActivated, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+import { useCourseStore } from '../stores/course'
 import { useQuizStore } from '../stores/quiz'
 import type { QuizHistoryItem } from '../stores/quiz'
 import { useDocumentStore } from '../stores/document'
@@ -324,7 +560,20 @@ import { useClassroomStore } from '../stores/classroom'
 import { TrendCharts, Document, CircleCheck, VideoPlay, Link } from '@/components/icons'
 import SkeletonList from '../components/common/SkeletonList.vue'
 import { useToastStore } from '../stores/toast'
+import {
+  getTeacherQuestionConcepts,
+  getTeacherWrongQuestions,
+  getTeacherWeakAlerts,
+  getStudentQaArchive,
+  type QuestionConceptsResp,
+  type WrongRankResp,
+  type WeakAlertsResp,
+  type QaArchiveResp,
+} from '../services/dualRole'
 
+const router = useRouter()
+const authStore = useAuthStore()
+const courseStore = useCourseStore()
 const toast = useToastStore()
 const classroomStore = useClassroomStore()
 const documentStore = useDocumentStore()
@@ -333,8 +582,71 @@ const chatStore = useChatStore()
 // P1-5：数据源统一收敛到 quiz store（原直连 3 个 api.get，
 // 且 quizStore.fetchQuizHistory 已存在却未使用）
 const quizStore = useQuizStore()
-const activeTab = ref<'history' | 'stats' | 'classroom'>('history')
+const activeTab = ref<'history' | 'stats' | 'qa-archive' | 'classroom'>('history')
 const pageLoading = ref(false)
+
+// 教师班级学情看板状态
+const teacherLoading = ref(false)
+const teacherClassFilter = ref('')
+const teacherDays = ref(30)
+const teacherQaStats = ref<QuestionConceptsResp | null>(null)
+const teacherWrongItems = ref<WrongRankResp['items']>([])
+const teacherWeakAlerts = ref<WeakAlertsResp['items']>([])
+const maxChapterCount = computed(() => {
+  const counts = (teacherQaStats.value?.by_chapter || []).map(c => c.count)
+  return Math.max(1, ...counts)
+})
+
+// 学生个人提问档案
+const qaArchiveLoading = ref(false)
+const qaArchive = ref<QaArchiveResp | null>(null)
+
+async function loadTeacherAnalytics(): Promise<void> {
+  if (!authStore.isTeacher) return
+  teacherLoading.value = true
+  try {
+    const params = {
+      class_name: teacherClassFilter.value.trim() || undefined,
+      days: teacherDays.value,
+    }
+    const [qaRes, wrongRes, alertRes] = await Promise.allSettled([
+      getTeacherQuestionConcepts(params),
+      getTeacherWrongQuestions(params),
+      getTeacherWeakAlerts(params),
+    ])
+    if (qaRes.status === 'fulfilled') teacherQaStats.value = qaRes.value
+    if (wrongRes.status === 'fulfilled') teacherWrongItems.value = wrongRes.value.items || []
+    if (alertRes.status === 'fulfilled') teacherWeakAlerts.value = alertRes.value.items || []
+  } finally {
+    teacherLoading.value = false
+  }
+}
+
+async function loadStudentQaArchive(): Promise<void> {
+  if (!authStore.isStudent || !authStore.isAuthenticated) return
+  qaArchiveLoading.value = true
+  try {
+    qaArchive.value = await getStudentQaArchive()
+  } catch {
+    /* 拦截器处理 */
+  } finally {
+    qaArchiveLoading.value = false
+  }
+}
+
+function jumpToConceptKg(conceptName: string): void {
+  const netCourse = courseStore.courses.find(
+    c => c.ontology_engine === 'netqa_v2_ed8' || c.name.includes('计算机网络')
+  )
+  if (netCourse) {
+    router.push({
+      path: `/courses/${netCourse.id}/kg`,
+      query: { engine: 'netqa_v2_ed8', concept: conceptName, name: netCourse.name },
+    })
+  } else {
+    router.push('/courses')
+  }
+}
 
 // AI 互动课堂数据（通过 store 管理）
 const classroomLoading = computed(() => classroomStore.loading)
@@ -452,19 +764,31 @@ async function copyUrl(url: string): Promise<void> {
   }
 }
 
-// 监听 tab 切换：进入课堂学习时自动加载
+// 监听 tab 切换：进入课堂学习 / 提问档案时自动加载
 watch(activeTab, (tab) => {
   if (tab === 'classroom' && classrooms.value.length === 0 && !classroomLoading.value) {
     loadClassrooms()
   }
+  if (tab === 'qa-archive' && !qaArchive.value && !qaArchiveLoading.value) {
+    void loadStudentQaArchive()
+  }
 })
 
 onMounted(() => {
-  refreshData(true)
+  if (authStore.isTeacher) {
+    void courseStore.fetchCourses()
+    void loadTeacherAnalytics()
+  } else {
+    refreshData(true)
+  }
 })
 
 onActivated(() => {
-  refreshData(true)
+  if (authStore.isTeacher) {
+    void loadTeacherAnalytics()
+  } else {
+    refreshData(true)
+  }
 })
 
 async function refreshData(force = false): Promise<void> {

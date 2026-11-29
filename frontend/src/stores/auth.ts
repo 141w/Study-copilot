@@ -2,14 +2,20 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '../services/api'
 import router from '../router'
-import type { User, AuthTokens } from '../types/models'
+import type { User, AuthTokens, UserRole } from '../types/models'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const token = ref<string | null>(localStorage.getItem('token') || null)
   const refreshToken = ref<string | null>(localStorage.getItem('refreshToken') || null)
+  const cachedRole = ref<UserRole>(
+    (localStorage.getItem('userRole') as UserRole) || 'student'
+  )
 
   const isAuthenticated = computed(() => !!token.value)
+  const role = computed<UserRole>(() => user.value?.role || cachedRole.value || 'student')
+  const isTeacher = computed(() => role.value === 'teacher')
+  const isStudent = computed(() => role.value === 'student')
 
   async function login(username: string, password: string): Promise<AuthTokens> {
     const params = new URLSearchParams()
@@ -22,6 +28,10 @@ export const useAuthStore = defineStore('auth', () => {
     refreshToken.value = response.data.refresh_token
     localStorage.setItem('token', token.value)
     localStorage.setItem('refreshToken', refreshToken.value)
+    if (response.data.role) {
+      cachedRole.value = response.data.role
+      localStorage.setItem('userRole', response.data.role)
+    }
 
     await fetchUser()
 
@@ -33,11 +43,13 @@ export const useAuthStore = defineStore('auth', () => {
     email: string
     password: string
     confirmPassword?: string
+    studentNo?: string
+    className?: string
     turnstileToken?: string
     captchaId?: string
     captchaAnswer?: string
   }): Promise<User> {
-    const response = await api.post<User>('/auth/register', {
+    const body: Record<string, unknown> = {
       username: payload.username,
       email: payload.email,
       password: payload.password,
@@ -45,7 +57,15 @@ export const useAuthStore = defineStore('auth', () => {
       turnstile_token: payload.turnstileToken || null,
       captcha_id: payload.captchaId || null,
       captcha_answer: payload.captchaAnswer ?? null
-    })
+    }
+    if (payload.studentNo?.trim()) {
+      body.student_no = payload.studentNo.trim()
+    }
+    if (payload.className?.trim()) {
+      body.class_name = payload.className.trim()
+    }
+
+    const response = await api.post<User>('/auth/register', body)
 
     return response.data
   }
@@ -56,6 +76,10 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const response = await api.get<User>('/auth/me')
       user.value = response.data
+      if (response.data?.role) {
+        cachedRole.value = response.data.role
+        localStorage.setItem('userRole', response.data.role)
+      }
     } catch (error) {
       logout()
     }
@@ -65,8 +89,10 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null
     refreshToken.value = null
     user.value = null
+    cachedRole.value = 'student'
     localStorage.removeItem('token')
     localStorage.removeItem('refreshToken')
+    localStorage.removeItem('userRole')
     router.push('/login')
   }
 
@@ -99,6 +125,9 @@ export const useAuthStore = defineStore('auth', () => {
     token,
     refreshToken,
     isAuthenticated,
+    role,
+    isTeacher,
+    isStudent,
     login,
     register,
     fetchUser,

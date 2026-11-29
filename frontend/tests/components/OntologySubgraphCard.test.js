@@ -96,4 +96,30 @@ describe('OntologySubgraphCard 本体拓扑子图', () => {
     await flushPromises()
     expect(api.get).not.toHaveBeenCalled()
   })
+
+  it('支持通过 query 关键词查询子图并在 400 时展示友好提示', async () => {
+    api.get.mockResolvedValueOnce({ data: SUBGRAPH_PAYLOAD })
+    const wrapper = mountCard({ mode: 'full', concepts: [], query: '拥塞控制' })
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledWith(
+      '/experimental/netqa/ontology/subgraph',
+      expect.objectContaining({
+        params: { query: '拥塞控制', hops: 2 },
+        silentError: true,
+      }),
+    )
+    expect(wrapper.text()).toContain('TCP')
+
+    api.get.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: { detail: '需要 concepts 或能链接到本体概念的 query' },
+      },
+    })
+    await wrapper.setProps({ query: '一个不存在的随机词' })
+    await flushPromises()
+    expect(wrapper.find('[data-test="subgraph-not-found"]').text()).toContain(
+      '未匹配到本体概念，请换更具体的概念词',
+    )
+  })
 })

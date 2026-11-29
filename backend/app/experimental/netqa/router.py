@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -23,19 +24,20 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, require_teacher
 from app.core.llm import LLM
 from app.db import User
 from app.db.database import AsyncSessionLocal
+from app.experimental.netqa import qa_log
 from app.experimental.netqa import service as netqa_service
 from app.experimental.netqa.ontology import load_seed_concepts
 from app.experimental.netqa.retrieval import get_cached_concept_index, search
-from app.services.config_service import get_llm_config_with_secret
+from app.services.llm_fallback import resolve_netqa_llm_config
 
 # 整条实验通道必须登录：15 条路由里只有 /ask 与审核端点原先显式注入 current_user，
 # 其余文档删除、审核队列、本体导出、Neo4j 同步等敏感操作可直接匿名调用。
 # 在 router 层统一挂载鉴权依赖，避免逐条路由遗漏；
-# 需要教师/管理员权限的端点可在此基础之上再加角色校验。
+# 需要教师权限的端点在此基础之上继续使用 require_teacher 做角色校验。
 router = APIRouter(
     prefix="/experimental/netqa",
     tags=["experimental-netqa"],
@@ -154,6 +156,13 @@ class AskRequest(BaseModel):
         ),
     )
     stream: bool = Field(False, description="是否流式返回")
+    course_space_id: str | None = Field(
+        None,
+        description=(
+            "绑定的课程空间 id（双端架构）。用于：① 模型配置回退链定位课程教师默认配置；"
+            "② 问答日志落到对应课程，驱动教师端班级学情聚合"
+        ),
+    )
 
 
 @router.get("/status")
@@ -252,16 +261,32 @@ async def ask_question(
 2. 若资料中提供了【概念辨析对比矩阵】，请在回答中显式使用 Markdown 表格横向对比概念差异，消除混淆。
 3. 紧扣参考资料，条理清晰、层次分明，若资料未提及请如实说明。"""
 
-    # 用户流量必须 BYOK：从「模型配置」页保存的 user_llm_configs 取凭据，
-    # 与主问答链路（chat_service → LLM.from_config）同一模式。
-    # 曾经的 LLM() 无参构造只读 .env 且默认不回落服务器 Key，必然报「尚未配置」。
+    # 模型配置走双端回退链（自有 → 课程教师默认 → 系统默认 → 无）：
+    # 学生端无需自配 API Key 也能问答。主问答链路（chat_service）仍旧 BYOK 优先。
+    started = time.monotonic()
     async with AsyncSessionLocal() as db:
-        user_cfg = await get_llm_config_with_secret(db, current_user)
+        user_cfg = await resolve_netqa_llm_config(db, current_user, req.course_space_id)
     llm = LLM.from_config(user_cfg)
     messages = [
         {"role": "system", "content": "你是一名严谨专业的《计算机网络》自适应教学助教。"},
         {"role": "user", "content": prompt},
     ]
+
+    async def _persist_log() -> None:
+        """问答完成后落 exp_netqa_qa_logs（流式/非流式共用；失败不影响主链路）。"""
+        latency_ms = int((time.monotonic() - started) * 1000)
+        async with AsyncSessionLocal() as log_db:
+            await qa_log.record_qa(
+                log_db,
+                user=current_user,
+                query=req.query,
+                mode=req.mode,
+                llm_only=req.llm_only,
+                retrieval_res=retrieval_res,
+                corpus_version=req.corpus_version,
+                course_space_id=req.course_space_id,
+                latency_ms=latency_ms,
+            )
 
     if req.stream:
         async def event_generator():
@@ -275,6 +300,9 @@ async def ask_question(
             except Exception as e:
                 payload = {"type": "error", "error": str(e)}
                 yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            finally:
+                # 流式结束（正常/异常/客户端断开）都落库，保证提问档案完整
+                await _persist_log()
 
             yield "data: [DONE]\n\n"
 
@@ -290,10 +318,13 @@ async def ask_question(
         answer = ""
         error = f"大模型回答生成异常: {e}"
 
+    await _persist_log()
+
     return {
         **_retrieval_meta(retrieval_res, req.mode, req.query),
         "answer": answer,
         "error": error,
+        "llm_config_source": user_cfg.get("source"),
     }
 
 
@@ -541,8 +572,10 @@ async def list_documents(
 
 
 @router.delete("/documents/{doc_id}")
-async def delete_document(doc_id: str) -> dict[str, Any]:
-    """Tab 1 删除文档。v1 基线文档拒绝删除（保护 M0-M5 可复现性）。"""
+async def delete_document(
+    doc_id: str, current_user: User = Depends(require_teacher)
+) -> dict[str, Any]:
+    """Tab 1 删除文档（教师专属）。v1 基线文档拒绝删除（保护 M0-M5 可复现性）。"""
     async with AsyncSessionLocal() as s:
         res = await netqa_service.delete_document(s, doc_id)
     if not res.get("ok"):
@@ -581,9 +614,9 @@ async def get_review_stats() -> dict[str, Any]:
 async def review_relation(
     relation_id: str,
     body: ReviewAction,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_teacher),
 ) -> dict[str, Any]:
-    """Tab 2 一键终审：approve / reject / defer。
+    """Tab 2 一键终审：approve / reject / defer（教师专属写操作）。
 
     审核后概念索引会失效，新 active 的边下一次检索即生效。
     """
@@ -604,16 +637,45 @@ async def review_relation(
 
 @router.get("/ontology/report")
 async def get_ontology_report() -> dict[str, Any]:
-    """Tab 3 本体质检：CQ + C1-C3 约束 + R1-R3 推理边统计。"""
+    """Tab 3 本体质检：CQ + C1-C3 约束 + R1-R3 推理边统计。
+
+    在 canonical 字段（validation.rules / validation.total_violations /
+    validation.passed / inference / inferred_total / cq / cq_summary）之上，
+    补充前端 KPI 已兼容的**扁平别名**，避免前端两套字段名对不上：
+      cq_total / cq_passed / cq_partial / cq_fail
+      violations_count（= validation.total_violations）
+      constraints（= validation，别名）
+      reasoning（= inference + inferred_count）
+    canonical 字段保持不变，既有单测与其它调用方零影响。
+    """
     async with AsyncSessionLocal() as s:
-        return await netqa_service.build_ontology_report(s)
+        report = await netqa_service.build_ontology_report(s)
+
+    validation = report.get("validation") or {}
+    cq_summary = report.get("cq_summary") or {}
+    inference = report.get("inference") or {}
+    report.update(
+        {
+            "cq_total": cq_summary.get("total", 0),
+            "cq_passed": cq_summary.get("pass", 0),
+            "cq_partial": cq_summary.get("partial", 0),
+            "cq_fail": cq_summary.get("fail", 0),
+            "violations_count": validation.get("total_violations", 0),
+            "constraints_passed": validation.get("passed", None),
+            "constraints": validation,
+            "reasoning": {**inference, "inferred_count": report.get("inferred_total", 0)},
+            "inferred_count": report.get("inferred_total", 0),
+        }
+    )
+    return report
 
 
 @router.get("/ontology/export")
 async def export_ontology(
     include_pending: bool = Query(False, description="连 pending 边一起导出"),
+    current_user: User = Depends(require_teacher),
 ) -> dict[str, Any]:
-    """Tab 3 一键导出 OWL/TTL，返回文件路径与 roundtrip 校验结果。
+    """Tab 3 一键导出 OWL/TTL（教师专属写操作），返回文件路径与 roundtrip 校验结果。
 
     导出到 `graduation-design/netqa_corpus/_derived/netqa_owl_v1/`（与归档产物同目录），
     这样论文里引用的文件路径与页面上下载到的永远是同一份。
@@ -629,8 +691,8 @@ async def export_ontology(
 
 
 @router.post("/ontology/sync-neo4j")
-async def sync_neo4j() -> dict[str, Any]:
-    """Tab 3 一键同步 Neo4j。
+async def sync_neo4j(current_user: User = Depends(require_teacher)) -> dict[str, Any]:
+    """Tab 3 一键同步 Neo4j（教师专属写操作）。
 
     未配置/连不上时返回 degraded 结果（HTTP 200），前端据此提示
     「图库未启用，已回退 PostgreSQL」——不是错误，是设计内的降级。

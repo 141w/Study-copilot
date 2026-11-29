@@ -16,6 +16,15 @@
 
     <p v-else-if="loading" class="text-xs" style="color: var(--text-muted)">正在沿本体拓扑取局部子图…</p>
 
+    <p
+      v-else-if="notFoundHint"
+      class="text-xs px-3 py-2 rounded-lg border"
+      style="background: var(--bg-tertiary); border-color: var(--border-default); color: var(--text-secondary)"
+      data-test="subgraph-not-found"
+    >
+      {{ notFoundHint }}
+    </p>
+
     <p v-else-if="error" class="text-xs break-all" style="color: var(--color-error)">{{ error }}</p>
 
     <p v-else-if="!layout.nodes.length" class="text-xs" style="color: var(--text-secondary)">
@@ -175,7 +184,9 @@ interface SubgraphResponse {
 const props = withDefaults(
   defineProps<{
     /** 作为子图种子的本体概念 id */
-    concepts: string[]
+    concepts?: string[]
+    /** 可选按自然语言概念关键词查子图（当 concepts 为空时生效） */
+    query?: string
     /** 消融档位（产品侧复用本组件时保持默认 full，仅影响标题文案） */
     mode?: string
     hops?: number
@@ -187,6 +198,8 @@ const props = withDefaults(
     emptyText?: string
   }>(),
   {
+    concepts: () => [],
+    query: '',
     hops: 2,
     mode: 'full',
     endpoint: '/experimental/netqa/ontology/subgraph',
@@ -204,6 +217,7 @@ const enabled = computed(() => TOPOLOGY_MODES.has(props.mode))
 const graph = ref<SubgraphResponse | null>(null)
 const loading = ref(false)
 const error = ref('')
+const notFoundHint = ref('')
 const hovered = ref('')
 const selected = ref('')
 const arrowId = `netqa-arrow-${Math.random().toString(36).slice(2, 9)}`
@@ -360,13 +374,23 @@ const layout = computed(() => {
 async function load() {
   graph.value = null
   error.value = ''
+  notFoundHint.value = ''
   selected.value = ''
-  if (!enabled.value || !props.concepts.length) return
+  const hasConcepts = props.concepts.length > 0
+  const trimmedQuery = props.query.trim()
+  if (!enabled.value || (!hasConcepts && !trimmedQuery)) return
 
   loading.value = true
   try {
+    const params: Record<string, string | number> = { hops: props.hops }
+    if (hasConcepts) {
+      params.concepts = props.concepts.join(',')
+    } else {
+      params.query = trimmedQuery
+    }
     const { data } = await api.get<SubgraphResponse>(props.endpoint, {
-      params: { concepts: props.concepts.join(','), hops: props.hops },
+      params,
+      silentError: true,
     })
     // 形状校验：接口异常返回 {} 时不能让下游 computed 抛错
     graph.value =
@@ -374,14 +398,18 @@ async function load() {
         ? data
         : { seeds: [], nodes: [], edges: [], hops: props.hops }
   } catch (err) {
-    const e = err as { response?: { data?: { detail?: string } }; message?: string }
-    error.value = e?.response?.data?.detail || e?.message || String(err)
+    const e = err as { response?: { status?: number; data?: { detail?: string } }; message?: string }
+    if (e?.response?.status === 400) {
+      notFoundHint.value = '未匹配到本体概念，请换更具体的概念词'
+    } else {
+      error.value = e?.response?.data?.detail || e?.message || String(err)
+    }
   } finally {
     loading.value = false
   }
 }
 
-watch(() => [props.concepts.join(','), props.mode, props.hops], load, { immediate: true })
+watch(() => [props.concepts.join(','), props.query, props.mode, props.hops], load, { immediate: true })
 </script>
 
 <style scoped>

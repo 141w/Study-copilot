@@ -110,6 +110,28 @@
                 </p>
               </div>
 
+              <!-- 可选学号与班级（便于教师端按班级聚合学情） -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="register-student-no" class="block text-sm text-[var(--text-secondary)] mb-1">学号（可选）</label>
+                  <el-input
+                    id="register-student-no"
+                    v-model="form.studentNo"
+                    placeholder="如 202306024111"
+                    maxlength="32"
+                  />
+                </div>
+                <div>
+                  <label for="register-class-name" class="block text-sm text-[var(--text-secondary)] mb-1">班级（可选）</label>
+                  <el-input
+                    id="register-class-name"
+                    v-model="form.className"
+                    placeholder="如 23计科1班"
+                    maxlength="64"
+                  />
+                </div>
+              </div>
+
               <!-- Turnstile（服务端配置了 site key 才渲染） -->
               <div v-if="turnstileSiteKey" class="turnstile-box">
                 <div ref="turnstileEl" class="cf-turnstile" :data-sitekey="turnstileSiteKey"></div>
@@ -190,6 +212,8 @@ const form = ref({
   email: '',
   password: '',
   confirmPassword: '',
+  studentNo: '',
+  className: '',
   captchaAnswer: ''
 })
 const loading = ref(false)
@@ -313,6 +337,8 @@ async function handleRegister(): Promise<void> {
       email: form.value.email,
       password: form.value.password,
       confirmPassword: form.value.confirmPassword,
+      studentNo: form.value.studentNo || undefined,
+      className: form.value.className || undefined,
       turnstileToken: turnstileToken.value || undefined,
       captchaId: !turnstileSiteKey.value && captchaMode.value === 'math' ? captcha.value.id : undefined,
       captchaAnswer:

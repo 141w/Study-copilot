@@ -4,8 +4,12 @@
 于是配置页「测试连通」通过（走 test-llm 端点、用请求内配置），
 而 /ask 稳定报「尚未配置模型服务」——两条路径读配置的方式不一致。
 
-修复后 /ask 经 get_llm_config_with_secret + LLM.from_config 取用户配置，
-与主问答链路（chat_service）同一模式。
+修复后 /ask 经 resolve_netqa_llm_config（双端回退链：自有 → 课程教师默认 →
+系统默认 → 无）取配置，再用 LLM.from_config 构造，与主问答链路同一模式。
+自有配置非空时，回退链直接返回用户自有配置（source=user），行为与旧版一致。
+
+说明：本测试聚焦「配置解析与传递」，因此 mock 掉检索 search（真实检索依赖
+PostgreSQL 的 pg_ts_config，SQLite CI 上不可用），避免副作用掩盖被测量点。
 """
 
 from unittest.mock import patch
@@ -18,10 +22,25 @@ from app.experimental.netqa.router import AskRequest, ask_question
 
 class _FakeUser:
     id = "ask-cfg-user"
+    class_name = None
 
 
 def _req() -> AskRequest:
     return AskRequest(query="什么是 TCP 三次握手", mode="full", top_k=2, max_context_tokens=800)
+
+
+_EMPTY_RETRIEVAL = {
+    "context": "",
+    "context_chunks": [],
+    "query_concepts": [],
+    "scaffold_concepts": [],
+    "graph_concepts": [],
+    "concept_names": {},
+    "contrast_pairs": [],
+    "has_scaffold": False,
+    "has_contrast": False,
+    "tokens": 0,
+}
 
 
 def _fake_llm_factory(captured: dict):
@@ -38,18 +57,19 @@ def _fake_llm_factory(captured: dict):
 
 @pytest.mark.asyncio
 async def test_ask_uses_current_user_llm_config():
-    """/ask 必须把用户已保存配置交给 LLM.from_config（而非无参 LLM()）。"""
+    """/ask 必须把（回退链解析出的）当前用户配置交给 LLM.from_config。"""
     captured = {}
     user_cfg = {
         "api_key": "sk-user-key",
         "base_url": "https://api.stepfun.com/step_plan/v1",
         "model_name": "step-5-preview",
         "temperature": 0.7,
+        "source": "user",
     }
 
-    with patch("app.experimental.netqa.router.get_llm_config_with_secret") as get_cfg, \
+    with patch("app.experimental.netqa.router.resolve_netqa_llm_config", return_value=user_cfg) as resolve_cfg, \
+         patch("app.experimental.netqa.router.search", return_value=_EMPTY_RETRIEVAL), \
          patch("app.experimental.netqa.router.LLM") as llm_cls:
-        get_cfg.return_value = user_cfg
         llm_cls.from_config.side_effect = lambda cfg: _fake_llm_factory(captured)(
             api_key=cfg.get("api_key"),
             base_url=cfg.get("base_url"),
@@ -57,8 +77,8 @@ async def test_ask_uses_current_user_llm_config():
         )
         result = await ask_question(_req(), current_user=_FakeUser())
 
-    # 配置确系按当前用户读取
-    get_cfg.assert_awaited_once()
+    # 配置确系经回退链按当前用户解析
+    resolve_cfg.assert_awaited_once()
     # 用户凭据被交给 LLM，而不是无参构造
     assert captured["api_key"] == "sk-user-key"
     assert captured["base_url"] == "https://api.stepfun.com/step_plan/v1"
@@ -66,19 +86,20 @@ async def test_ask_uses_current_user_llm_config():
     assert llm_cls.called is False  # 不再使用无参 LLM()
     assert result["answer"] == "三次握手是……"
     assert result.get("error") is None
+    assert result.get("llm_config_source") == "user"
 
 
 @pytest.mark.asyncio
 async def test_ask_without_config_reports_not_configured():
-    """未保存配置（api_key=None）时给出可操作引导，而不是把空 key 发出去。"""
-    captured = {}
-
-    with patch("app.experimental.netqa.router.get_llm_config_with_secret") as get_cfg, \
+    """未保存任何配置（api_key=None）时给出可操作引导，而不是把空 key 发出去。"""
+    with patch("app.experimental.netqa.router.resolve_netqa_llm_config") as resolve_cfg, \
+         patch("app.experimental.netqa.router.search", return_value=_EMPTY_RETRIEVAL), \
          patch("app.experimental.netqa.router.LLM") as llm_cls:
-        get_cfg.return_value = {
+        resolve_cfg.return_value = {
             "api_key": None,
             "base_url": None,
             "model_name": None,
+            "source": "none",
         }
         # 真实 LLM.from_config 行为：key 为空时 configured=False
         llm_cls.from_config.side_effect = LLM.from_config

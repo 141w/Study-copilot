@@ -19,7 +19,9 @@ from app.api.metrics import router as metrics_router
 from app.api.notes import router as notes_router
 from app.api.notifications import router as notifications_router
 from app.api.quiz import router as quiz_router
+from app.api.student import router as student_router
 from app.api.tasks import router as tasks_router
+from app.api.teacher import router as teacher_router
 from app.api.transform import router as transform_router
 from app.api.tts import router as tts_router
 from app.api.usage import router as usage_router
@@ -185,6 +187,9 @@ app.include_router(classroom_router, prefix="/api")
 app.include_router(memory_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
 app.include_router(netqa_router, prefix="/api")
+# 双端（教师/学生）聚合路由：鉴权在 router 级依赖（require_teacher / require_student）
+app.include_router(teacher_router, prefix="/api")
+app.include_router(student_router, prefix="/api")
 
 
 @app.get("/")
