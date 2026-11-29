@@ -112,6 +112,36 @@ def _retrieval_meta(retrieval_res: dict[str, Any], mode: str, query: str) -> dic
     }
 
 
+async def _persist_qa_log(
+    *,
+    current_user: Any,
+    query: str,
+    mode: str,
+    llm_only: bool,
+    retrieval_res: dict[str, Any],
+    corpus_version: str | None,
+    course_space_id: str | None,
+    latency_ms: int,
+) -> None:
+    """问答完成后落 exp_netqa_qa_logs（流式/非流式共用）。
+
+    抽成模块级函数而非内嵌闭包，便于单测统一 monkeypatch 为 no-op，
+    避免单测经此路径穿透写入真实 PostgreSQL（只读/幂等写测试库不受影响）。
+    """
+    async with AsyncSessionLocal() as log_db:
+        await qa_log.record_qa(
+            log_db,
+            user=current_user,
+            query=query,
+            mode=mode,
+            llm_only=llm_only,
+            retrieval_res=retrieval_res,
+            corpus_version=corpus_version,
+            course_space_id=course_space_id,
+            latency_ms=latency_ms,
+        )
+
+
 class SearchRequest(BaseModel):
     query: str = Field(..., description="用户提问或检索关键词")
     mode: str = Field("full", description="检索模式: dense(M0) | hybrid(M1) | graph(M2) | contrast(M3) | scaffold(M4) | full(M5)")
@@ -273,25 +303,27 @@ async def ask_question(
     ]
 
     async def _persist_log() -> None:
-        """问答完成后落 exp_netqa_qa_logs（流式/非流式共用；失败不影响主链路）。"""
-        latency_ms = int((time.monotonic() - started) * 1000)
-        async with AsyncSessionLocal() as log_db:
-            await qa_log.record_qa(
-                log_db,
-                user=current_user,
-                query=req.query,
-                mode=req.mode,
-                llm_only=req.llm_only,
-                retrieval_res=retrieval_res,
-                corpus_version=req.corpus_version,
-                course_space_id=req.course_space_id,
-                latency_ms=latency_ms,
-            )
+        """问答完成后落 exp_netqa_qa_logs；委托模块级 _persist_qa_log，便于单测 mock。"""
+        await _persist_qa_log(
+            current_user=current_user,
+            query=req.query,
+            mode=req.mode,
+            llm_only=req.llm_only,
+            retrieval_res=retrieval_res,
+            corpus_version=req.corpus_version,
+            course_space_id=req.course_space_id,
+            latency_ms=int((time.monotonic() - started) * 1000),
+        )
 
     if req.stream:
         async def event_generator():
-            # 首包下发检索侧元数据（与下方非流式返回同一份构造函数，防字段漂移）
-            yield f"data: {json.dumps({'type': 'meta', **_retrieval_meta(retrieval_res, req.mode, req.query)}, ensure_ascii=False)}\n\n"
+            # 首包下发检索侧元数据（与非流式返回同一份构造函数 + 同一模型来源字段，防漂移）
+            meta = {
+                "type": "meta",
+                **_retrieval_meta(retrieval_res, req.mode, req.query),
+                "llm_config_source": user_cfg.get("source"),
+            }
+            yield f"data: {json.dumps(meta, ensure_ascii=False)}\n\n"
 
             try:
                 async for chunk in llm.chat_stream(messages, temperature=0.3):

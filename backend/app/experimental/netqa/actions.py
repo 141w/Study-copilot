@@ -251,9 +251,7 @@ async def curate_concept_action(
                 error_msg=f"非法概念类型：{concept_type}",
             )
             raise ActionError(f"非法概念类型：{concept_type}")
-        concept.concept_type = concept_type
-        payload["concept_type"] = concept_type
-        # 改类型后，若有指向该概念的 active SolvesProblem，复检 C1（目标须为 STATE）
+        # C1 前置护栏：先校验再改（避免「先改后回滚」导致 ORM 对象过期 / 异步 IO 失效）
         if concept_type != "STATE":
             bad = (
                 await db.execute(
@@ -265,7 +263,6 @@ async def curate_concept_action(
                 )
             ).scalars().all()
             if bad:
-                await db.rollback()
                 msg = "C1 违例：该概念被 active SolvesProblem 指向，必须保持 State 类型"
                 await write_audit(
                     db, actor=actor, action_type="CurateConceptAction",
@@ -274,6 +271,8 @@ async def curate_concept_action(
                     error_msg=msg,
                 )
                 raise ActionError(msg)
+        concept.concept_type = concept_type
+        payload["concept_type"] = concept_type
 
     if aliases is not None:
         concept.aliases = aliases
