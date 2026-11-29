@@ -161,3 +161,19 @@ graduation-design/毕业论文所需材料20261012/
 graduation-design/毕业论文初稿-*.docx
 graduation-design/artifacts/screenshots/
 graduation-design/artifacts/*.png
+
+# ==================== 2026-11-29 工作区收口 ====================
+# Agent 工具产物 / 运行期临时目录
+.dsh-progress/
+.archify/
+.workbuddy/
+pastes/
+scratch_diagram_focus.png
+.icons.json
+# 外部参照项目（52M 上游仓库，参照用，不入库）
+semantica/
+semantica.log
+# 个人论文规划草稿（含姓名/校名，勿入库）
+NET_ONTOLOGY_RAG_THESIS_PLAN.md
+OS_ONTOLOGY_RAG_THESIS_PLAN.md
+graduation-design/working-notes/

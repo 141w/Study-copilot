@@ -291,12 +291,15 @@ cd frontend && npx vitest run && npx vue-tsc --noEmit
 | 文档 | 内容 |
 |------|------|
 | [快速上手](docs/0-START-HERE/index.md) | 项目概览 |
-| [安装](docs/1-INSTALLATION/index.md) | 详细部署步骤 |
+| [安装](docs/1-INSTALLATION/index.md) | 详细部署步骤（含[密钥轮转](docs/1-INSTALLATION/KEY_ROTATION.md)运维手册） |
 | [架构](docs/2-ARCHITECTURE/index.md) | 系统与数据流 |
 | [API](docs/3-API-REFERENCE/index.md) | 接口参考 |
 | [开发](docs/4-DEVELOPMENT/index.md) | 规范与工作流 |
+| [设计系统](docs/5-DESIGN-SYSTEM/index.md) | 前端唯一设计规范（含单色规格稿来源说明） |
 | [课堂集成](docs/6-INTEGRATION/ai-classroom-engine.md) | OpenMAIC 集成架构 |
+| [评测与选型](docs/7-EVALUATION/index.md) | 检索评测报告、向量模型对比、横向对比 |
 | [历史方案稿](docs/archive/plans/README.md) | 已归档的演进计划（非现行承诺） |
+| [历史交付报告](docs/archive/reports/README.md) | 一次性修复与批次交付说明 |
 
 ---
 

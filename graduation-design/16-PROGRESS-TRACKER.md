@@ -9,9 +9,9 @@
 | **跟踪对象** | [15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md](15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md) v2.1 |
 | **开发分支** | `.agents/worktrees/dsh-22e6c3a2-c930`（领先 master 8 个提交） |
 | **基线标签** | `netqa-v1-baseline` → `7941cc4` |
-| **最后更新** | 2026-11-28 |
-| **总体进度** | **约 74%**（准备期 100% + Stage 0 100% + Stage 1 代码层 67% + Stage 2 100% + Stage 3 双端前后端 78%） |
-| **双端扩展（18 号计划）** | Wave 1（双端鉴权/课程桥接/问答落库）+ Wave 3（动能层 6 Action / T-Box 受控扩展 / 统一审计）+ 教师端 18 路由 + 学生端 4 路由 + 前端 6 页原生融入 **全部完成**；Alembic 单头 `c2d3e4f5a6b7` |
+| **最后更新** | 2026-11-29 |
+| **总体进度** | **约 76%**（Stage 任务完成 31/41；准备期 100% / Stage 0 100% / Stage 1 代码层 67% / Stage 2 100% / Stage 3 双端前后端 71%） |
+| **双端扩展（18 号计划）** | Wave 1（双端鉴权/课程桥接/问答落库）+ Wave 3（动能层 6 Action / T-Box 受控扩展 / 统一审计）+ 教师端 17 路由 + 学生端 4 路由 + 前端 6 页原生融入 **全部完成**；Alembic 单头 `c2d3e4f5a6b7` |
 
 ## 状态图例
 
@@ -33,9 +33,9 @@
 | Stage 0 开题门禁 | 11-25 ~ 12-06 | 5 | 5 | 100% | ✅ 已提前完成 |
 | Stage 1 语料+构建 | 01-11 ~ 02-05 | 9 | 6 | 67% | 🔶 卡素材 |
 | Stage 2 OWL+Neo4j | 02-06 ~ 02-25 | 7 | 7 | 100% | ✅ 代码+真实链路+C1-C3零违例 |
-| Stage 3 工作台+评测 | 02-26 ~ 03-21 | 7 | 5 | 78% | 🔶 双端前后端完成，待 G0-G3 实测 |
+| Stage 3 工作台+评测 | 02-26 ~ 03-21 | 7 | 5 | 71% | 🔶 双端前后端完成，待 G0-G3 实测 |
 | Stage 4 论文+答辩 | 03-22 ~ 05-03+ | 5 | 0 | 0% | ⏸️ |
-| **合计** | — | **41** | **31** | **74%** | — |
+| **合计** | — | **41** | **31** | **76%** | — |
 
 > 百分比按「可通过工程手段推进的项」计；Stage 0/4 里有数项只能由用户本人完成，
 > 不计入分母（否则数字会虚低）。
@@ -89,7 +89,7 @@
 | S1-4 | `llm_extractor.py`（T-Box 约束抽取） | 🔶 | 代码完成：5 类实体 + 5 类关系硬白名单、长度闸、实体对齐、JSON 容错、`temperature=0.0`。**未跑真实 LLM** |
 | S1-5 | `llm_judge.py`（证据锚定复判） | 🔶 | 代码完成：连续子串硬校验、`quote_mismatch` 强制降级、30s 熔断、永不抛异常。**未跑真实 LLM** |
 | S1-6 | 多源语料入库通道 | ✅ | 新增 `document_sources.py` + `netqa_ingest.py` 扩展（`--source-type` / `--include-pptx`）。冒烟：教材 PDF → 54 units/851 chunks，大纲 TXT → 4 units，legacy 模式 9 PPTX 行为不变 |
-| S1-7 | v2 五源语料实际入库 | 🚫 | 通道就绪，但**素材未到位**：`00-教学大纲/`、`04-在线资源/` 目录不存在；`01-教材/` 仅 Dordal 英文开放教材（无中文教材） |
+| S1-7 | v2 五源语料实际入库 | 🚫 | 通道就绪，但**素材未到位**：`00-教学大纲/`、`04-在线资源/` 目录不存在；`01-教材/` 已有第 8 版正书与释疑 PDF（仅缺大纲与在线资源） |
 | S1-8 | `ontology_v2` 构建跑批 | ⏸️ | 依赖 S1-7 + 主力模型冻结 |
 | S1-9 | 抽样章节内在评测（B-Rule/B-LLM/B-Hybrid + Cohen's κ） | ⏸️ | 依赖 S1-7/S1-8。需人工构建金标子图 + 双人独立盲审 |
 
@@ -228,8 +228,8 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | DR-3 | 课程绑定桥接 | ✅ | `course_spaces.ontology_engine='netqa_v2_ed8'` + `is_public_course`；`GET /api/courses` 与 `/{id}` 对学生返回公共课程（`is_owner/is_public_course`），私有 404 不泄露 |
 | DR-4 | 问答落库 + BYOK 回退链 | ✅ | `POST /netqa/ask` 落 `exp_netqa_qa_logs`（流式/非流式均落）；`resolve_netqa_llm_config`（自有→课程教师→系统→无）；学生无需自配 Key |
 | DR-5 | 动能层（Palantir Kinetic） | ✅ | `actions.py` 6 Action（A1 ReviewRelation / A2 CurateConcept / A3 T-Box / A4 PublishOntology / A5 AskAndLogQA / A6 SubmitQuizTrack）+ C1-C3/Kahn 护栏 + `exp_netqa_action_logs` 审计；`tbox_service.py` 受控扩展（NCName/重名/公理冲突校验） |
-| DR-6 | 双端聚合路由 | ✅ | `api/teacher.py` 18 路由（学生管理/班级学情三看板/T-Box/概念治理/审计/发布/测验发布统计/五源上传入库）；`api/student.py` 4 路由（班级待办/提问档案/提交/公共课程） |
-| DR-7 | 后端质量门禁 | ✅ | `pytest 1127 passed`（新增 `test_dual_role_backend.py` 14 + `test_dual_role_questions.py` 6）/ cov **75.02%** / `mypy 0`（140 文件）/ `ruff 0` / alembic 单头 |
+| DR-6 | 双端聚合路由 | ✅ | `api/teacher.py` 17 路由（学生管理/班级学情三看板/T-Box/概念治理/审计/发布/测验发布统计/五源上传入库）；`api/student.py` 4 路由（班级待办/提问档案/提交/公共课程） |
+| DR-7 | 后端质量门禁 | ✅ | `pytest 1156 passed`（新增双端 + streaming/ingest/actions/teacher 覆盖）/ cov **76.40%** / `mypy 0`（140 文件）/ `ruff 0` / alembic 单头 |
 
 ### 前端（原生融入：升级 5 页 + 新建 1 页）
 
@@ -273,7 +273,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | B1 | 外文翻译选篇 + 字数要求 | Stage 0 全部 | 请示导师 | 已定：[8] IEEE ICSC 2026 |
 | B2 | 校名抬头统一 | 任务书/开题/封面三处一致性 | 核对教务系统模板 | 已定：重庆三峡科技大学 |
 | B3 | [7]–[10] 全文 PDF | 外文翻译、文献引用核验 | 校园网下载 | 4 篇已归档 |
-| B4 | v2 五源素材未到位 | S1-7 → S1-8 → S1-9 → Stage 2/3 全部实验 | 提供教学大纲 DOCX/PDF、谢希仁第 7 版核心章干净文本、3-5 篇在线资源快照 | **当前唯一硬阻塞**（2026-11-26 复核：`00-教学大纲/`、`04-在线资源/` 目录仍不存在，`01-教材/` 仍仅 Dordal 英文教材） |
+| B4 | v2 五源素材未到位 | S1-7 → S1-8 → S1-9 → Stage 2/3 全部实验 | 提供教学大纲 DOCX/PDF、谢希仁第 7 版核心章干净文本、3-5 篇在线资源快照 | **当前唯一硬阻塞**（2026-11-29 复核：`00-教学大纲/`、`04-在线资源/` 仍缺；`01-教材/` 已有第 8 版正书+释疑 PDF） |
 | B5 | 主力模型未冻结 | S1-4/S1-5 真实跑批、G0-G3 评测 | 需用户本机确认 API 余额/RPM/TPM。当前候选：stepfun `step-3.7-flash`（配置存在于 11-03，未更新） | 待确认。**Agent 无法代验**：`.env` 被会话安全策略完全拦截（连键名都不允许读取），`ENCRYPTION_KEY` 取不到，因而无法解密数据库里的 API key 做连通性测试 |
 | B6 | 金标子图 + 双人盲审未组织 | S1-9 内在评测 | 需人工抽取网络层/传输层代表章节构建金标，双人独立盲审计 κ | 待组织（2026-11-26 复核：仓库内未找到金标文件） |
 
@@ -288,7 +288,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | Alembic 单头 | `alembic heads` | `0f1e2d3c4b5a` | `c2d3e4f5a6b7`（双端迁移后，仍单头） |
 | Ruff | `ruff check app tests` | 全过 | 全过 |
 | mypy | `mypy app` | 0 错误（124 文件） | 0 错误（**140 文件**） |
-| pytest | `pytest tests/` | 979 passed / 6 failed / cov 74.94% | **1127 passed** / 4 failed（PG 特性）/ cov **75.02%** |
+| pytest | `pytest tests/` | 979 passed / 6 failed / cov 74.94% | **1156 passed** / 4 failed（PG 特性）/ cov **76.40%** |
 | vue-tsc | `npx vue-tsc --noEmit` | 0 错误 | **0 错误** |
 | vitest | `npx vitest run` | — | **516 passed（69 files）** |
 | 前端构建 | `npm run build` | — | **成功**（5.33s） |
@@ -332,7 +332,8 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
-| 2026-11-28 | **双端扩展（18 号计划）Wave 1 + Wave 3 + 前端原生融入全部完成**。后端：单头迁移 `c2d3e4f5a6b7`（users 角色/course_spaces 桥接/quizzes 班级发布 + 3 张新表）、`require_teacher/require_student` 鉴权、`/netqa/ask` 问答落库 + BYOK 回退链、动能层 6 Action + T-Box 受控扩展 + 统一审计、`api/teacher.py` 18 路由 + `api/student.py` 4 路由；前端：升级 5 页（Chat/CourseKg/CourseDetail/Analysis/Quiz）+ 新建 TeacherStudentsView，角色侧栏 + 路由守卫。三处联调细节（公共课程只读 / 五源上传 `/teacher/ingest` / 报表别名 + 子图 query）已闭环。门禁：pytest 1127 passed/cov 75.02%（4 例仅 SQLite 缺 pg_ts_config，PG 13 passed）/ mypy 0（140 文件）/ ruff 0 / vue-tsc 0 / vitest 516 passed / build 成功 |
+| 2026-11-29 | **Phase A-1 工程收口（独立审计后）**：① 修 `/netqa/ask` 流式首包漏 `llm_config_source`；② 抽 `_persist_qa_log` + conftest autouse 守卫，堵住单测穿透写真实 PG `exp_netqa_qa_logs`（并清理 4 条残留）；③ 补 coverage：teacher.py 96% / actions.py 95% / dual_role_service.py 97% / ingest_service.py 75% / router.py 70%，新增 4 个测试文件共 +29 例，全量 **1156 passed / cov 76.40%**；④ 第 8 版教材小样质检（正书 485 页 + 释疑 298 页均带文字层，见 21 号）；⑤ 纠正本文与 20 号报告口径：教师路由 17、教材状态、算术（Stage3 71%、合计 76%）。门禁 mypy 0 / ruff 0 / vite 全绿 |
+| 2026-11-28 | **双端扩展（18 号计划）Wave 1 + Wave 3 + 前端原生融入全部完成**。后端：单头迁移 `c2d3e4f5a6b7`（users 角色/course_spaces 桥接/quizzes 班级发布 + 3 张新表）、`require_teacher/require_student` 鉴权、`/netqa/ask` 问答落库 + BYOK 回退链、动能层 6 Action + T-Box 受控扩展 + 统一审计、`api/teacher.py` 17 路由 + `api/student.py` 4 路由；前端：升级 5 页（Chat/CourseKg/CourseDetail/Analysis/Quiz）+ 新建 TeacherStudentsView，角色侧栏 + 路由守卫。三处联调细节（公共课程只读 / 五源上传 `/teacher/ingest` / 报表别名 + 子图 query）已闭环。门禁：pytest 1127 passed/cov 75.02%（4 例仅 SQLite 缺 pg_ts_config，PG 13 passed）/ mypy 0（140 文件）/ ruff 0 / vue-tsc 0 / vitest 516 passed / build 成功 |
 | 2026-11-27（凌晨） | **Docker 全栈冒烟通过**。主仓库一条命令起 db+app+neo4j 四容器全 healthy；逐项验证 /health（fts_config=zh）、netqa /status（六张 exp_netqa 表已建）、/ontology/report、/documents、/relations/review-stats、/neo4j/stats（degraded=false，容器内后端连上图库——此前该链路是断的）、前端与 SPA 路由 200、Neo4j Browser 200、容器内 Bolt 可达。**修掉 5 个全新部署必踩的阻断**：根目录缺 .env（Compose 插值只读项目根）、init 脚本漏建 vector 扩展、package-lock.json 工作区脏导致 npm ci 失败、端口 80 被占与 7474 重复映射、experimental_netqa_enabled 默认 False 导致空库漏建 exp_netqa 表且不自愈 |
 | 2026-11-26（深夜） | 修正进度表过期数据（提交数 4 到 8、Stage 2 升到 100%、门禁数字对齐 1107 passed / 132 files）；新增「需要用户提供的事项」 actionable 清单（P0 素材 / P0 模型 / P1 金标 / P2 前端授权），含素材到手后的执行顺序 |
 | 2026-11-26（晚） | **A 阶段**：Stage 3 后端 API 完成。新增 service.py（538 行）+ router 9 个新端点（共 15 个路由）。Tab 1 文档管理（五类统计 + v1 基线拒删）、Tab 2 抽取审核（pending 队列带证据切片 + approve/reject/defer 三态 + 索引自动失效）、Tab 3 本体报告/导出/Neo4j 同步、Tab 5 问答 llm_only（G0 基线）。真实库迁移 b1c2d3e4f5a6 已应用并冒烟通过。**C 阶段**：修掉 3 处 C1 建模违例（比特差错 CONCEPT→STATE），C1-C3 全部零违例；修后重跑 M0-M5 确认 30 项指标零漂移。新增 23 单测，全量 1107 passed / cov 75.24% |

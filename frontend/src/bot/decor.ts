@@ -271,7 +271,7 @@ export const COMET_DOT = 0.129
 /* --------------------------------------------------- pastille notification */
 
 /** Couleur de la pastille, relevee au pixel a l'origine (#2496e8).
- *  Repassee en neutre (DESIGN.md monochrome) : gris moyen visible
+ *  Repassee en neutre (spec monochrome docs/5-DESIGN-SYSTEM/spacex-monochrome-spec.md) : gris moyen visible
  *  sur les deux themes, l'identite noir-et-blanc du produit prime. */
 export const NOTIF_BLUE = '#8a8a92'
 /** La pastille est posee exactement sur la circonference, a -42deg. */

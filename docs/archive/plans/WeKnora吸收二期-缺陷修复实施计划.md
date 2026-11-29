@@ -2,7 +2,7 @@
 
 > 版本：v1.1（2026-09-29 制定；同日实施完成）
 >
-> **【状态】20 条缺陷 F1–F20 全部修复完成。** 提交范围 `d241e01..aa90408`（前缀 `fix(phase2-audit):`）。交付说明见 `docs/交付说明-缺陷修复第一批.md`，分批规格见 `docs/compose/spec/phase2-defect-fix-batch{1,2,3,4}.md`。
+> **【状态】20 条缺陷 F1–F20 全部修复完成。** 提交范围 `d241e01..aa90408`（前缀 `fix(phase2-audit):`）。交付说明见 `docs/archive/reports/交付说明-缺陷修复第一批.md`，分批规格见 `docs/compose/spec/phase2-defect-fix-batch{1,2,3,4}.md`。
 >
 > **工作仓库——要改的就是它**：`/Users/wweiqi/Desktop/update plan/Study-copilot`，代码只落在 `backend/` 与 `frontend/`
 > **只读参照——禁止修改、禁止复制其代码**：上述仓库下的 `WeKnora/` 子目录（v0.8.0，commit `ef9cbf4`，MIT）。文中凡以 `WeKnora/` 开头的路径**一律是"去看它怎么做的"**，不是要改的文件。
@@ -372,7 +372,7 @@ new Date("2026-09-29 03:24:11.123")  →  按本地时区解释，比正确时�
 2. ✅ `WeKnora/` 未被改动（本批未触及）。
 3. ✅ `frontend/package.json`、`backend/pyproject.toml` 零新增依赖。
 4. ✅ F1–F4 每条都有「改前会红」测试（提交信息含改前现象与测试位置；PG 手测见交付说明）。
-5. ✅ F2/F3/F5 PostgreSQL 实测记录已写进 `docs/交付说明-缺陷修复第一批.md`（F2/F3 7/7 PASS；F5 快照 PASS）。F7/F13 为纯 Python 逻辑 + 唯一约束迁移，SQLite 单测 + 迁移审查覆盖。
+5. ✅ F2/F3/F5 PostgreSQL 实测记录已写进 `docs/archive/reports/交付说明-缺陷修复第一批.md`（F2/F3 7/7 PASS；F5 快照 PASS）。F7/F13 为纯 Python 逻辑 + 唯一约束迁移，SQLite 单测 + 迁移审查覆盖。
 6. ⏳ 真机 `/study/` 人工点验仍待执行：（a）双链可点（b）成功/失败解析时间线（c）会话分组（d）评测台缺期望提示。
 7. ⏳ 上线：`pg_dump` + uploads 备份 → 推送 → 部署脚本。**含迁移 `d0e1f2a3b4c5` + `f3a4b5c6d7e8`，属带迁移的上线**，不可直接回滚镜像了事。
 

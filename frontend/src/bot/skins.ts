@@ -115,7 +115,7 @@ export interface BotColor {
   hex: string
 }
 
-/** Palette monochrome (DESIGN.md) : 12 nuances de gris gardant
+/** Palette monochrome (docs/5-DESIGN-SYSTEM/spacex-monochrome-spec.md) : 12 nuances de gris gardant
  *  les ids d'origine pour la compatibilite des types. */
 export const COLORS: BotColor[] = [
   { id: 'encre', hex: '#0a0a0c' },
