@@ -1,0 +1,99 @@
+"""NetQA 生成层评测 CLI（G0–G3）。核心逻辑在 app.experimental.netqa.gen_eval。
+
+CWD 无关：脚本自动把 backend/ 加入 sys.path，并从 __file__ 反推产物目录。
+
+用法：
+  python scripts/netqa_gen_eval.py --mock --limit 3              # 冒烟（不连库/不调模型）
+  python scripts/netqa_gen_eval.py --user teacher01 --limit 30   # 校准 30 题
+  python scripts/netqa_gen_eval.py --user teacher01              # 全量 100 题（断点续跑）
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+_BACKEND_ROOT = Path(__file__).resolve().parents[1]
+if str(_BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_ROOT))
+
+from app.experimental.netqa import gen_eval  # noqa: E402
+
+_REPO_ROOT = _BACKEND_ROOT.parent
+_DEFAULT_ARTIFACT_DIR = _REPO_ROOT / "graduation-design" / "netqa_corpus" / "_derived"
+ARTIFACT_DIR = Path(os.getenv("NETQA_ARTIFACT_DIR") or _DEFAULT_ARTIFACT_DIR)
+DATASET_PATH = ARTIFACT_DIR / "netqa_eval_v1" / "questions.jsonl"
+OUT_DIR = ARTIFACT_DIR / "netqa_gen_eval_v1"
+
+
+class _MockLLM:
+    async def chat(self, messages, temperature=0.2):
+        return "（mock）这是关于该问题的教学讲解。"
+
+
+async def _mock_search(query: str, mode: str, corpus_version: str | None) -> dict[str, Any]:
+    return {"context": "", "tokens": 0}
+
+
+async def main() -> None:
+    ap = argparse.ArgumentParser(description="NetQA G0–G3 生成层评测")
+    ap.add_argument("--systems", nargs="+", default=["G0", "G1", "G2", "G3"])
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--dataset", default=str(DATASET_PATH))
+    ap.add_argument("--out", default=str(OUT_DIR))
+    ap.add_argument("--corpus-version", default=None)
+    ap.add_argument("--user", default=None, help="已在模型设置配好 Key 的用户名（真实跑批必填）")
+    ap.add_argument("--mock", action="store_true", help="不连库/不调模型，冒烟验证管线")
+    ap.add_argument("--skip-judge", action="store_true")
+    args = ap.parse_args()
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gens_path = out_dir / "generations.jsonl"
+    scores_path = out_dir / "scores.jsonl"
+    questions = gen_eval.load_questions(Path(args.dataset), args.limit)
+    print(f"loaded {len(questions)} questions; systems={args.systems}; mock={args.mock}")
+
+    if args.mock:
+        await gen_eval.run_generation(args.systems, questions, _MockLLM(), _mock_search, gens_path, args.corpus_version)
+        await gen_eval.run_judging(gens_path, None, scores_path, {})
+        agg = gen_eval.write_summary(scores_path, out_dir)
+        print("summary:", json.dumps(agg, ensure_ascii=False))
+        print("mock run ok ->", out_dir)
+        return
+
+    from sqlalchemy import select
+
+    from app.core.llm import LLM
+    from app.db.database import AsyncSessionLocal, User
+    from app.experimental.netqa.retrieval import search as retrieval_search
+    from app.services.config_service import get_llm_config_with_secret
+
+    if not args.user:
+        raise SystemExit("真实跑批需 --user <已配置模型的用户名>（或加 --mock 冒烟）")
+    async with AsyncSessionLocal() as db:
+        user = (await db.execute(select(User).where(User.username == args.user))).scalar_one_or_none()
+        if user is None:
+            raise SystemExit(f"用户不存在：{args.user}")
+        cfg = await get_llm_config_with_secret(db, user)
+    llm = LLM.from_config(cfg)
+
+    async def _search(query: str, mode: str, corpus_version: str | None) -> dict[str, Any]:
+        return await retrieval_search(query, mode=mode, corpus_version=corpus_version)
+
+    await gen_eval.run_generation(args.systems, questions, llm, _search, gens_path, args.corpus_version)
+    if not args.skip_judge:
+        names_map = {q.get("id"): q.get("target_concepts", []) for q in questions}
+        await gen_eval.run_judging(gens_path, llm, scores_path, names_map)
+    agg = gen_eval.write_summary(scores_path, out_dir)
+    print("summary:", json.dumps(agg, ensure_ascii=False))
+    print("done ->", out_dir)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

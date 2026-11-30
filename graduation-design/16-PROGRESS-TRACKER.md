@@ -9,7 +9,7 @@
 | **跟踪对象** | [15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md](15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md) v2.1 |
 | **开发分支** | `.agents/worktrees/dsh-22e6c3a2-c930`（领先 master 8 个提交） |
 | **基线标签** | `netqa-v1-baseline` → `7941cc4` |
-| **最后更新** | 2026-11-29 |
+| **最后更新** | 2026-11-30 |
 | **总体进度** | **约 76%**（Stage 任务完成 31/41；准备期 100% / Stage 0 100% / Stage 1 代码层 67% / Stage 2 100% / Stage 3 双端前后端 71%） |
 | **双端扩展（18 号计划）** | Wave 1（双端鉴权/课程桥接/问答落库）+ Wave 3（动能层 6 Action / T-Box 受控扩展 / 统一审计）+ 教师端 17 路由 + 学生端 4 路由 + 前端 6 页原生融入 **全部完成**；Alembic 单头 `c2d3e4f5a6b7` |
 
@@ -204,7 +204,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | S3-3 | Tab 3 本体生成与存储模块 | ✅ 前后端完成 | `GET /ontology/report`（补 `cq_total/cq_passed/cq_fail/violations_count/inferred_count` 扁平别名）、`/ontology/export`、`POST /ontology/sync-neo4j`、`/neo4j/stats`；**新增 A4 PublishOntologyAction**（校验零违例才发版）；T-Box 受控扩展 `exp_netqa_tbox_extensions` + `/teacher/tbox-extensions` |
 | S3-4 | Tab 4 本体可视化模块 | ✅ 前后端完成 | `GET /ontology/subgraph` 原生支持 `query`（概念关键词直接出子图）+ 认知分层布局/5 类着色/推理边；前端学生「只读知识地图」、教师「图谱总览」 |
 | S3-5 | Tab 5 知识问答模块 | ✅ 前后端完成 | `POST /ask` 支持 `llm_only` G0 对比 + `course_space_id` 绑定 + 落 `exp_netqa_qa_logs`；BYOK 回退链（自有→课程教师→系统→无）；前端 ChatView「课程本体增强 / 一键对比纯大模型」 |
-| S3-6 | `netqa_gen_eval.py`（G0–G3 生成层评测） | ⏸️ | G0 纯 LLM / G1 Hybrid RAG / G2 无向 GraphRAG / G3 本体 GraphRAG；四维指标 KR/SC/CA/HR + 30 题双盲 κ。**依赖 B4 素材 + B5 模型冻结** |
+| S3-6 | `netqa_gen_eval.py`（G0–G3 生成层评测） | 🔶 框架完成 | 已落 `app/experimental/netqa/gen_eval.py`（生成+四维 KR/SC/CA/HR+断点续跑）+ 薄 CLI `scripts/netqa_gen_eval.py`（`--mock` 冒烟通过、9 例单测）；真实百题跑批待 B5 模型冻结 |
 | S3-7 | 《中期报告》提交 | ⏸️ | 依赖 S3-6 |
 
 > **工程接线规范（计划 §4 已明确，动工前必读）**：
@@ -332,6 +332,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-11-30 | **Phase B 寒假前置完成**：① `netqa_gen_eval.py`（G0–G3 生成层评测）框架落地——核心逻辑入 `app/experimental/netqa/gen_eval.py`（四维 KR/SC/CA/HR + LLM Judge + 词法兜底 + JSONL 断点续跑），薄 CLI `scripts/netqa_gen_eval.py` 支持 `--mock` 冒烟（backend/ 与仓库根两种 CWD 均通过）；② 第 8 版入库固化配置 `ed8_ingest_config.py`（页范围 12–455、跳过附录A答案 456–471、附录B 472–482、QA 题干/解答隔离正则）；③ 双人盲审模板 `23-BLIND-REVIEW-TEMPLATE.md`（金标子图范围 + Cohen κ 工作表 + 生成层 30 题盲评）。新增 14 例 Mock 单测，`ruff/mypy` 全绿。真实跑批待 B5 |
 | 2026-11-29 | **Phase A-1 工程收口（独立审计后）**：① 修 `/netqa/ask` 流式首包漏 `llm_config_source`；② 抽 `_persist_qa_log` + conftest autouse 守卫，堵住单测穿透写真实 PG `exp_netqa_qa_logs`（并清理 4 条残留）；③ 补 coverage：teacher.py 96% / actions.py 95% / dual_role_service.py 97% / ingest_service.py 75% / router.py 70%，新增 4 个测试文件共 +29 例，全量 **1156 passed / cov 76.40%**；④ 第 8 版教材小样质检（正书 485 页 + 释疑 298 页均带文字层，见 21 号）；⑤ 纠正本文与 20 号报告口径：教师路由 17、教材状态、算术（Stage3 71%、合计 76%）。门禁 mypy 0 / ruff 0 / vite 全绿 |
 | 2026-11-28 | **双端扩展（18 号计划）Wave 1 + Wave 3 + 前端原生融入全部完成**。后端：单头迁移 `c2d3e4f5a6b7`（users 角色/course_spaces 桥接/quizzes 班级发布 + 3 张新表）、`require_teacher/require_student` 鉴权、`/netqa/ask` 问答落库 + BYOK 回退链、动能层 6 Action + T-Box 受控扩展 + 统一审计、`api/teacher.py` 17 路由 + `api/student.py` 4 路由；前端：升级 5 页（Chat/CourseKg/CourseDetail/Analysis/Quiz）+ 新建 TeacherStudentsView，角色侧栏 + 路由守卫。三处联调细节（公共课程只读 / 五源上传 `/teacher/ingest` / 报表别名 + 子图 query）已闭环。门禁：pytest 1127 passed/cov 75.02%（4 例仅 SQLite 缺 pg_ts_config，PG 13 passed）/ mypy 0（140 文件）/ ruff 0 / vue-tsc 0 / vitest 516 passed / build 成功 |
 | 2026-11-27（凌晨） | **Docker 全栈冒烟通过**。主仓库一条命令起 db+app+neo4j 四容器全 healthy；逐项验证 /health（fts_config=zh）、netqa /status（六张 exp_netqa 表已建）、/ontology/report、/documents、/relations/review-stats、/neo4j/stats（degraded=false，容器内后端连上图库——此前该链路是断的）、前端与 SPA 路由 200、Neo4j Browser 200、容器内 Bolt 可达。**修掉 5 个全新部署必踩的阻断**：根目录缺 .env（Compose 插值只读项目根）、init 脚本漏建 vector 扩展、package-lock.json 工作区脏导致 npm ci 失败、端口 80 被占与 7474 重复映射、experimental_netqa_enabled 默认 False 导致空库漏建 exp_netqa 表且不自愈 |
