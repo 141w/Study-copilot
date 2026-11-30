@@ -71,6 +71,7 @@ export interface IngestMetaResp {
   ok: true
   source_types: IngestSourceType[]
   extensions: string[]
+  profiles?: string[]
   note?: string
 }
 
@@ -84,6 +85,9 @@ export interface IngestResultResp {
   chunks: number
   document_ids: string[]
   char_count: number
+  profile?: string | null
+  page_offset?: number
+  qa_isolation?: boolean
 }
 
 // ── 契约类型定义 ───────────────────────────────────────────────────────────
@@ -488,17 +492,34 @@ export async function getIngestMeta(): Promise<IngestMetaResp> {
   return data
 }
 
+export interface IngestOptions {
+  source_type: IngestSourceType | string
+  corpus_version?: string
+  /** 'ed8'：第 8 版教材档案（跳过前置页/附录A答案/附录B/尾页，自动升级语料版本） */
+  profile?: 'ed8' | null
+  /** 书页 = PDF 物理页 - page_offset（profile=ed8 用） */
+  page_offset?: number
+  /** 释疑/习题：题干入检索、解答隔离 */
+  qa_isolation?: boolean
+}
+
 export async function ingestNetqaDocument(
   file: File,
-  opts: { source_type: IngestSourceType | string; corpus_version?: string }
+  opts: IngestOptions
 ): Promise<IngestResultResp> {
   const formData = new FormData()
   formData.append('file', file)
+  const params: Record<string, string | number | boolean> = {
+    source_type: opts.source_type,
+    corpus_version: opts.corpus_version || 'netqa_v2_ed8',
+  }
+  if (opts.profile) {
+    params.profile = opts.profile
+    if (typeof opts.page_offset === 'number') params.page_offset = opts.page_offset
+    if (opts.qa_isolation) params.qa_isolation = true
+  }
   const { data } = await api.post<IngestResultResp>('/teacher/ingest', formData, {
-    params: {
-      source_type: opts.source_type,
-      corpus_version: opts.corpus_version || 'netqa_v2_ed8',
-    },
+    params,
     silentError: true,
   })
   return data

@@ -456,16 +456,46 @@
             class="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2"
             @click="showIngestAdvanced = !showIngestAdvanced"
           >
-            {{ showIngestAdvanced ? '收起高级选项' : '高级选项（语料版本号）' }}
+            {{ showIngestAdvanced ? '收起高级选项' : '高级选项（版本 / 第8版档案）' }}
           </button>
-          <div v-if="showIngestAdvanced" class="mt-2">
-            <label class="block text-xs text-[var(--text-muted)] mb-1">语料版本（corpus_version）</label>
-            <el-input
-              v-model="ingestForm.corpus_version"
-              size="small"
-              placeholder="默认 netqa_v2_ed8"
-              data-test="ingest-corpus-version"
-            />
+          <div v-if="showIngestAdvanced" class="mt-3 space-y-3">
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">语料版本（corpus_version）</label>
+              <el-input
+                v-model="ingestForm.corpus_version"
+                size="small"
+                placeholder="默认 netqa_v2_ed8"
+                data-test="ingest-corpus-version"
+              />
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-medium text-[var(--text-secondary)]">第 8 版教材档案（profile=ed8）</div>
+                <div class="text-[11px] text-[var(--text-muted)]">跳过前置页/附录A答案/附录B/尾页，自动升级语料版本</div>
+              </div>
+              <el-switch v-model="ingestForm.profile_ed8" data-test="ingest-profile-ed8" />
+            </div>
+            <template v-if="ingestForm.profile_ed8">
+              <div>
+                <label class="block text-xs text-[var(--text-muted)] mb-1">物理页→书页偏移（page_offset）</label>
+                <el-input-number
+                  v-model="ingestForm.page_offset"
+                  :min="-50"
+                  :max="50"
+                  size="small"
+                  controls-position="right"
+                  data-test="ingest-page-offset"
+                />
+                <p class="text-[11px] text-[var(--text-muted)] mt-1">书页 = PDF 物理页 − page_offset（先用 3 页小样校准）</p>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-medium text-[var(--text-secondary)]">释疑/习题：题干与解答隔离</div>
+                  <div class="text-[11px] text-[var(--text-muted)]">题干入检索，解答隔离不参与检索</div>
+                </div>
+                <el-switch v-model="ingestForm.qa_isolation" data-test="ingest-qa-isolation" />
+              </div>
+            </template>
           </div>
         </div>
 
@@ -624,9 +654,15 @@ const ingestMeta = ref<IngestMetaResp | null>(null)
 const ingestForm = ref<{
   source_type: IngestSourceType
   corpus_version: string
+  profile_ed8: boolean
+  page_offset: number
+  qa_isolation: boolean
 }>({
   source_type: 'slides',
   corpus_version: 'netqa_v2_ed8',
+  profile_ed8: false,
+  page_offset: 0,
+  qa_isolation: false,
 })
 const ingestSourceOptions = computed(() => {
   const allowed = ingestMeta.value?.source_types
@@ -684,9 +720,13 @@ async function submitNetqaIngest(): Promise<void> {
   ingesting.value = true
   ingestError.value = ''
   try {
+    const useEd8 = ingestForm.value.profile_ed8
     const res = await ingestNetqaDocument(ingestFile.value, {
       source_type: ingestForm.value.source_type,
       corpus_version: ingestForm.value.corpus_version.trim() || 'netqa_v2_ed8',
+      profile: useEd8 ? 'ed8' : null,
+      page_offset: useEd8 ? ingestForm.value.page_offset : undefined,
+      qa_isolation: useEd8 ? ingestForm.value.qa_isolation : undefined,
     })
     toast.success(
       `入库成功：《${res.filename}》共写入 ${res.documents} 份文档、${res.chunks} 个知识切片`
