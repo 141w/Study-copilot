@@ -31,6 +31,13 @@ SKIP_FOR_MAIN_RANGES: tuple[tuple[int, int], ...] = (
 CHAPTER_COUNT = 9
 MAIN_UNIT_TYPE = "section"   # retrieval.py 的 CONTINUOUS_UNITS 接受 section
 
+#: 3 页小样校准结果（2026-12-01，见 24-ED8-PAGE-OFFSET-CALIBRATION.md）：
+#: 正书 PDF 物理页 == 印刷书页，**page_offset = 0**。
+#: 依据：phys12=第1章(p.12)、phys455=第9章末习题(p.455)、phys456=附录A(p.456)、
+#: phys472=附录B(p.472)、phys483=附录C参考文献(p.483)。故 content 12–455 对齐，
+#: 跳过 1–11 前置页与 456–485 附录/索引：保留 444 页、跳过 41 页。
+DEFAULT_PAGE_OFFSET = 0
+
 # ── 释疑/习题：题干 vs 解答 物理隔离 ────────────────────────────────────
 #: 解答起始标记（行首）：【解答】/解答/【分析】/分析/解：/答：
 SOLUTION_MARKER_RE = re.compile(
@@ -84,5 +91,6 @@ def main_corpus_config() -> dict[str, Any]:
         "appendix_b_range": list(APPENDIX_B_RANGE),
         "chapter_count": CHAPTER_COUNT,
         "main_unit_type": MAIN_UNIT_TYPE,
+        "default_page_offset": DEFAULT_PAGE_OFFSET,
         "qa_isolation": {"solution_marker_regex": SOLUTION_MARKER_RE.pattern},
     }

@@ -30,3 +30,4 @@
 ## 5. 待办
 - [ ] Phase C 前把上述策略固化为 netqa_ingest.py --source-type textbook 的跳过页/去噪参数。
 - [ ] 用本校大纲补齐 00-教学大纲/；补 3–5 篇 RFC/Wireshark 快照到 04-在线资源/（B4）。
+- [x] **page_offset 已校准 = 0**（2026-12-01，物理页==书页，锚点 12/455/456/472/483 全对齐；详见 24-ED8-PAGE-OFFSET-CALIBRATION.md）。

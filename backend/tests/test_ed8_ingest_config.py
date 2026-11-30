@@ -48,5 +48,6 @@ def test_main_corpus_config_shape():
     assert cfg["corpus_version"] == "netqa_v2_ed8"
     assert cfg["content_range"] == [12, 455]
     assert cfg["chapter_count"] == 9
+    assert cfg["default_page_offset"] == 0
     assert len(cfg["skip_ranges"]) == 4
     assert "solution_marker_regex" in cfg["qa_isolation"]
