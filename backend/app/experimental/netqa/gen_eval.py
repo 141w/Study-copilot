@@ -207,3 +207,64 @@ def write_summary(scores_path: Path, out_dir: Path) -> dict[str, Any]:
             md.append(f"| {s} | {r.get('n', 0)} | {fmt(r.get('KR'))} | {fmt(r.get('SC'))} | {fmt(r.get('CA'))} | {fmt(r.get('HR'))} |")
     (out_dir / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return agg
+
+
+def _dim_stats(values: list[float]) -> dict[str, Any]:
+    n = len(values)
+    if n == 0:
+        return {"n": 0, "mean": None, "min": None, "max": None, "std": None}
+    mean = sum(values) / n
+    var = sum((v - mean) ** 2 for v in values) / n
+    return {"n": n, "mean": round(mean, 4), "min": round(min(values), 4),
+            "max": round(max(values), 4), "std": round(var ** 0.5, 4)}
+
+
+def calibration_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Judge 校准统计：各维分布 + 回退比例 + 可疑信号（供人工判断 Judge 是否合理）。"""
+    total = len(rows)
+    dims: dict[str, Any] = {}
+    for d in DIMS:
+        vals = [float(r[d]) for r in rows if isinstance(r.get(d), (int, float))]
+        dims[d] = _dim_stats(vals)
+    backends = {"judge": 0, "lexical": 0}
+    for r in rows:
+        b = r.get("backend")
+        if b in backends:
+            backends[b] += 1
+    fallback_ratio = round(backends["lexical"] / total, 4) if total else 0.0
+    warnings: list[str] = []
+    if total == 0:
+        warnings.append("无评分数据")
+    if fallback_ratio > 0.3:
+        warnings.append(f"词法回退比例偏高({fallback_ratio})：Judge 可能大量解析失败")
+    for d in DIMS:
+        st = dims[d]
+        if st["n"] and st["std"] == 0:
+            warnings.append(f"{d} 方差为 0：Judge 输出可能退化为常数")
+    kr = dims["KR"]
+    if kr["n"] and kr["mean"] == 0.0:
+        warnings.append("KR 全 0：检查 Judge 是否理解题意或概念映射缺失")
+    return {"total": total, "dims": dims, "backends": backends,
+            "fallback_ratio": fallback_ratio, "warnings": warnings}
+
+
+def write_calibration(rows: list[dict[str, Any]], out_dir: Path) -> dict[str, Any]:
+    """写出校准报告（calibration.json + calibration.md），供人工校准 Judge Prompt。"""
+    stats = calibration_stats(rows)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "calibration.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = ["# Judge 校准报告（30 题小样）", "",
+             f"- 样本数：{stats['total']}",
+             f"- Judge/词法回退：{stats['backends']}",
+             f"- 回退比例：{stats['fallback_ratio']}", ""]
+    if stats["warnings"]:
+        lines.append("**可疑信号：**")
+        lines += [f"- {w}" for w in stats["warnings"]]
+        lines.append("")
+    lines += ["| 维度 | n | mean | min | max | std |", "|---|---:|---:|---:|---:|---:|"]
+    for d in DIMS:
+        s = stats["dims"][d]
+        fmt = lambda x: "—" if x is None else f"{x}"  # noqa: E731
+        lines.append(f"| {d} | {s['n']} | {fmt(s['mean'])} | {fmt(s['min'])} | {fmt(s['max'])} | {fmt(s['std'])} |")
+    (out_dir / "calibration.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return stats

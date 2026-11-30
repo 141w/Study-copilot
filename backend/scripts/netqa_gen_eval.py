@@ -50,20 +50,32 @@ async def main() -> None:
     ap.add_argument("--user", default=None, help="已在模型设置配好 Key 的用户名（真实跑批必填）")
     ap.add_argument("--mock", action="store_true", help="不连库/不调模型，冒烟验证管线")
     ap.add_argument("--skip-judge", action="store_true")
+    ap.add_argument("--calibrate", type=int, default=0, help="校准模式：跑 N 题(默认30)并输出 calibration 报告")
     args = ap.parse_args()
+    limit = args.limit or (args.calibrate or 0)
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     gens_path = out_dir / "generations.jsonl"
     scores_path = out_dir / "scores.jsonl"
-    questions = gen_eval.load_questions(Path(args.dataset), args.limit)
+    questions = gen_eval.load_questions(Path(args.dataset), limit)
     print(f"loaded {len(questions)} questions; systems={args.systems}; mock={args.mock}")
+
+    def _write_calibration() -> dict[str, Any]:
+        srows = []
+        if scores_path.exists():
+            srows = [json.loads(l) for l in scores_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        stats = gen_eval.write_calibration(srows, out_dir)
+        print("calibration:", json.dumps(stats, ensure_ascii=False))
+        return stats
 
     if args.mock:
         await gen_eval.run_generation(args.systems, questions, _MockLLM(), _mock_search, gens_path, args.corpus_version)
         await gen_eval.run_judging(gens_path, None, scores_path, {})
         agg = gen_eval.write_summary(scores_path, out_dir)
         print("summary:", json.dumps(agg, ensure_ascii=False))
+        if args.calibrate:
+            _write_calibration()
         print("mock run ok ->", out_dir)
         return
 
@@ -92,6 +104,8 @@ async def main() -> None:
         await gen_eval.run_judging(gens_path, llm, scores_path, names_map)
     agg = gen_eval.write_summary(scores_path, out_dir)
     print("summary:", json.dumps(agg, ensure_ascii=False))
+    if args.calibrate:
+        _write_calibration()
     print("done ->", out_dir)
 
 

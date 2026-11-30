@@ -241,7 +241,7 @@ def read_docx_source(path: Path) -> str:
     return "\n\n".join(parts)
 
 
-def read_pdf_source(path: Path, max_pages: int = 60) -> str:
+def read_pdf_source(path: Path, max_pages: int | None = 60, page_filter: Any = None) -> str:
     """读 PDF 文本层（教材核心章）。
 
     用 PyMuPDF 而非 Docling：教材 PDF 走 Docling 会触发版面分析与 OCR 模型，
@@ -262,9 +262,12 @@ def read_pdf_source(path: Path, max_pages: int = 60) -> str:
     parts: list[str] = []
     try:
         for i, page in enumerate(doc):
-            if i >= max_pages:
+            if max_pages is not None and i >= max_pages:
                 logger.warning("%s: truncated at %d pages", path.name, max_pages)
                 break
+            # page_filter 收到的是「1-based 物理页」；True 表示跳过该页（如附录A答案页）
+            if page_filter is not None and page_filter(i + 1):
+                continue
             t = (page.get_text() or "").strip()
             if t:
                 parts.append(t)
@@ -279,6 +282,9 @@ def extract_units_from_document(
     *,
     doc_id: str,
     base_section: str | None = None,
+    page_filter: Any = None,
+    max_pages: int | None = 60,
+    qa_isolation: bool = False,
 ) -> list[dict[str, Any]]:
     """把一个非 PPTX/真题文件解析成与 PPTX 路径同构的 units。
 
@@ -292,7 +298,7 @@ def extract_units_from_document(
     elif suffix == ".docx":
         text = read_docx_source(path)
     elif suffix == ".pdf":
-        text = read_pdf_source(path)
+        text = read_pdf_source(path, max_pages=max_pages, page_filter=page_filter)
     elif suffix == ".doc":
         # 老 .doc 是复合文档，python-docx 读不了；交给系统 textutil（macOS）
         text = _read_legacy_doc(path)
@@ -326,25 +332,37 @@ def extract_units_from_document(
             section = _section_path_from_heading(piece, current_section)
             title = piece.strip().splitlines()[0][:80] if piece.strip() else ""
             low_text = len(piece.strip()) < 20
-            units.append(
-                {
-                    "doc_id": doc_id,
-                    "unit_type": "section",
-                    "ordinal": ordinal,
-                    "text": piece,
-                    "native_text": piece,
-                    "title": title,
-                    "unit_title": title,
-                    "section_path": section,
-                    "locator": {"para": ordinal, "source_file": path.name},
-                    "low_text": low_text,
-                    "native_low_text": low_text,
-                    "page": ordinal,
-                    "images": [],
-                    "ocr": {},
-                    "source_type": source_type,
-                }
-            )
+            unit = {
+                "doc_id": doc_id,
+                "unit_type": "section",
+                "ordinal": ordinal,
+                "text": piece,
+                "native_text": piece,
+                "title": title,
+                "unit_title": title,
+                "section_path": section,
+                "locator": {"para": ordinal, "source_file": path.name},
+                "low_text": low_text,
+                "native_low_text": low_text,
+                "page": ordinal,
+                "images": [],
+                "ocr": {},
+                "source_type": source_type,
+            }
+            if qa_isolation:
+                # 释疑/习题：题干入 content（检索），解答隔离入 answer（不进检索）
+                from app.experimental.netqa import ed8_ingest_config as _ed8
+
+                qa = _ed8.split_qa(piece)
+                if qa["answer"]:
+                    unit["answer"] = qa["answer"]
+                    unit["analysis"] = None
+                    if qa["question"]:
+                        unit["text"] = qa["question"]
+                        unit["native_text"] = qa["question"]
+                        unit["title"] = qa["question"].splitlines()[0][:80]
+                        unit["unit_title"] = unit["title"]
+            units.append(unit)
     return units
 
 
@@ -380,6 +398,9 @@ def build_documents_for_sources(
     version: str,
     doc_id_fn: Any,
     sha256_file_fn: Any,
+    page_filter: Any = None,
+    max_pages: int | None = 60,
+    qa_isolation: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """批量解析多源文件，返回 (documents, units)。
 
@@ -394,7 +415,8 @@ def build_documents_for_sources(
         digest = sha256_file_fn(path)
         did = doc_id_fn(path.name, digest)
         units = extract_units_from_document(
-            path, source_type, doc_id=did, base_section=path.stem
+            path, source_type, doc_id=did, base_section=path.stem,
+            page_filter=page_filter, max_pages=max_pages, qa_isolation=qa_isolation,
         )
         if not units:
             continue

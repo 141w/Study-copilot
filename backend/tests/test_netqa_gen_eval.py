@@ -123,3 +123,35 @@ def test_write_summary(tmp_path):
     assert (tmp_path / "summary.json").exists() and (tmp_path / "summary.md").exists()
     md = (tmp_path / "summary.md").read_text(encoding="utf-8")
     assert "G3" in md and "KR" in md
+
+
+def test_calibration_stats_flags():
+    rows = [
+        {"system": "G1", "id": "q1", "KR": 0.8, "SC": 0.7, "CA": 1.0, "HR": 0.1, "backend": "judge"},
+        {"system": "G1", "id": "q2", "KR": 0.6, "SC": 0.5, "CA": 1.0, "HR": 0.2, "backend": "judge"},
+        {"system": "G1", "id": "q3", "KR": None, "SC": None, "CA": 1.0, "HR": None, "backend": "lexical"},
+    ]
+    st = ge.calibration_stats(rows)
+    assert st["total"] == 3
+    assert st["backends"]["judge"] == 2 and st["backends"]["lexical"] == 1
+    assert st["fallback_ratio"] == 0.3333
+    assert st["dims"]["KR"]["n"] == 2 and st["dims"]["KR"]["mean"] == 0.7
+    # CA 全 1 -> 方差 0 -> 应告警
+    assert any("CA" in w and "方差" in w for w in st["warnings"])
+
+
+def test_calibration_zero_and_empty():
+    assert ge.calibration_stats([])["warnings"][0] == "无评分数据"
+    rows = [{"system": "G0", "id": "q", "KR": 0.0, "SC": 0.0, "CA": 0.0, "HR": 0.0, "backend": "judge"}]
+    st = ge.calibration_stats(rows)
+    assert any("KR 全 0" in w for w in st["warnings"])
+
+
+def test_write_calibration_files(tmp_path):
+    rows = [{"system": "G1", "id": "q1", "KR": 0.8, "SC": 0.7, "CA": 1.0, "HR": 0.1, "backend": "judge"}]
+    st = ge.write_calibration(rows, tmp_path)
+    assert st["total"] == 1
+    assert (tmp_path / "calibration.json").exists()
+    md = (tmp_path / "calibration.md").read_text(encoding="utf-8")
+    assert "Judge 校准报告" in md and "KR" in md
+

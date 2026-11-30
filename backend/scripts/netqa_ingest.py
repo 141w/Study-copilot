@@ -152,10 +152,35 @@ class _OcrWithOverrides:
         return self.base(blob, ext)
 
 
+def make_page_filter(profile: str | None, page_offset: int = 0):
+    """返回 PDF 物理页过滤器：profile='ed8' 时按 ed8_ingest_config 跳过前置页/附录A/B/尾页。
+
+    收到的 physical_page 为 1-based；换算 book_page = physical_page - page_offset。
+    """
+    if profile != "ed8":
+        return None
+    from app.experimental.netqa import ed8_ingest_config as ed8
+
+    def _skip(physical_page: int) -> bool:
+        return ed8.should_skip_for_main(physical_page - page_offset)
+
+    return _skip
+
+
+def resolve_profile_version(profile: str | None, version: str) -> str:
+    """profile=ed8 且调用方未显式改 version（仍是默认 netqa_v1）时，升为 netqa_v2_ed8。"""
+    if profile == "ed8" and version == "netqa_v1":
+        return "netqa_v2_ed8"
+    return version
+
+
 def build_units(
     files: list[tuple[Path, str]],
     ocr: Any | None,
     ocr_threshold: int,
+    page_filter: Any = None,
+    max_pages: int | None = 60,
+    qa_isolation: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (documents, units, chunks).
 
@@ -178,6 +203,9 @@ def build_units(
             version="",
             doc_id_fn=doc_id_for,
             sha256_file_fn=sha256_file,
+            page_filter=page_filter,
+            max_pages=max_pages,
+            qa_isolation=qa_isolation,
         )
         documents.extend(m_docs)
         # 多源 units 也要过切块器与面包屑注入，与 PPTX 路径完全同构
@@ -566,6 +594,8 @@ async def write_db(
                         locator=u.get("locator") or {},
                         low_text=bool(u.get("low_text")),
                         char_count=len(u.get("text") or ""),
+                        answer=u.get("answer"),
+                        analysis=u.get("analysis"),
                         metadata_={
                             "native_chars": len(u.get("native_text") or ""),
                             "native_low_text": bool(u.get("native_low_text")),
@@ -609,7 +639,30 @@ async def main() -> None:
         action="store_true",
         help="同时收 .pptx 课件（混合批：课件 + 指定新源一起入库）",
     )
+    ap.add_argument(
+        "--profile",
+        default=None,
+        choices=[None, "ed8"],
+        help="入库档案：ed8 = 按 ed8_ingest_config 跳过前置页/附录A答案/附录B/尾页，并自动升级语料版本",
+    )
+    ap.add_argument(
+        "--page-offset",
+        type=int,
+        default=0,
+        help="PDF 物理页(1-based) 与书页的偏移：book_page = physical_page - offset（ed8 用）",
+    )
+    ap.add_argument(
+        "--qa-isolation",
+        action="store_true",
+        help="释疑/习题：题干入 content、解答隔离入 answer（不参与检索）",
+    )
     args = ap.parse_args()
+
+    # profile=ed8：自动升级语料版本（未显式改 --version 时）
+    args.version = resolve_profile_version(args.profile, args.version)
+    page_filter = make_page_filter(args.profile, args.page_offset)
+    # ed8 正书需覆盖第 1-9 章（远超默认 60 页），取消页数上限
+    profile_max_pages = None if args.profile == "ed8" else 60
 
     corpus = Path(args.corpus)
     files = discover_source_files(
@@ -633,7 +686,10 @@ async def main() -> None:
     if ocr is not None and override_arg:
         data = json.loads(Path(override_arg).read_text(encoding="utf-8"))
         ocr = _OcrWithOverrides(ocr, {str(k): str(v) for k, v in data.items()})
-    documents, units, chunks = build_units(files, ocr, args.ocr_threshold)
+    documents, units, chunks = build_units(
+        files, ocr, args.ocr_threshold,
+        page_filter=page_filter, max_pages=profile_max_pages, qa_isolation=args.qa_isolation,
+    )
     corpus_hash = sha256_text(
         "\n".join(f"{d['filename']}:{d['file_sha256']}" for d in documents)
     )

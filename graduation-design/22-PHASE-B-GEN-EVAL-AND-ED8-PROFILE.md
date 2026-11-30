@@ -68,3 +68,34 @@ python scripts/netqa_gen_eval.py --user <已配置Key的账号>
 - ⏳ 真实 G0–G3 百题跑批 **待 B5 主力模型冻结 + 真实 Key**（用户本机执行上面第 2/3 步）。
 - ⏳ 入库脚本接入 `--profile ed8` 读取本配置（Phase C 落地）。
 - ⏳ 盲审人员与金标子图按 23 号模板组织（B6）。
+---
+
+## 七、Phase C 前置联调（2026-11-30 续）
+
+为让 Phase C 零返工，已把「ed8 入库接线」与「Judge 校准」提前联调打通（mock/单测验证，不依赖真实模型）：
+
+### 7.1 ed8 入库接线（netqa_ingest.py）
+新增参数：
+```bash
+python scripts/netqa_ingest.py --corpus <dir> --out <dir> --write-db --profile ed8 --page-offset <N> --qa-isolation --source-type textbook
+```
+- `--profile ed8`：按 ed8_ingest_config 过滤 PDF 物理页（跳过 1-11 前置页 / 456-471 附录A答案 / 472-482 附录B / 483-485 尾页），并自动把语料版本升为 netqa_v2_ed8；`--page-offset N` 用于把物理页换算成书页（book_page = physical_page - N，Phase C 用 3 页小样校准 N）。
+- `--qa-isolation`：释疑/习题按 split_qa 把题干入 text（参与检索）、解答隔离入 ExpNetqaUnit.answer（不参与检索）。
+- 底层 document_sources 的 read_pdf_source / extract_units_from_document / build_documents_for_sources 已支持 page_filter / max_pages / qa_isolation（默认值不变，向后兼容）。
+
+### 7.2 Judge 校准（netqa_gen_eval.py --calibrate）
+```bash
+python scripts/netqa_gen_eval.py --user <账号> --calibrate 30   # 真实校准 30 题
+python scripts/netqa_gen_eval.py --mock --calibrate 3           # 冒烟
+```
+- `--calibrate N`：跑 N 题后额外输出 calibration.json / calibration.md：各维 n/mean/min/max/std、Judge vs 词法回退计数与比例、可疑信号（回退比例>0.3、某维方差为 0、KR 全 0 等），供人工判断 Judge Prompt 是否需调整。
+
+### 7.3 联调验证
+- 新增 tests/test_netqa_ed8_wiring.py（4 例：profile 页过滤 / 偏移 / QA 隔离 / PDF 页过滤）；tests/test_netqa_gen_eval.py 增补校准统计 3 例。
+- `--mock --calibrate 3` 冒烟：产出 generations/scores/summary + calibration.json/md 正常。
+- 全量 pytest 1177 passed / cov 76.6%、mypy 0、ruff 0。
+
+### 7.4 仍属 Phase C（待 B5 / B4）
+- 真实语料入库（需 B4 素材 + 3 页小样校准 --page-offset）。
+- 真实 G0-G3 百题跑批与 30 题人工 κ（需 B5 模型冻结）。
+
