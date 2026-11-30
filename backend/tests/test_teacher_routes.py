@@ -138,3 +138,29 @@ async def test_ingest_endpoints(tclient):
         files = {"file": ("f.txt", b"hello", "text/plain")}
         r = await tclient.post("/api/teacher/ingest", params={"source_type": "textbook"}, files=files)
         assert r.status_code == 422
+
+@pytest.mark.asyncio
+async def test_ingest_profile_param_passthrough(tclient):
+    captured: dict = {}
+
+    async def _fake(**kwargs):
+        captured.update(kwargs)
+        return {"ok": True, "document_ids": ["d1"], "chunks": 1, "profile": kwargs.get("profile")}
+
+    with ExitStack() as st:
+        st.enter_context(patch("app.experimental.netqa.ingest_service.ingest_upload", new=_fake))
+        st.enter_context(patch("app.experimental.netqa.actions.write_audit", new=AsyncMock(return_value=None)))
+        files = {"file": ("b.pdf", b"x", "application/pdf")}
+        r = await tclient.post(
+            "/api/teacher/ingest",
+            params={"source_type": "textbook", "profile": "ed8", "page_offset": "3", "qa_isolation": "true"},
+            files=files,
+        )
+    assert r.status_code == 200
+    assert captured.get("profile") == "ed8"
+    assert captured.get("page_offset") == 3
+    assert captured.get("qa_isolation") is True
+    files2 = {"file": ("b.pdf", b"x", "application/pdf")}
+    r2 = await tclient.post("/api/teacher/ingest", params={"source_type": "textbook", "profile": "bogus"}, files=files2)
+    assert r2.status_code == 422
+

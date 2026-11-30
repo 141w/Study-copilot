@@ -296,6 +296,9 @@ async def ingest_upload(
     file: UploadFile = File(...),
     source_type: str = Query(..., pattern="^(syllabus|textbook|online|slides)$"),
     corpus_version: str = Query("netqa_v2_ed8"),
+    profile: str | None = Query(None, pattern="^ed8$", description="ed8=第8版页过滤+QA隔离+版本升级"),
+    page_offset: int = Query(0, ge=-50, le=50, description="书页 = PDF物理页 - page_offset（profile=ed8 用）"),
+    qa_isolation: bool = Query(False, description="释疑/习题：题干入 content、解答隔离入 answer"),
     current_user: User = Depends(require_teacher),
 ) -> dict[str, Any]:
     """教师在五源库 Tab 上传资料并触发增量解析入库。
@@ -303,6 +306,7 @@ async def ingest_upload(
     采用与 scripts/netqa_ingest.py 完全一致的解析→切块→embedding→落库管线，
     幂等（同内容 doc_id 稳定，重复上传会覆盖）。解析 + 向量化属 CPU 密集，
     单文件同步执行、通常数秒内返回；超大文件建议走 CLI 批处理。
+    profile=ed8 时按 ed8_ingest_config 跳过前置页/附录A答案/附录B/尾页，并自动升级语料版本。
     """
     content = await file.read()
     try:
@@ -311,6 +315,9 @@ async def ingest_upload(
             content=content,
             source_type=source_type,
             corpus_version=corpus_version,
+            profile=profile,
+            page_offset=page_offset,
+            qa_isolation=qa_isolation,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -330,6 +337,8 @@ async def ingest_upload(
             payload={
                 "filename": res.get("filename"),
                 "source_type": source_type,
+                "profile": res.get("profile"),
+                "qa_isolation": res.get("qa_isolation"),
                 "chunks": res.get("chunks"),
             },
             validation_passed=True,

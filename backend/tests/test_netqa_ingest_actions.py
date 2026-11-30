@@ -41,6 +41,7 @@ async def _mk_relation(db, sid, tid, rtype, strength="weak", status="pending"):
 
 class _FakeMod:
     called = False
+    last_kwargs: dict = {}
 
     class VisionOCR:
         def __init__(self):
@@ -50,7 +51,18 @@ class _FakeMod:
             return True
 
     @staticmethod
-    def build_units(files, ocr, threshold):
+    def resolve_profile_version(profile, version):
+        return "netqa_v2_ed8" if profile == "ed8" and version == "netqa_v1" else version
+
+    @staticmethod
+    def make_page_filter(profile, offset=0):
+        if profile != "ed8":
+            return None
+        return lambda p: p == 1
+
+    @staticmethod
+    def build_units(files, ocr, threshold, page_filter=None, max_pages=60, qa_isolation=False):
+        _FakeMod.last_kwargs = {"page_filter": page_filter, "max_pages": max_pages, "qa_isolation": qa_isolation}
         docs = [{"id": "d1", "user_id": "corpus", "filename": "f.txt", "source_type": "",
                  "file_sha256": "x", "page_count": 1, "char_count": 5, "status": "ready"}]
         units = [{"doc_id": "d1", "unit_type": "section", "ordinal": 1, "text": "hello"}]
@@ -90,6 +102,26 @@ async def test_ingest_success_textbook_and_slides():
     with patch.object(ing, "_load_script_module", return_value=_FakeMod):
         res2 = await ing.ingest_upload(filename="deck.pptx", content=b"x", source_type="slides", corpus_version="v2")
     assert res2["source_type"] == "slides"
+
+
+@pytest.mark.asyncio
+async def test_ingest_profile_ed8_passthrough():
+    _FakeMod.last_kwargs = {}
+    with patch.object(ing, "_load_script_module", return_value=_FakeMod):
+        res = await ing.ingest_upload(
+            filename="book.pdf", content=b"x", source_type="textbook",
+            corpus_version="netqa_v1", profile="ed8", page_offset=3, qa_isolation=True,
+        )
+    assert res["profile"] == "ed8" and res["corpus_version"] == "netqa_v2_ed8"
+    assert _FakeMod.last_kwargs["qa_isolation"] is True
+    assert _FakeMod.last_kwargs["max_pages"] is None
+    assert _FakeMod.last_kwargs["page_filter"] is not None
+    with pytest.raises(ValueError):
+        await ing.ingest_upload(
+            filename="a.txt", content=b"x", source_type="textbook",
+            corpus_version="v", profile="bogus",
+        )
+
 
 
 # ── actions: write_audit / list ──────────────────────────────────────────

@@ -424,19 +424,21 @@ python scripts/dual_role_admin.py seed-course \
 - `GET /api/teacher/ingest/meta` → `{ ok:true, source_types:['syllabus','textbook','online','slides'], extensions:['docx','md','markdown','pdf','pptx','txt'], note }`
 - `POST /api/teacher/ingest`（multipart/form-data，require_teacher）
   - form 字段：`file`（必填）
-  - query 参数：`source_type`（必填，枚举 `syllabus|textbook|online|slides`）、`corpus_version`（默认 `netqa_v2_ed8`）
+  - query 参数：`source_type`（必填，枚举 `syllabus|textbook|online|slides`）、`corpus_version`（默认 `netqa_v2_ed8`）、`profile`（可选，仅 `ed8`：第8版页过滤+QA隔离+版本升级）、`page_offset`（int，默认 0：书页=PDF物理页-offset，ed8 用）、`qa_isolation`（bool，默认 false：题干入 content、解答隔离入 answer）
   - 响应：
 ```ts
 {
   ok: true; filename: string; source_type: string; corpus_version: string;
   documents: number; units: number; chunks: number;
   document_ids: string[]; char_count: number;
+  profile: string | null; page_offset: number; qa_isolation: boolean;
 }
 ```
   - 采用与 CLI 完全一致的解析→切块→embedding→落库管线，**幂等**（同内容 doc_id 稳定，重复上传覆盖）；单文件同步执行（数秒）。失败：422（类型/扩展名非法）或 502（解析/向量化异常）。
   - 落库后写一条 `IngestCorpusAction` 审计（可在 `GET /api/teacher/actions` 时间线看到）。
   - 上传成功后前端刷新 `GET /api/experimental/netqa/documents` 即可看到新文档与五源统计变化。
   - exam(真题) 不入本接口，走既有真题脚本。
+  - **ed8 专用上传**：传 `profile=ed8`（可配 `page_offset`、`qa_isolation=true`）→ 后端按《第8版》跳过前置页/附录A答案/附录B/尾页并自动把 `corpus_version` 升为 `netqa_v2_ed8`；释疑类上传建议同时 `qa_isolation=true`。非法 profile 返回 422。
 
 ### A.3 本体报告字段 & 子图 query 参数（均满足，附字段映射表）
 

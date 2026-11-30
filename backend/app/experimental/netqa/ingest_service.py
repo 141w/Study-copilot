@@ -26,6 +26,9 @@ INGEST_SOURCE_TYPES: tuple[str, ...] = (*SUPPORTED_SOURCE_TYPES, "slides")
 #: 上传允许的扩展名（与 document_sources / pptx 解析一致）。
 INGEST_ALLOWED_EXTS: set[str] = {"pdf", "docx", "pptx", "txt", "md", "markdown"}
 
+#: 支持的入库档案（profile）：ed8 = 第8版教材专用页过滤 + QA 隔离 + 版本升级。
+INGEST_PROFILES: tuple[str, ...] = ("ed8",)
+
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 _SCRIPT_PATH = _BACKEND_ROOT / "scripts" / "netqa_ingest.py"
 _module: Any | None = None
@@ -61,15 +64,25 @@ async def ingest_upload(
     content: bytes,
     source_type: str,
     corpus_version: str,
+    profile: str | None = None,
+    page_offset: int = 0,
+    qa_isolation: bool = False,
 ) -> dict[str, Any]:
     """解析并入库一个上传文件，返回统计摘要。
 
+    profile="ed8" 时按 ed8_ingest_config 过滤 PDF 物理页（跳前置页/附录A答案/附录B/尾页）、
+    自动升级语料版本、并按 qa_isolation 做释疑题干/解答隔离。
+
     Raises:
-        ValueError: source_type / 扩展名非法，或解析后无有效单元。
+        ValueError: source_type / profile / 扩展名非法，或解析后无有效单元。
     """
     if source_type not in INGEST_SOURCE_TYPES:
         raise ValueError(
             "非法 source_type：" + source_type + "（可选：" + ", ".join(INGEST_SOURCE_TYPES) + "）"
+        )
+    if profile is not None and profile not in INGEST_PROFILES:
+        raise ValueError(
+            "非法 profile：" + str(profile) + "（可选：" + ", ".join(INGEST_PROFILES) + "）"
         )
     if not is_allowed(filename):
         raise ValueError(
@@ -96,7 +109,18 @@ async def ingest_upload(
             except Exception:
                 ocr = None
 
-        documents, units, chunks = mod.build_units(files, ocr, 60)
+        # profile=ed8：解析出页过滤器 + 版本升级 + 页数上限（未装对应函数的旧脚本安全回退）
+        resolve_ver = getattr(mod, "resolve_profile_version", None)
+        if resolve_ver is not None:
+            corpus_version = resolve_ver(profile, corpus_version)
+        make_pf = getattr(mod, "make_page_filter", None)
+        page_filter = make_pf(profile, page_offset) if make_pf is not None else None
+        profile_max_pages = None if profile == "ed8" else 60
+
+        documents, units, chunks = mod.build_units(
+            files, ocr, 60,
+            page_filter=page_filter, max_pages=profile_max_pages, qa_isolation=qa_isolation,
+        )
         if not units:
             raise ValueError("解析后没有可入库的文本单元（文件可能为空或不可读）")
 
@@ -118,6 +142,9 @@ async def ingest_upload(
         "chunks": len(chunks),
         "document_ids": [d["id"] for d in documents],
         "char_count": sum(len(c.get("content") or "") for c in chunks),
+        "profile": profile,
+        "page_offset": page_offset,
+        "qa_isolation": qa_isolation,
     }
 
 
@@ -125,5 +152,6 @@ def ingest_supported_meta() -> dict[str, Any]:
     return {
         "source_types": list(INGEST_SOURCE_TYPES),
         "extensions": sorted(INGEST_ALLOWED_EXTS),
-        "note": "exam(真题) 走既有 netqa_exam_ingest 脚本，不在本接口范围",
+        "profiles": list(INGEST_PROFILES),
+        "note": "exam(真题) 走既有 netqa_exam_ingest 脚本，不在本接口范围；profile=ed8 走第8版页过滤+QA隔离",
     }

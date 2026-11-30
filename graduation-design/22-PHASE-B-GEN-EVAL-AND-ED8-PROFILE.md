@@ -82,6 +82,7 @@ python scripts/netqa_ingest.py --corpus <dir> --out <dir> --write-db --profile e
 - `--profile ed8`：按 ed8_ingest_config 过滤 PDF 物理页（跳过 1-11 前置页 / 456-471 附录A答案 / 472-482 附录B / 483-485 尾页），并自动把语料版本升为 netqa_v2_ed8；`--page-offset N` 用于把物理页换算成书页（book_page = physical_page - N，Phase C 用 3 页小样校准 N）。
 - `--qa-isolation`：释疑/习题按 split_qa 把题干入 text（参与检索）、解答隔离入 ExpNetqaUnit.answer（不参与检索）。
 - 底层 document_sources 的 read_pdf_source / extract_units_from_document / build_documents_for_sources 已支持 page_filter / max_pages / qa_isolation（默认值不变，向后兼容）。
+- 教师端上传接口 `POST /api/teacher/ingest` 已透传 `profile / page_offset / qa_isolation`（并写入 IngestCorpusAction 审计）；`GET /api/teacher/ingest/meta` 返回 `profiles`，教师 UI 可直接触发 ed8 入库。
 
 ### 7.2 Judge 校准（netqa_gen_eval.py --calibrate）
 ```bash
