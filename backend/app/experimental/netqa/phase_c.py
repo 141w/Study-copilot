@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -115,6 +116,20 @@ def diff_metric_results(
         if abs(b[key] - c[key]) > tol:
             diffs.append({"key": key, "baseline": b[key], "current": c[key], "reason": "changed"})
     return diffs
+
+
+def prepare_eval_workdir(work_dir: Path, canonical_questions: Path) -> Path:
+    """为 netqa_eval 准备一个独立的产物目录（软链 questions.jsonl）。
+
+    目的：让每次评测的结果写到独立目录，**绝不覆盖** canonical 的
+    netqa_eval_v1/results.json（13 号基线留证），同时复用同一题集。
+    """
+    d = Path(work_dir) / "netqa_eval_v1"
+    d.mkdir(parents=True, exist_ok=True)
+    target = d / "questions.jsonl"
+    if not target.exists() and Path(canonical_questions).exists():
+        os.symlink(str(canonical_questions), str(target))
+    return d
 
 
 def phase_c_steps(

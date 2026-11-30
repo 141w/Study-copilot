@@ -25,13 +25,14 @@ import argparse
 import asyncio
 import json
 import math
+import os
 import time
 from collections import defaultdict
-import os
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import text
+
 from app.db.database import AsyncSessionLocal
 from app.experimental.netqa.retrieval import search
 
@@ -40,7 +41,7 @@ from app.experimental.netqa.retrieval import search
 # 恰好命中，容器里则必然 FileNotFoundError（计划 §4 工程接线规范第 2 条）。
 # 与 router.py:41 同一套写法，并允许用 NETQA_ARTIFACT_DIR 覆盖
 # （git worktree / 容器里产物可能不在本 checkout 内）。
-_BACKEND_ROOT = Path(__file__).resolve().parents[2]
+_BACKEND_ROOT = Path(__file__).resolve().parents[1]
 _REPO_ROOT = _BACKEND_ROOT.parent
 _DEFAULT_ARTIFACT_DIR = _REPO_ROOT / "graduation-design" / "netqa_corpus" / "_derived"
 ARTIFACT_DIR = Path(os.getenv("NETQA_ARTIFACT_DIR") or _DEFAULT_ARTIFACT_DIR)
@@ -97,7 +98,6 @@ async def evaluate_model(
 
     async with AsyncSessionLocal() as sess:
         for q in questions:
-            qid = q["id"]
             subset = q["subset"]
             query = q["query"]
             targets = set(q.get("target_concepts") or [])

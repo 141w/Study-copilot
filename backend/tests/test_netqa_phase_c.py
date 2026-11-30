@@ -69,3 +69,16 @@ def test_phase_c_steps_contains_key_markers(tmp_path):
     assert "第8版教材正书" in text
     assert "缺失" in text  # syllabus/online 缺失
     assert "生成层评测" in text
+
+
+def test_prepare_eval_workdir_symlinks_questions(tmp_path):
+    canon = tmp_path / "canon" / "netqa_eval_v1"
+    canon.mkdir(parents=True)
+    q = canon / "questions.jsonl"
+    q.write_text('{"id":"1"}\n', encoding="utf-8")
+    work = tmp_path / "work"
+    d = phase_c.prepare_eval_workdir(work, q)
+    assert (d / "questions.jsonl").exists()
+    assert (d / "questions.jsonl").read_text(encoding="utf-8").strip() == '{"id":"1"}'
+    assert phase_c.prepare_eval_workdir(work, q) == d
+

@@ -45,11 +45,12 @@ def _read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def _run(cmd: list[str], timeout: int) -> dict:
+def _run(cmd: list[str], timeout: int, artifact_dir: Path | None = None) -> dict:
     print("[run]", " ".join(cmd))
     t0 = time.monotonic()
+    env = {**os.environ, "NETQA_ARTIFACT_DIR": str(artifact_dir or ARTIFACT_DIR)}
     try:
-        p = subprocess.run(cmd, cwd=str(_BACKEND_ROOT), capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, cwd=str(_BACKEND_ROOT), capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired as exc:
         return {"ok": False, "error": f"timeout after {timeout}s", "elapsed": round(time.monotonic() - t0, 2), "stderr": str(exc)[:500]}
     dur = round(time.monotonic() - t0, 2)
@@ -115,13 +116,16 @@ def main() -> int:
 
     manifest: dict = {"started_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "corpus_root": str(corpus_root),
                       "page_offset": args.page_offset, "jobs": [], "steps": {}, "drift": None, "status": "ok"}
-    eval_results = ARTIFACT_DIR / "netqa_eval_v1" / "results.json"
+    # 评测产物写独立目录，绝不覆盖 canonical 的 netqa_eval_v1/results.json（13 号基线）
+    eval_work = out / "eval_work"
+    eval_dir = phase_c.prepare_eval_workdir(eval_work, ARTIFACT_DIR / "netqa_eval_v1" / "questions.jsonl")
+    eval_results = eval_dir / "results.json"
     baseline_path = out / "v1_baseline_results.json"
 
     try:
         # 1) v1 基线留证
         if not args.skip_baseline:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS], args.timeout)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS], args.timeout, artifact_dir=eval_work)
             manifest["steps"]["baseline"] = r
             if not r["ok"]:
                 raise SystemExit("基线留证失败")
@@ -172,13 +176,15 @@ def main() -> int:
 
         # 3) v1 零漂移复核
         if baseline is not None:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS], args.timeout)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS], args.timeout, artifact_dir=eval_work)
             manifest["steps"]["post_v1"] = r
             current = _read_json(eval_results)
             diffs = phase_c.diff_metric_results(baseline, current or {})
             manifest["drift"] = {"zero_drift": len(diffs) == 0, "diffs": diffs[:20]}
             if diffs:
                 manifest["status"] = "drift_detected"
+                if current is not None:
+                    (out / "drift_current_results.json").write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
                 print("[DRIFT]", diffs[:5])
                 (out / "phase_c_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
                 raise SystemExit("v1 基线出现漂移，终止")
@@ -186,7 +192,7 @@ def main() -> int:
 
         # 4) v2 评测
         if not args.skip_v2_eval:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V2_VERSION], args.timeout)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V2_VERSION], args.timeout, artifact_dir=eval_work)
             manifest["steps"]["v2_eval"] = r
             cur = _read_json(eval_results)
             if cur is not None:
