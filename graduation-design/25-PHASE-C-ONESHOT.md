@@ -112,6 +112,12 @@ DB：`netqa_v2_ed8` 2 文档；总 chunks 2820 → **10013**。耗时：正书 1
 - 产物：`_derived/phase_c/deterministic_baseline.json` / `.md`。
 - 与旧 HNSW 基线（13 号报告值）相比有 12 项 ≤0.005 的差异（旧值为 HNSW 近似产物）：论文**应以本确定性基线为准**，并在方法学中说明评测采用精确检索以保证可复现。
 - 自此 `phase_c` 的「v1 零漂移」门禁在 exact 模式下具备逐位复现意义（无论库中是否另有 v2 数据）。
+### 7.7 空跑端到端验证（2026-12-01，`--skip-ingest`）
+`python scripts/netqa_phase_c.py --skip-ingest` 实测通过：
+- baseline(exact) 50.4s → post_v1(exact) 49.0s → **v1 零漂移 `diffs=[]`** → v2 评测（空语料）7.8s 正常返回全 0；`status=ok`、`PHASE_C_EXIT=0`。
+- 空跑产出的 `v1_baseline_results.json` 与 `deterministic_baseline.json` **0 差异**；canonical `results.json` 未被动（sha256 `247f42f6…`）。
+- 说明：编排、隔离产物目录、exact 门禁、空语料 v2 评测均端到端无误。
+
 
 
 
