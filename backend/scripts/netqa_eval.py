@@ -81,6 +81,7 @@ async def evaluate_model(
     top_k: int = 5,
     max_tokens: int = 1500,
     corpus_version: str | list[str] | tuple[str, ...] | None = None,
+    exact: bool = False,
 ) -> dict[str, Any]:
     print(f"\n>>> Running Evaluation for Mode: {mode.upper()} ({len(questions)} questions) ...")
     t0 = time.perf_counter()
@@ -113,6 +114,7 @@ async def evaluate_model(
                 source_type="slides",
                 corpus_version=corpus_version,
                 session=sess,
+                exact_search=exact,
             )
             lat_ms = (time.perf_counter() - start_t) * 1000.0
             latencies.append(lat_ms)
@@ -184,6 +186,7 @@ async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--modes", nargs="+", default=["dense", "hybrid", "graph", "contrast", "scaffold", "full"])
     parser.add_argument("--limit", type=int, default=0, help="Limit number of questions (0=all 100)")
+    parser.add_argument("--exact-search", action="store_true", help="确定性精确检索（关 ANN，评测可复现）")
     parser.add_argument(
         "--corpus-version",
         default=None,
@@ -219,7 +222,7 @@ async def main():
 
     for m in args.modes:
         metrics = await evaluate_model(
-            m, questions, chunk_concepts, corpus_version=args.corpus_version
+            m, questions, chunk_concepts, corpus_version=args.corpus_version, exact=args.exact_search
         )
         all_results[m] = {
             "name": mode_names.get(m, m),

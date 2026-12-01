@@ -82,9 +82,11 @@ def main() -> int:
     ap.add_argument("--user", default=None)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--strict", action="store_true", help="任一入库源缺失即失败")
+    ap.add_argument("--no-exact-eval", action="store_true", help="关闭确定性精确检索（默认开启，v1 零漂移门禁需开启）")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--timeout", type=int, default=3600)
     args = ap.parse_args()
+    exact = not args.no_exact_eval
 
     corpus_root = Path(args.corpus_root)
     out = Path(args.out)
@@ -97,7 +99,7 @@ def main() -> int:
         for s in phase_c.phase_c_steps(corpus_root, args.page_offset, args.with_gen_eval):
             print(" ", s)
         print("=== 计划命令 ===")
-        print("[baseline]", py, "scripts/netqa_eval.py --corpus-version", phase_c.V1_VERSIONS)
+        print("[baseline]", py, "scripts/netqa_eval.py --corpus-version", phase_c.V1_VERSIONS, "--exact-search" if exact else "")
         for j in jobs:
             cmd = [py, "scripts/netqa_ingest.py", "--corpus", j["corpus"] or "<stage: " + ", ".join(Path(x).name for x in j["files"]) + ">",
                    "--out", f"{out}/netqa_ingest_{j['key']}", "--version", phase_c.V2_VERSION, "--write-db",
@@ -108,8 +110,8 @@ def main() -> int:
                 cmd += ["--qa-isolation"]
             tag = "" if j["available"] else "  (缺失->跳过)"
             print("[ingest]", " ".join(cmd), tag)
-        print("[post-v1 ]", py, "scripts/netqa_eval.py --corpus-version", phase_c.V1_VERSIONS, "(zero-drift check)")
-        print("[v2-eval ]", py, "scripts/netqa_eval.py --corpus-version", phase_c.V2_VERSION)
+        print("[post-v1 ]", py, "scripts/netqa_eval.py --corpus-version", phase_c.V1_VERSIONS, "--exact-search" if exact else "", "(zero-drift check)")
+        print("[v2-eval ]", py, "scripts/netqa_eval.py --corpus-version", phase_c.V2_VERSION, "--exact-search" if exact else "")
         if args.with_gen_eval:
             print("[gen-eval]", py, "scripts/netqa_gen_eval.py --corpus-version", phase_c.V2_VERSION, "--user", args.user or "<账号>")
         return 0
@@ -125,7 +127,7 @@ def main() -> int:
     try:
         # 1) v1 基线留证
         if not args.skip_baseline:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS], args.timeout, artifact_dir=eval_work)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS, *(["--exact-search"] if exact else [])], args.timeout, artifact_dir=eval_work)
             manifest["steps"]["baseline"] = r
             if not r["ok"]:
                 raise SystemExit("基线留证失败")
@@ -176,7 +178,7 @@ def main() -> int:
 
         # 3) v1 零漂移复核
         if baseline is not None:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS], args.timeout, artifact_dir=eval_work)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS, *(["--exact-search"] if exact else [])], args.timeout, artifact_dir=eval_work)
             manifest["steps"]["post_v1"] = r
             current = _read_json(eval_results)
             diffs = phase_c.diff_metric_results(baseline, current or {})
@@ -192,7 +194,7 @@ def main() -> int:
 
         # 4) v2 评测
         if not args.skip_v2_eval:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V2_VERSION], args.timeout, artifact_dir=eval_work)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V2_VERSION, *(["--exact-search"] if exact else [])], args.timeout, artifact_dir=eval_work)
             manifest["steps"]["v2_eval"] = r
             cur = _read_json(eval_results)
             if cur is not None:

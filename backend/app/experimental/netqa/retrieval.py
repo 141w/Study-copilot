@@ -128,6 +128,7 @@ async def search(
     corpus_version: str | list[str] | tuple[str, ...] | None = None,
     concept_index_source: IndexSource = "file",
     session: AsyncSession | None = None,
+    exact_search: bool = False,
 ) -> dict[str, Any]:
     """Adaptive retrieval over exp_netqa_chunks.
 
@@ -150,6 +151,17 @@ async def search(
     own_session = session is None
     sess: AsyncSession = session if session is not None else AsyncSessionLocal()
     corpus_versions = normalize_corpus_versions(corpus_version)
+
+    # 确定性模式：关闭 ANN 索引扫描，强制 seqscan+排序（精确最近邻）。
+    # 仅在 PostgreSQL 生效；用于评测基线可复现（HNSW 近似索引重建不保证逐位一致）。
+    if exact_search:
+        try:
+            _bind = sess.get_bind()
+            if getattr(getattr(_bind, "dialect", None), "name", "") == "postgresql":
+                await sess.execute(text("SET LOCAL enable_indexscan = off"))
+                await sess.execute(text("SET LOCAL enable_seqscan = on"))
+        except Exception:
+            pass
 
     try:
         # 1. Query Entity Linking
