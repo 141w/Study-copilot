@@ -86,4 +86,12 @@ DB：`netqa_v2_ed8` 2 文档；总 chunks 2820 → **10013**。耗时：正书 1
 ### 7.4 结论
 - ed8 入库链路（页过滤/QA 隔离/版本升级/写库）**真机跑通**；
 - 但 Phase C 的「v1 零漂移」需先解决隔离评测方案（见 7.3），这是进入 v2 正式实验前必须定的实验设计点。
+### 7.5 回滚执行与复跑验证（2026-12-01 晚）
+- 已按建议 A 回滚：`DELETE FROM exp_netqa_documents WHERE corpus_version='netqa_v2_ed8'`（FK CASCADE 清 units/chunks），并 `REINDEX ix_exp_netqa_chunks_embedding`。
+  DB 复原：documents **20**（v3 9 + exam 11）、chunks **2820**、units **1767**。
+- 回滚后复跑 v1 复核（评测产物写 /tmp 隔离目录）：与 13 号基线仍存在 **18 项微差**；剔除 `total_elapsed` 后为 **10 项内容类指标**，最大 |Δ|≈0.005（例：contrast.recall@5 0.5437→0.5487；full.ndcg@10 0.4837→0.4880；hybrid.ndcg 0.5597→0.5641）。
+- **结论升级**：即使回滚数据，pgvector **HNSW 近似索引在重建后本身不保证逐位一致**（随机层级/构建顺序），因此「30 项指标分毫不差」在 HNSW 近似检索下**不可达**。真正可复现需**确定性检索**：评测时关闭 ANN（`SET enable_indexscan=off` 走精确扫描+排序）或固定索引/构建顺序；否则只能采用**容差门禁**。
+- 已把 `total_elapsed_s` 纳入漂移比对排除项（纯耗时，不算指标漂移）。
+- 全局待办 **#39** 已从「共享索引扰动」升级为「HNSW 近似非确定性 + 隔离/确定性评测」双议题。
+
 

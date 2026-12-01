@@ -18,7 +18,7 @@ V1_VERSIONS = "netqa_v3,netqa_exam_v1"
 V2_VERSION = "netqa_v2_ed8"
 
 #: v1 零漂移比对要排除的易变字段（时延随机器负载波动，不构成漂移）。
-EXCLUDE_METRIC_KEYS = {"name", "avg_latency_ms", "avg_latency", "elapsed_ms"}
+EXCLUDE_METRIC_KEYS = {"name", "avg_latency_ms", "avg_latency", "elapsed_ms", "total_elapsed_s", "total_elapsed"}
 
 
 def select_textbook_main(files: list[Path]) -> list[Path]:

@@ -45,11 +45,12 @@ def test_build_ingest_jobs(tmp_path):
 
 def test_flatten_and_diff_results():
     base = {
-        "dense": {"name": "M0", "recall_at_5": 0.5, "ndcg_at_10": 0.7, "avg_tokens": 100, "avg_latency_ms": 12},
+        "dense": {"name": "M0", "recall_at_5": 0.5, "ndcg_at_10": 0.7, "avg_tokens": 100, "avg_latency_ms": 12, "total_elapsed_s": 8.0},
         "full": {"name": "M5", "recall_at_5": 0.46, "ndcg_at_10": 0.48, "avg_tokens": 1500, "avg_latency_ms": 20},
     }
     flat = phase_c.flatten_results(base)
     assert "dense.recall_at_5" in flat and "dense.avg_latency_ms" not in flat and "dense.name" not in flat
+    assert "dense.total_elapsed_s" not in flat
     # 完全相同 -> 零漂移
     assert phase_c.diff_metric_results(base, base) == []
     # 指标变化 -> 检出（时延变化不检出）
