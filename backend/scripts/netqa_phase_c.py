@@ -46,10 +46,12 @@ def _read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def _run(cmd: list[str], timeout: int, artifact_dir: Path | None = None) -> dict:
+def _run(cmd: list[str], timeout: int, artifact_dir: Path | None = None, env_extra: dict | None = None) -> dict:
     print("[run]", " ".join(cmd))
     t0 = time.monotonic()
     env = {**os.environ, "NETQA_ARTIFACT_DIR": str(artifact_dir or ARTIFACT_DIR)}
+    if env_extra:
+        env.update(env_extra)
     try:
         p = subprocess.run(cmd, cwd=str(_BACKEND_ROOT), capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired as exc:
@@ -185,6 +187,7 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true", help="任一入库源缺失即失败")
     ap.add_argument("--no-exact-eval", action="store_true", help="关闭确定性精确检索（默认开启，v1 零漂移门禁需开启）")
     ap.add_argument("--preflight", action="store_true", help="正式批次前自检：DB/schema/素材/基线/模型/env，只读")
+    ap.add_argument("--v1-snapshot-url", default=None, help="v1 基线/零漂移评测所用快照库 URL（纯 v1 语料；隔离评测，避免 v2 入库污染 v1 指标）")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--timeout", type=int, default=3600)
     args = ap.parse_args()
@@ -222,7 +225,9 @@ def main() -> int:
         return 0
 
     manifest: dict = {"started_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "corpus_root": str(corpus_root),
-                      "page_offset": args.page_offset, "jobs": [], "steps": {}, "drift": None, "status": "ok"}
+                      "page_offset": args.page_offset, "v1_snapshot": bool(args.v1_snapshot_url),
+                      "jobs": [], "steps": {}, "drift": None, "status": "ok"}
+    snap_env = {"DATABASE_URL": args.v1_snapshot_url} if args.v1_snapshot_url else None
     # 评测产物写独立目录，绝不覆盖 canonical 的 netqa_eval_v1/results.json（13 号基线）
     eval_work = out / "eval_work"
     eval_dir = phase_c.prepare_eval_workdir(eval_work, ARTIFACT_DIR / "netqa_eval_v1" / "questions.jsonl")
@@ -232,7 +237,7 @@ def main() -> int:
     try:
         # 1) v1 基线留证
         if not args.skip_baseline:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS, *(["--exact-search"] if exact else [])], args.timeout, artifact_dir=eval_work)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS, *(["--exact-search"] if exact else [])], args.timeout, artifact_dir=eval_work, env_extra=snap_env)
             manifest["steps"]["baseline"] = r
             if not r["ok"]:
                 raise SystemExit("基线留证失败")
@@ -283,7 +288,7 @@ def main() -> int:
 
         # 3) v1 零漂移复核
         if baseline is not None:
-            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS, *(["--exact-search"] if exact else [])], args.timeout, artifact_dir=eval_work)
+            r = _run([py, "scripts/netqa_eval.py", "--corpus-version", phase_c.V1_VERSIONS, *(["--exact-search"] if exact else [])], args.timeout, artifact_dir=eval_work, env_extra=snap_env)
             manifest["steps"]["post_v1"] = r
             current = _read_json(eval_results)
             diffs = phase_c.diff_metric_results(baseline, current or {})

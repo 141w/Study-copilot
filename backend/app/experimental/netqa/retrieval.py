@@ -187,7 +187,7 @@ async def search(
               AND c.duplicate_of IS NULL
               AND c.subsumed_by IS NULL
               {source_filter}
-            ORDER BY c.embedding <=> CAST(:qvec AS vector)
+            ORDER BY c.embedding <=> CAST(:qvec AS vector), c.id
             LIMIT :k
             """
             rows = (await sess.execute(text(sql), {
@@ -201,7 +201,7 @@ async def search(
             sql = f"""
             WITH vector_matches AS (
                 SELECT c.id,
-                       ROW_NUMBER() OVER (ORDER BY c.embedding <=> CAST(:qvec AS vector)) AS v_rank
+                       ROW_NUMBER() OVER (ORDER BY c.embedding <=> CAST(:qvec AS vector), c.id) AS v_rank
                 FROM exp_netqa_chunks c
                 JOIN exp_netqa_documents d ON d.id = c.document_id
                 WHERE c.embedding IS NOT NULL
@@ -213,7 +213,7 @@ async def search(
             ),
             text_matches AS (
                 SELECT c.id,
-                       ROW_NUMBER() OVER (ORDER BY ts_rank(to_tsvector('{fts_cfg}', c.content), to_tsquery('{fts_cfg}', :tsq)) DESC) AS t_rank
+                       ROW_NUMBER() OVER (ORDER BY ts_rank(to_tsvector('{fts_cfg}', c.content), to_tsquery('{fts_cfg}', :tsq)) DESC, c.id) AS t_rank
                 FROM exp_netqa_chunks c
                 JOIN exp_netqa_documents d ON d.id = c.document_id
                 WHERE to_tsvector('{fts_cfg}', c.content) @@ to_tsquery('{fts_cfg}', :tsq)
@@ -229,7 +229,7 @@ async def search(
                         COALESCE(1.0 / ({RRF_K} + t.t_rank), 0.0)) AS score
                 FROM vector_matches v
                 FULL OUTER JOIN text_matches t ON v.id = t.id
-                ORDER BY score DESC
+                ORDER BY score DESC, id
                 LIMIT :k
             )
             SELECT c.id, c.document_id, c.unit_type, c.unit_ordinal, c.seq,
@@ -237,7 +237,7 @@ async def search(
                    f.score
             FROM fused f
             JOIN exp_netqa_chunks c ON c.id = f.id
-            ORDER BY f.score DESC
+            ORDER BY f.score DESC, f.id
             """
             try:
                 rows = (await sess.execute(
@@ -259,7 +259,7 @@ async def search(
                 WHERE c.embedding IS NOT NULL AND c.low_text = FALSE
                   AND c.duplicate_of IS NULL AND c.subsumed_by IS NULL
                   {source_filter}
-                ORDER BY c.embedding <=> CAST(:qvec AS vector)
+                ORDER BY c.embedding <=> CAST(:qvec AS vector), c.id
                 LIMIT :k
                 """
                 rows = (await sess.execute(text(fallback_sql), {
@@ -419,7 +419,7 @@ async def search(
                           AND relation_type = 'PrerequisiteOf'
                           AND strength = 'strong'
                           AND status = 'active'
-                        ORDER BY confidence DESC
+                        ORDER BY confidence DESC, source_id, target_id
                         LIMIT 6
                         """
                     ),
@@ -440,7 +440,7 @@ async def search(
                               AND relation_type = 'PrerequisiteOf'
                               AND strength = 'strong'
                               AND status = 'active'
-                            ORDER BY confidence DESC
+                            ORDER BY confidence DESC, source_id, target_id
                             LIMIT 4
                             """
                         ),
@@ -466,7 +466,7 @@ async def search(
                               AND c.duplicate_of IS NULL
                               AND c.subsumed_by IS NULL
                               {source_filter}
-                            ORDER BY cc.weight DESC
+                            ORDER BY cc.weight DESC, cc.chunk_id
                             LIMIT 6
                             """
                         ),
@@ -503,7 +503,7 @@ async def search(
                         FROM exp_netqa_relations
                         WHERE (source_id = ANY(:tids) OR target_id = ANY(:tids))
                           AND status = 'active'
-                        ORDER BY confidence DESC
+                        ORDER BY confidence DESC, source_id, target_id
                         LIMIT 6
                         """
                     ),
@@ -525,7 +525,7 @@ async def search(
                             FROM exp_netqa_relations
                             WHERE (source_id = ANY(:tids) OR target_id = ANY(:tids))
                               AND status = 'active'
-                            ORDER BY confidence DESC
+                            ORDER BY confidence DESC, source_id, target_id
                             LIMIT 4
                             """
                         ),
@@ -555,7 +555,7 @@ async def search(
                               AND c.duplicate_of IS NULL
                               AND c.subsumed_by IS NULL
                               {source_filter}
-                            ORDER BY cc.weight DESC
+                            ORDER BY cc.weight DESC, cc.chunk_id
                             LIMIT 6
                             """
                         ),
@@ -585,7 +585,7 @@ async def search(
                     WHERE (source_id = ANY(:qcids) OR target_id = ANY(:qcids))
                       AND relation_type = 'ContrastsWith'
                       AND status = 'active'
-                    ORDER BY confidence DESC
+                    ORDER BY confidence DESC, source_id, target_id
                     LIMIT 3
                     """
                 ),
@@ -621,7 +621,7 @@ async def search(
                           AND c.duplicate_of IS NULL
                           AND c.subsumed_by IS NULL
                           {source_filter}
-                        ORDER BY cc.weight DESC
+                        ORDER BY cc.weight DESC, cc.chunk_id
                         LIMIT 4
                         """
                     ),

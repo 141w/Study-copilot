@@ -140,3 +140,14 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 
 
 
+
+### 7.9 快照隔离评测 + 确定性平局裁决（2026-12-02，本轮根因修复）
+**问题**：v2 五源入库后，即使 `--exact-search`，v1 零漂移仍失败（hybrid/graph/scaffold/contrast/full 漂移，dense 稳定）。
+**根因（两重）**：
+1. 共享表「混合语料 + 版本过滤」下，pgvector `ORDER BY <=> LIMIT k` 先全局取 top-k 再过滤，v2 向量改变了候选池；同一张表内做 v1 零漂移在方法学上不可达。
+2. 即使改用独立 v1 快照库，`ORDER BY ... LIMIT` 的**并列项**随物理行序变化 → 恢复库与源库结果仍有微小差异。
+**修复**：
+- `retrieval.py` 全链路排序增加**确定性平局裁决**：向量 `, c.id`；FTS `ts_rank DESC, c.id`；关系 `confidence DESC, source_id, target_id`；chunk_concept `weight DESC, cc.chunk_id`。使结果与物理行序无关。
+- `netqa_phase_c.py` 新增 `--v1-snapshot-url`：v1 基线/零漂移在**独立 v1 快照库**评测，v2 在现库评测（隔离）。
+**快照库**：`createdb study_copilot_v1snap && pg_restore -d study_copilot_v1snap --no-owner --no-privileges pre_v2_backup.dump`（20 文档 / 2820 切片，数据校验与源库一致）。
+**验证**：live-v1 精确评测 vs 快照库精确评测 = **0 差异**；确定性基线已按 tie-breaker 版重算（`deterministic_baseline.json` sha256 `1daff31b…`）。
