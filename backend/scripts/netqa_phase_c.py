@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import hashlib
 import json
 import os
@@ -70,6 +71,106 @@ def _stage_files(files: list[str]) -> tuple[Path, tempfile.TemporaryDirectory]:
     return d, td
 
 
+def _chk(name: str, status: str, detail: str = "") -> dict:
+    return {"name": name, "status": status, "detail": detail}
+
+
+def _env_checks() -> list[dict]:
+    return [
+        _chk("Python 版本", "PASS" if sys.version_info >= (3, 11) else "FAIL", sys.version.split()[0]),
+        _chk("DATABASE_URL", "PASS" if os.environ.get("DATABASE_URL") else "WARN",
+             "已设" if os.environ.get("DATABASE_URL") else "未设（启动需注入）"),
+    ]
+
+
+def _corpus_checks(corpus_root: Path) -> list[dict]:
+    jobs = phase_c.build_ingest_jobs(corpus_root)
+    by = {j["key"]: j for j in jobs}
+    checks: list[dict] = []
+    for key, label in (("syllabus", "教学大纲"), ("textbook_main", "教材正书"),
+                       ("textbook_qa", "释疑与习题"), ("online", "在线资源")):
+        j = by.get(key)
+        ok = bool(j and j["available"])
+        checks.append(_chk("素材·" + label, "PASS" if ok else "FAIL", "" if ok else "缺失"))
+    return checks
+
+
+def _baseline_checks() -> list[dict]:
+    q = ARTIFACT_DIR / "netqa_eval_v1" / "questions.jsonl"
+    d = ARTIFACT_DIR / "phase_c" / "deterministic_baseline.json"
+    return [
+        _chk("评测题集", "PASS" if q.exists() else "FAIL", str(q)),
+        _chk("确定性基线", "PASS" if d.exists() else "WARN", "已存在" if d.exists() else "缺失(正式批次 baseline 会重建)"),
+    ]
+
+
+async def _db_checks_async() -> list[dict]:
+    from sqlalchemy import text
+
+    from app.db.database import AsyncSessionLocal
+
+    try:
+        async with AsyncSessionLocal() as db:
+            await db.execute(text("SELECT 1"))
+    except Exception as exc:  # noqa: BLE001
+        return [_chk("DB 连接", "FAIL", str(exc)[:200])]
+    checks = [_chk("DB 连接", "PASS", "ok")]
+    async with AsyncSessionLocal() as db:
+        rev = (await db.execute(text("SELECT version_num FROM alembic_version"))).scalar()
+        checks.append(_chk("Alembic 单头", "PASS" if rev == "c2d3e4f5a6b7" else "FAIL", f"version={rev} 期望 c2d3e4f5a6b7"))
+        for t in ("exp_netqa_documents", "exp_netqa_units", "exp_netqa_chunks",
+                  "exp_netqa_concepts", "exp_netqa_relations", "exp_netqa_qa_logs"):
+            r = (await db.execute(text("SELECT to_regclass(:t)"), {"t": "public." + t})).scalar()
+            checks.append(_chk("表 " + t, "PASS" if r else "FAIL", "存在" if r else "缺失"))
+        dc = (await db.execute(text("SELECT count(*) FROM exp_netqa_documents"))).scalar() or 0
+        ch = (await db.execute(text("SELECT count(*) FROM exp_netqa_chunks"))).scalar() or 0
+        v2 = (await db.execute(text("SELECT count(*) FROM exp_netqa_documents WHERE corpus_version='netqa_v2_ed8'"))).scalar() or 0
+        checks.append(_chk("v1 语料规模", "PASS" if dc > 0 else "FAIL", f"documents={dc}, chunks={ch}"))
+        checks.append(_chk("netqa_v2_ed8 无残留", "PASS" if v2 == 0 else "WARN", f"v2 文档={v2}(>0 需快照/回滚)"))
+        ext = (await db.execute(text("SELECT count(*) FROM pg_extension WHERE extname='vector'"))).scalar() or 0
+        checks.append(_chk("pgvector 扩展", "PASS" if ext else "FAIL", "已装" if ext else "未装"))
+        idx = (await db.execute(text("SELECT count(*) FROM pg_indexes WHERE tablename='exp_netqa_chunks' AND indexdef ILIKE '%hnsw%'"))).scalar() or 0
+        checks.append(_chk("HNSW 索引", "PASS" if idx else "WARN", f"count={idx}"))
+    return checks
+
+
+async def _model_checks_async(user: str | None) -> list[dict]:
+    from sqlalchemy import select, text
+
+    from app.db.database import AsyncSessionLocal, User
+
+    if not user:
+        return [_chk("模型账号(--user)", "FAIL", "--with-gen-eval 需 --user")]
+    async with AsyncSessionLocal() as db:
+        u = (await db.execute(select(User).where(User.username == user))).scalar_one_or_none()
+        if u is None:
+            return [_chk("模型账号", "FAIL", f"用户不存在：{user}")]
+        key = (await db.execute(text("SELECT api_key FROM user_llm_configs WHERE user_id=:uid"), {"uid": u.id})).scalar()
+        return [_chk("模型账号", "PASS", user), _chk("模型 Key", "PASS" if key else "FAIL", "已配置" if key else "未配置(去模型设置填 Key)")]
+
+
+async def _db_and_model_checks(with_gen_eval: bool, user: str | None) -> list[dict]:
+    checks = await _db_checks_async()
+    if with_gen_eval:
+        checks = checks + await _model_checks_async(user)
+    return checks
+
+
+def _run_preflight(args, corpus_root: Path) -> int:
+    checks: list[dict] = []
+    checks += _env_checks()
+    checks += _corpus_checks(corpus_root)
+    checks += _baseline_checks()
+    checks += asyncio.run(_db_and_model_checks(args.with_gen_eval, args.user))
+    summary = phase_c.summarize_preflight(checks)
+    print("=== Phase C Preflight ===")
+    for c in checks:
+        tail = (" — " + c["detail"]) if c.get("detail") else ""
+        print(f"  [{c['status']:4}] {c['name']}{tail}")
+    print(f"--- overall: {summary['overall']} (PASS {summary['pass']} / WARN {summary['warn']} / FAIL {summary['fail']}) ---")
+    return 1 if summary["overall"] == "FAIL" else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Phase C 一键编排")
     ap.add_argument("--corpus-root", default=str(CORPUS_ROOT))
@@ -83,6 +184,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--strict", action="store_true", help="任一入库源缺失即失败")
     ap.add_argument("--no-exact-eval", action="store_true", help="关闭确定性精确检索（默认开启，v1 零漂移门禁需开启）")
+    ap.add_argument("--preflight", action="store_true", help="正式批次前自检：DB/schema/素材/基线/模型/env，只读")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--timeout", type=int, default=3600)
     args = ap.parse_args()
@@ -93,6 +195,9 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     py = args.python
     jobs = phase_c.build_ingest_jobs(corpus_root, args.page_offset)
+
+    if args.preflight:
+        return _run_preflight(args, corpus_root)
 
     if args.dry_run:
         print("=== Phase C 计划 ===")

@@ -117,6 +117,25 @@ DB：`netqa_v2_ed8` 2 文档；总 chunks 2820 → **10013**。耗时：正书 1
 - baseline(exact) 50.4s → post_v1(exact) 49.0s → **v1 零漂移 `diffs=[]`** → v2 评测（空语料）7.8s 正常返回全 0；`status=ok`、`PHASE_C_EXIT=0`。
 - 空跑产出的 `v1_baseline_results.json` 与 `deterministic_baseline.json` **0 差异**；canonical `results.json` 未被动（sha256 `247f42f6…`）。
 - 说明：编排、隔离产物目录、exact 门禁、空语料 v2 评测均端到端无误。
+---
+
+## 八、正式批次前自检（--preflight）
+
+只读检查（不写库、不跑评测），逐项 PASS/WARN/FAIL，**任一 FAIL 退出码 1**：
+```bash
+cd backend
+PYTHONPATH=. python scripts/netqa_phase_c.py --preflight
+PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user <账号>
+```
+检查项：
+- **env**：Python ≥3.11、DATABASE_URL；
+- **素材**：教学大纲 / 教材正书 / 释疑 / 在线资源（缺失即 FAIL）；
+- **基线**：questions.jsonl（缺=FAIL）、deterministic_baseline.json（缺=WARN，正式批次会重建）；
+- **DB**：连接、Alembic 单头 `c2d3e4f5a6b7`、6 张 exp_netqa 表、v1 语料规模、`netqa_v2_ed8` 残留（>0=WARN）、pgvector 扩展、HNSW 索引；
+- **模型**（仅 `--with-gen-eval`）：账号存在 + `api_key` 已配置（不解密）。
+
+2026-12-02 实测：**18 PASS / 2 FAIL**（教学大纲、在线资源缺失）→ overall FAIL（符合预期，提示补素材）；加 `--with-gen-eval --user <不存在>` 时追加「模型账号 FAIL」。
+
 
 
 

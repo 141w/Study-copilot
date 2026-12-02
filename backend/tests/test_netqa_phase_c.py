@@ -83,3 +83,18 @@ def test_prepare_eval_workdir_symlinks_questions(tmp_path):
     assert (d / "questions.jsonl").read_text(encoding="utf-8").strip() == '{"id":"1"}'
     assert phase_c.prepare_eval_workdir(work, q) == d
 
+
+def test_summarize_preflight():
+    assert phase_c.summarize_preflight([])["overall"] == "PASS"
+    s = phase_c.summarize_preflight([
+        {"name": "a", "status": "PASS"},
+        {"name": "b", "status": "WARN"},
+    ])
+    assert s["overall"] == "WARN" and s["warn"] == 1 and s["pass"] == 1
+    s2 = phase_c.summarize_preflight([
+        {"name": "a", "status": "PASS"},
+        {"name": "c", "status": "FAIL"},
+    ])
+    assert s2["overall"] == "FAIL" and s2["fail"] == 1
+
+

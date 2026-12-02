@@ -118,6 +118,15 @@ def diff_metric_results(
     return diffs
 
 
+def summarize_preflight(checks: list[dict[str, Any]]) -> dict[str, Any]:
+    """汇总 preflight 检查项：任一 FAIL -> overall FAIL；否则有 WARN -> WARN；否则 PASS。"""
+    p = sum(1 for c in checks if c.get("status") == "PASS")
+    w = sum(1 for c in checks if c.get("status") == "WARN")
+    f = sum(1 for c in checks if c.get("status") == "FAIL")
+    overall = "FAIL" if f else ("WARN" if w else "PASS")
+    return {"overall": overall, "pass": p, "warn": w, "fail": f, "total": len(checks)}
+
+
 def prepare_eval_workdir(work_dir: Path, canonical_questions: Path) -> Path:
     """为 netqa_eval 准备一个独立的产物目录（软链 questions.jsonl）。
 

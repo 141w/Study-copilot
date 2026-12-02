@@ -332,6 +332,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-02 | **Phase C 新增 --preflight 自检子命令**：只读检查 env/素材/基线/DB(schema·语料·pgvector·HNSW)/模型(可选)，逐项 PASS/WARN/FAIL、任一 FAIL 退出 1；实测 18 PASS / 2 FAIL（教学大纲·在线资源缺失，符合预期）。复用 build_ingest_jobs，summarize_preflight 纯逻辑 + 单测。详见 25 号 §八 |
 | 2026-12-01（深夜续） | **Phase C 空跑端到端验证通过**：`netqa_phase_c.py --skip-ingest`（exact）→ baseline 50.4s / post 49.0s / **v1 零漂移 diffs=[]** / v2 空语料 7.8s 全 0；status ok、exit 0；v1_baseline 与 deterministic_baseline 0 差异；canonical 未动。编排+隔离+exact 门禁端到端无误 |
 | 2026-12-01（深夜） | **确定性评测模式 + 确定性基线**：`retrieval.search(exact_search=True)` 在 PG 上 `SET LOCAL enable_indexscan=off/enable_seqscan=on` 强制精确最近邻；`netqa_eval --exact-search`、`phase_c` 默认开启（`--no-exact-eval` 可关）。**复现性实证**：同库连跑两次 exact，42/42 指标逐位一致（diff=0）。产出确定性基线 `_derived/phase_c/deterministic_baseline.json`（dense .5088/.7695/.5427 … full .4707/.7688/.4880），与旧 HNSW 基线 12 项微差——论文以确定性基线为准。详见 25 号 §7.6 |
 | 2026-12-01（晚） | **回滚 v2 并复核**：按建议 A 删除 netqa_v2_ed8（2 文档，CASCADE 清 7193 切片）并 REINDEX HNSW；DB 复原 20 文档/2820 切片/1767 units。回滚后复跑 v1 与 13 号基线仍有 10 项内容类微差（最大 |Δ|≈0.005）——**根因升级为 pgvector HNSW 近似索引重建本身非确定**，「分毫不差」在 HNSW 下不可达；真正可复现需确定性检索（关 ANN 走精确扫描）或容差门禁。已把 total_elapsed_s 列入漂移排除项；待办 #39 升级为双议题。详见 25 号 §7.5 |
