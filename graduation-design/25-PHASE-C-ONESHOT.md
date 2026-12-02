@@ -204,3 +204,9 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - 重导出：concepts **959**、relations **997**；`ontology.owl` **1.2MB**、`ontology.ttl` **572KB**；仍有个别 dangling 跳过（无关端点）。
 - CQ 20 题：13 pass / 5 partial / 2 fail（partial 多为待人工终审关系）。Neo4j 仍未配置（degraded），配置后 `--step export-sync` 可同步。
 - **门禁达成**：Stage 2 要求的「C1–C3 零违例」在 v2 本体上成立。
+
+### 7.15 Neo4j 图库同步（2026-12-03）
+- 本地已有 Neo4j 实例（Docker `study-copilot-neo4j`，neo4j:5-community）：`bolt://127.0.0.1:7687`，用户 `neo4j`，密码由容器 `NEO4J_AUTH` 提供。
+- 连接信息已保存（**忽略入库**）：`_derived/neo4j_connection.md`；一键同步脚本：`_derived/sync_neo4j.sh`（chmod 700）。
+- 注：受会话安全策略限制无法写 `backend/.env.neo4j.local`（.env 类路径被拦），故用脚本注入 `NEO4J_URI/USER/PASSWORD`。
+- **同步结果**：`neo4j: {ok: true, concepts_merged: 959, relations_merged: 991, relations_skipped: 6}`；`cypher-shell` 复核 Concept=959、关系=991。

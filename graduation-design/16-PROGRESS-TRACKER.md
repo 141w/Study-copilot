@@ -14,7 +14,7 @@
 | **双端扩展（18 号计划）** | Wave 1（双端鉴权/课程桥接/问答落库）+ Wave 3（动能层 6 Action / T-Box 受控扩展 / 统一审计）+ 教师端 17 路由 + 学生端 4 路由 + 前端 6 页原生融入 **全部完成**；Alembic 单头 `c2d3e4f5a6b7` |
 | **主力评测模型（冻结）** | **step-5（StepFun，OpenAI 兼容）**；base_url `https://api.stepfun.com/step_plan/v1`；admin 已加密配置并连通(pong)。**推理分级**：构建/复判 = `reasoning_effort=low`（实测 5.5s/批、reasoning=0）；G0–G3 = 计划 medium/high（待跑）。max_tokens=32768。余额/RPM 待确认 |
 | **Phase B/C 工程就绪** | Phase B：G0–G3 框架 + 第8版入库固化 + 盲审模板；Phase C：一键编排 + 确定性精确评测（逐位可复现）+ 确定性基线 + preflight。**工具链全部就绪** |
-| **Phase 2 实验进度（2026-12-03）** | ① 五源入库 ✅（v2 7552 片）；② v1 零漂移（快照隔离 exact）✅ diffs=[]；③ v2 检索评测 ✅（M0–M5）；④ 本体 v2 抽取 ✅（+2100 概念/2445 关系，low 档 ~12min）→ 复判 ✅（confirm844）→ 回填+去重 ✅（概念2318/关系2945/active1057）→ 导出 OWL 745KB/TTL 360KB ✅；⑤ 校验 ✅ **C1–C3 零违例**（repair 降级 60 边 + 提升 842 端点概念），CQ 13/20（partial 待人工）；⑥ G0–G3 生成层 ⏳（待预算确认）；⑦ Neo4j 同步 ⏸️（未配置） |
+| **Phase 2 实验进度（2026-12-03）** | ① 五源入库 ✅（v2 7552 片）；② v1 零漂移（快照隔离 exact）✅ diffs=[]；③ v2 检索评测 ✅（M0–M5）；④ 本体 v2 抽取 ✅（+2100 概念/2445 关系，low 档 ~12min）→ 复判 ✅（confirm844）→ 回填+去重 ✅（概念2318/关系2945/active1057）→ 导出 OWL 745KB/TTL 360KB ✅；⑤ 校验 ✅ **C1–C3 零违例**（repair 降级 60 边 + 提升 842 端点概念），CQ 13/20（partial 待人工）；⑥ G0–G3 生成层 ⏳（待预算确认）；⑦ Neo4j 同步 ✅（concepts 959 / relations 991，6 dangling 跳过） |
 
 ## 状态图例
 
@@ -335,6 +335,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-03（Neo4j 同步） | 本地 Neo4j（docker study-copilot-neo4j）同步成功：concepts 959 / relations 991（6 dangling 跳过）；凭据与一键脚本存于 `_derived/neo4j_connection.md` + `sync_neo4j.sh`（忽略入库）。详见 25 §7.15 |
 | 2026-12-03（repair 重导出） | **C1–C3 清零**：新增 `--step repair` 降级 60 条违规边；提升 842 端点概念；重导出验证 **C1/C2/C3=0**（passed），concepts 959/relations 997，OWL 1.2MB/TTL 572KB。详见 25 §7.14 |
 | 2026-12-03（回填+去重+导出） | 无证据边回填 **757/1085** 并二次复判（confirm212）；概念/关系去重（合并214组、删305概念、去重82边）→ 概念2318/关系2945/active1057；导出 OWL 745KB+TTL 360KB（Neo4j 未配置 degraded）。**校验未过**：C1 54/C2 1/C3 5 共60 违例、CQ 13/20 → 需 repair 后重导出。详见 25 §7.13 |
 | 2026-12-02（关系复判） | **judge-pending 全量完成**（并发4, low）：2802 条 → confirm 632 / reject 713 / uncertain 1457（no_evidence 1085）/ failed 3；active 857 / pending 2170。问题：抽取 evidence_quote 多非原文子串→无证据高；下轮改进（逐字引用/端点切片回填/去重）。详见 25 §7.12 |
