@@ -82,6 +82,7 @@ async def evaluate_model(
     max_tokens: int = 1500,
     corpus_version: str | list[str] | tuple[str, ...] | None = None,
     exact: bool = False,
+    source_type: str | None = "slides",
 ) -> dict[str, Any]:
     print(f"\n>>> Running Evaluation for Mode: {mode.upper()} ({len(questions)} questions) ...")
     t0 = time.perf_counter()
@@ -111,7 +112,7 @@ async def evaluate_model(
                 mode=mode,
                 top_k=top_k,
                 max_context_tokens=max_tokens,
-                source_type="slides",
+                source_type=source_type,
                 corpus_version=corpus_version,
                 session=sess,
                 exact_search=exact,
@@ -187,6 +188,7 @@ async def main():
     parser.add_argument("--modes", nargs="+", default=["dense", "hybrid", "graph", "contrast", "scaffold", "full"])
     parser.add_argument("--limit", type=int, default=0, help="Limit number of questions (0=all 100)")
     parser.add_argument("--exact-search", action="store_true", help="确定性精确检索（关 ANN，评测可复现）")
+    parser.add_argument("--source-type", default=None, help="检索限定源类型（默认 auto：v1=slides，v2=全部源）")
     parser.add_argument(
         "--corpus-version",
         default=None,
@@ -220,9 +222,13 @@ async def main():
         "full": "M5 (Ours - Full System)",
     }
 
+    _cv = str(args.corpus_version)
+    _auto_st = "slides" if "netqa_v2" not in _cv else None
+    src_type = args.source_type if args.source_type is not None else _auto_st
     for m in args.modes:
         metrics = await evaluate_model(
-            m, questions, chunk_concepts, corpus_version=args.corpus_version, exact=args.exact_search
+            m, questions, chunk_concepts, corpus_version=args.corpus_version, exact=args.exact_search,
+            source_type=src_type,
         )
         all_results[m] = {
             "name": mode_names.get(m, m),
