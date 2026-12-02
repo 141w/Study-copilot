@@ -335,6 +335,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-03（内在预检+盲审包） | intrinsic-eval 预检(v0 59边)：B-Rule P.2578/R.9831、B-LLM 0、B-Hybrid P.0582/R.9831；**v0 金标派生自 v1 active 不独立**，仅验管线。已生成双人盲审包（86 边 A/B CSV+RUBRIC+compute_kappa.py，κ 脚本冒烟通过），待人工盲审定版。详见 25 §7.16 |
 | 2026-12-03（Neo4j 同步） | 本地 Neo4j（docker study-copilot-neo4j）同步成功：concepts 959 / relations 991（6 dangling 跳过）；凭据与一键脚本存于 `_derived/neo4j_connection.md` + `sync_neo4j.sh`（忽略入库）。详见 25 §7.15 |
 | 2026-12-03（repair 重导出） | **C1–C3 清零**：新增 `--step repair` 降级 60 条违规边；提升 842 端点概念；重导出验证 **C1/C2/C3=0**（passed），concepts 959/relations 997，OWL 1.2MB/TTL 572KB。详见 25 §7.14 |
 | 2026-12-03（回填+去重+导出） | 无证据边回填 **757/1085** 并二次复判（confirm212）；概念/关系去重（合并214组、删305概念、去重82边）→ 概念2318/关系2945/active1057；导出 OWL 745KB+TTL 360KB（Neo4j 未配置 degraded）。**校验未过**：C1 54/C2 1/C3 5 共60 违例、CQ 13/20 → 需 repair 后重导出。详见 25 §7.13 |

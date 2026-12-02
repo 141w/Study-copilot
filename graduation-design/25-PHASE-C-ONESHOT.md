@@ -210,3 +210,17 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - 连接信息已保存（**忽略入库**）：`_derived/neo4j_connection.md`；一键同步脚本：`_derived/sync_neo4j.sh`（chmod 700）。
 - 注：受会话安全策略限制无法写 `backend/.env.neo4j.local`（.env 类路径被拦），故用脚本注入 `NEO4J_URI/USER/PASSWORD`。
 - **同步结果**：`neo4j: {ok: true, concepts_merged: 959, relations_merged: 991, relations_skipped: 6}`；`cypher-shell` 复核 Concept=959、关系=991。
+
+### 7.16 内在评测预检 + 双人盲审包（2026-12-03）
+**预检（用 v0 候选金标 59 边）**：
+| 方案 | P | R | F1 | pred | tp |
+|---|---:|---:|---:|---:|---:|
+| B-Rule（无 llm_verdict） | 0.2578 | 0.9831 | 0.4085 | 225 | 58 |
+| B-LLM（confirm） | 0.0000 | 0.0000 | 0.0000 | 832 | 0 |
+| B-Hybrid（active） | 0.0582 | 0.9831 | 0.1098 | 997 | 58 |
+- **重要警示**：v0 金标由 v1 active 边导出，**不独立**——B-Rule/Hybrid 召回被“自证”抬高（0.98），B-LLM 为 0（新抽取边与 v1 派生金标无交集）。故预检仅验管线，**不可作为最终内在评测**。
+**双人盲审包已备**（`graduation-design/blind-review/`）：
+- `gold_review_A.csv`/`gold_review_B.csv`：86 条边（59 候选 + 25 active 抽样 + 2 LLM confirm），字段 verdict/evidence_readable/note；
+- `RUBRIC.md`：五类关系边界与判定规则；`review_manifest.json`：内部来源映射；
+- `compute_kappa.py`：二元+三类 Cohen κ 与分歧清单（已用合成数据冒烟）；`README.md`: 流程。
+- 下一步：A/B 独立盲审 → κ≥0.6 → 仲裁 → 正式 `gold_subgraph.jsonl` → 重跑 `--step intrinsic-eval`。

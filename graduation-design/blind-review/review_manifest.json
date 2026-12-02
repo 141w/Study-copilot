@@ -1,0 +1,518 @@
+{
+  "E001": {
+    "source_id": "NET_ALG_CongestionAvoid",
+    "target_id": "NET_ALG_SlowStart",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E002": {
+    "source_id": "NET_ALG_CongestionAvoid",
+    "target_id": "NET_CON_CongestionWindow",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E003": {
+    "source_id": "NET_ALG_CongestionAvoid",
+    "target_id": "NET_CON_CongestionWindowCwnd",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E004": {
+    "source_id": "NET_ALG_CongestionAvoid",
+    "target_id": "NET_CON_Ssthresh",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E005": {
+    "source_id": "NET_ALG_CongestionAvoid",
+    "target_id": "NET_STATE_Congestion",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E006": {
+    "source_id": "NET_ALG_CongestionAvoid",
+    "target_id": "NET_STATE_CongestionCollapse",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E007": {
+    "source_id": "NET_ALG_FastRecovery",
+    "target_id": "NET_STATE_CongestionCollapse",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E008": {
+    "source_id": "NET_ALG_FastRetransmit",
+    "target_id": "NET_STATE_CongestionCollapse",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E009": {
+    "source_id": "NET_ALG_GBN",
+    "target_id": "NET_ALG_SR",
+    "relation_type": "ContrastsWith",
+    "source_set": "candidate"
+  },
+  "E010": {
+    "source_id": "NET_ALG_Manchester",
+    "target_id": "NET_V2_1474bf17bf",
+    "relation_type": "SolvesProblem",
+    "source_set": "llm"
+  },
+  "E011": {
+    "source_id": "NET_ALG_OSPF",
+    "target_id": "NET_ALG_BGP",
+    "relation_type": "ContrastsWith",
+    "source_set": "candidate"
+  },
+  "E012": {
+    "source_id": "NET_ALG_RIP",
+    "target_id": "NET_ALG_OSPF",
+    "relation_type": "ContrastsWith",
+    "source_set": "candidate"
+  },
+  "E013": {
+    "source_id": "NET_ALG_SlowStart",
+    "target_id": "NET_CON_Ssthresh",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E014": {
+    "source_id": "NET_ALG_SlowStart",
+    "target_id": "NET_STATE_Congestion",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E015": {
+    "source_id": "NET_ALG_SlowStart",
+    "target_id": "NET_STATE_CongestionCollapse",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E016": {
+    "source_id": "NET_ALG_TCP",
+    "target_id": "NET_ALG_UDP",
+    "relation_type": "ContrastsWith",
+    "source_set": "candidate"
+  },
+  "E017": {
+    "source_id": "NET_CON_AQM",
+    "target_id": "NET_V2_ddbe6b9afe",
+    "relation_type": "ContrastsWith",
+    "source_set": "active_extra"
+  },
+  "E018": {
+    "source_id": "NET_CON_ASPath",
+    "target_id": "NET_ALG_BGP",
+    "relation_type": "ImplementedBy",
+    "source_set": "active_extra"
+  },
+  "E019": {
+    "source_id": "NET_CON_CarrierSense",
+    "target_id": "NET_CON_CollisionDetect",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E020": {
+    "source_id": "NET_CON_CongestionControl",
+    "target_id": "NET_ALG_CongestionAvoid",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E021": {
+    "source_id": "NET_CON_CongestionControl",
+    "target_id": "NET_ALG_FastRecovery",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E022": {
+    "source_id": "NET_CON_CongestionControl",
+    "target_id": "NET_ALG_FastRetransmit",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E023": {
+    "source_id": "NET_CON_CongestionControl",
+    "target_id": "NET_ALG_SlowStart",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E024": {
+    "source_id": "NET_CON_CongestionWindow",
+    "target_id": "NET_ALG_SlowStart",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E025": {
+    "source_id": "NET_CON_CongestionWindow",
+    "target_id": "NET_CON_CongestionControl",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E026": {
+    "source_id": "NET_CON_CongestionWindowCwnd",
+    "target_id": "NET_ALG_SlowStart",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E027": {
+    "source_id": "NET_CON_CongestionWindowCwnd",
+    "target_id": "NET_DS_TCPHeader",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E028": {
+    "source_id": "NET_CON_Contention",
+    "target_id": "NET_CON_MinFrameLen",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E029": {
+    "source_id": "NET_CON_DHCPOffer",
+    "target_id": "NET_CON_DHCPRequest",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E030": {
+    "source_id": "NET_CON_ErrorDetect",
+    "target_id": "NET_V2_e82a470a99",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E031": {
+    "source_id": "NET_CON_FTPData",
+    "target_id": "NET_ALG_FTP",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E032": {
+    "source_id": "NET_CON_Firewall",
+    "target_id": "NET_HW_IDS",
+    "relation_type": "ImplementedBy",
+    "source_set": "active_extra"
+  },
+  "E033": {
+    "source_id": "NET_CON_FlowControl",
+    "target_id": "NET_CON_SlidingWindow",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E034": {
+    "source_id": "NET_CON_Forwarding",
+    "target_id": "NET_CON_RouteTable",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E035": {
+    "source_id": "NET_CON_Forwarding",
+    "target_id": "NET_DS_ForwardTable",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E036": {
+    "source_id": "NET_CON_Forwarding",
+    "target_id": "NET_HW_Router",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E037": {
+    "source_id": "NET_CON_IP",
+    "target_id": "NET_ALG_ARP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E038": {
+    "source_id": "NET_CON_IP",
+    "target_id": "NET_ALG_ICMP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E039": {
+    "source_id": "NET_CON_IP",
+    "target_id": "NET_ALG_TCP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E040": {
+    "source_id": "NET_CON_IP",
+    "target_id": "NET_ALG_UDP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E041": {
+    "source_id": "NET_CON_IP",
+    "target_id": "NET_CON_NAT",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E042": {
+    "source_id": "NET_CON_IP",
+    "target_id": "NET_CON_Transport",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E043": {
+    "source_id": "NET_CON_IPHeader",
+    "target_id": "NET_CON_IP",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E044": {
+    "source_id": "NET_CON_IPHeader",
+    "target_id": "NET_DS_IPDatagram",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E045": {
+    "source_id": "NET_CON_IPv4",
+    "target_id": "NET_CON_IPv6",
+    "relation_type": "ContrastsWith",
+    "source_set": "candidate"
+  },
+  "E046": {
+    "source_id": "NET_CON_IPv6",
+    "target_id": "NET_STATE_IPv4Exhaust",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E047": {
+    "source_id": "NET_CON_MinFrameLen",
+    "target_id": "NET_CON_Ethernet",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E048": {
+    "source_id": "NET_CON_Modulation",
+    "target_id": "NET_CON_Coding",
+    "relation_type": "ContrastsWith",
+    "source_set": "active_extra"
+  },
+  "E049": {
+    "source_id": "NET_CON_Multicast",
+    "target_id": "NET_V2_d658d5d7fc",
+    "relation_type": "ImplementedBy",
+    "source_set": "active_extra"
+  },
+  "E050": {
+    "source_id": "NET_CON_NAPT",
+    "target_id": "NET_STATE_IPv4Exhaust",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E051": {
+    "source_id": "NET_CON_NAT",
+    "target_id": "NET_CON_NAPT",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E052": {
+    "source_id": "NET_CON_NAT",
+    "target_id": "NET_STATE_IPv4Exhaust",
+    "relation_type": "SolvesProblem",
+    "source_set": "candidate"
+  },
+  "E053": {
+    "source_id": "NET_CON_NetworkLayer",
+    "target_id": "NET_ALG_TCP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E054": {
+    "source_id": "NET_CON_NetworkLayer",
+    "target_id": "NET_ALG_UDP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E055": {
+    "source_id": "NET_CON_NetworkLayer",
+    "target_id": "NET_CON_Transport",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E056": {
+    "source_id": "NET_CON_Port",
+    "target_id": "NET_ALG_TCP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E057": {
+    "source_id": "NET_CON_Port",
+    "target_id": "NET_ALG_UDP",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E058": {
+    "source_id": "NET_CON_RTT",
+    "target_id": "NET_CON_CongestionControl",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E059": {
+    "source_id": "NET_CON_RecvWindow",
+    "target_id": "NET_DS_TCPHeader",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E060": {
+    "source_id": "NET_CON_RouteTable",
+    "target_id": "NET_HW_Router",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E061": {
+    "source_id": "NET_CON_Routing",
+    "target_id": "NET_ALG_BGP",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E062": {
+    "source_id": "NET_CON_Routing",
+    "target_id": "NET_ALG_OSPF",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E063": {
+    "source_id": "NET_CON_Routing",
+    "target_id": "NET_ALG_RIP",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E064": {
+    "source_id": "NET_CON_Routing",
+    "target_id": "NET_HW_Router",
+    "relation_type": "ImplementedBy",
+    "source_set": "candidate"
+  },
+  "E065": {
+    "source_id": "NET_CON_SlidingWindow",
+    "target_id": "NET_CON_CongestionControl",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E066": {
+    "source_id": "NET_CON_Ssthresh",
+    "target_id": "NET_CON_CongestionControl",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E067": {
+    "source_id": "NET_CON_Subnet",
+    "target_id": "NET_CON_CIDR",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E068": {
+    "source_id": "NET_CON_SubnetMask",
+    "target_id": "NET_CON_Subnet",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "candidate"
+  },
+  "E069": {
+    "source_id": "NET_CON_TTL",
+    "target_id": "NET_CON_IPHeader",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E070": {
+    "source_id": "NET_CON_Tunnel",
+    "target_id": "NET_CON_IPv6",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E071": {
+    "source_id": "NET_DS_ARPCache",
+    "target_id": "NET_ALG_ARP",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E072": {
+    "source_id": "NET_DS_FINFlag",
+    "target_id": "NET_DS_SYNFlag",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E073": {
+    "source_id": "NET_DS_TCPHeader",
+    "target_id": "NET_ALG_TCP",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E074": {
+    "source_id": "NET_DS_TCPHeader",
+    "target_id": "NET_DS_TCPSegment",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E075": {
+    "source_id": "NET_DS_UDPHeader",
+    "target_id": "NET_ALG_UDP",
+    "relation_type": "PartOf",
+    "source_set": "candidate"
+  },
+  "E076": {
+    "source_id": "NET_V2_194e13da72",
+    "target_id": "NET_CON_HTML",
+    "relation_type": "ContrastsWith",
+    "source_set": "active_extra"
+  },
+  "E077": {
+    "source_id": "NET_V2_3b6f6af102",
+    "target_id": "NET_V2_64b2c1c54c",
+    "relation_type": "ContrastsWith",
+    "source_set": "active_extra"
+  },
+  "E078": {
+    "source_id": "NET_V2_44e821ab83",
+    "target_id": "NET_DS_HTTPRequest",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E079": {
+    "source_id": "NET_V2_47b7e59a7e",
+    "target_id": "NET_HW_OpticalFiber",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E080": {
+    "source_id": "NET_V2_488bcd213d",
+    "target_id": "NET_CON_CongestionControl",
+    "relation_type": "SolvesProblem",
+    "source_set": "llm"
+  },
+  "E081": {
+    "source_id": "NET_V2_4b36832cc5",
+    "target_id": "NET_CON_PacketSwitch",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E082": {
+    "source_id": "NET_V2_69a04d75cc",
+    "target_id": "NET_DS_ForwardTable",
+    "relation_type": "PartOf",
+    "source_set": "active_extra"
+  },
+  "E083": {
+    "source_id": "NET_V2_755663c5cd",
+    "target_id": "NET_CON_FTTx",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E084": {
+    "source_id": "NET_V2_dd3c1c41e6",
+    "target_id": "NET_V2_effa460365",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  },
+  "E085": {
+    "source_id": "NET_V2_ea0d9b934a",
+    "target_id": "NET_STATE_ActiveAttack",
+    "relation_type": "SolvesProblem",
+    "source_set": "active_extra"
+  },
+  "E086": {
+    "source_id": "NET_V2_f3d675c3fe",
+    "target_id": "NET_CON_RouteTable",
+    "relation_type": "PrerequisiteOf",
+    "source_set": "active_extra"
+  }
+}
