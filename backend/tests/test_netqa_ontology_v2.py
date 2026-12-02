@@ -49,4 +49,4 @@ def test_prf1():
 
 
 def test_steps_order():
-    assert ov2.STEPS == ("extract", "judge-pending", "export-sync", "intrinsic-eval")
+    assert ov2.STEPS == ("annotate", "extract", "judge-pending", "export-sync", "intrinsic-eval")

@@ -151,3 +151,20 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - `netqa_phase_c.py` 新增 `--v1-snapshot-url`：v1 基线/零漂移在**独立 v1 快照库**评测，v2 在现库评测（隔离）。
 **快照库**：`createdb study_copilot_v1snap && pg_restore -d study_copilot_v1snap --no-owner --no-privileges pre_v2_backup.dump`（20 文档 / 2820 切片，数据校验与源库一致）。
 **验证**：live-v1 精确评测 vs 快照库精确评测 = **0 差异**；确定性基线已按 tie-breaker 版重算（`deterministic_baseline.json` sha256 `1daff31b…`）。
+
+### 7.10 v2 五源检索评测（annotate 后，2026-12-02）
+顺序修正：**五源入库 → v2 概念标注（0-LLM，`ontology_v2_run --step annotate`）→ v2 检索评测**（`phase_c` 已在 v2 eval 前自动 annotate，可 `--skip-annotate` 关闭）。
+标注统计：v2 切片 **7552**，概念库 523，写入 `exp_netqa_chunk_concepts` **30850** 条（avg 4.09/片）。
+
+| mode | R@5 | R@10 | nDCG@10 | PCR | DP | tokens |
+|---|---:|---:|---:|---:|---:|---:|
+| dense M0 | 0.2065 | 0.3100 | 0.3334 | 0.3028 | 0.0800 | 1432.2 |
+| hybrid M1 | 0.2542 | 0.3748 | 0.3427 | 0.3028 | 0.1200 | 1432.9 |
+| graph M2 | 0.2015 | 0.3737 | 0.3200 | 0.3667 | 0.1600 | 1369.3 |
+| contrast M3 | 0.2542 | 0.3898 | 0.3356 | 0.3472 | 0.5600 | 1432.9 |
+| scaffold M4 | 0.2387 | 0.3615 | 0.3131 | 0.3194 | 0.1200 | 1413.2 |
+| full M5 | 0.2387 | 0.3840 | 0.3058 | 0.3639 | 0.5600 | 1413.2 |
+
+- 产物：`_derived/phase_c/v2_results.json` / `.md`。
+- 解读：v2 语料 7552 片（远大于 v1 的 2820），同一 100 题在更大候选池上 R@k 下降属**预期**；M1 hybrid 明显优于 M0 dense，M3 contrast 的 DP（消歧）最高（0.56），与设计一致。相对趋势比绝对值更重要（论文将在同语料内比较 M0–M5）。
+- 未消耗 LLM：标注与检索均为本地 embedding。下一步为 ontology_v2 的 LLM extract/judge 与 G0–G3（有 API 成本，跑前另报预算）。

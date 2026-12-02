@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-STEPS: tuple[str, ...] = ("extract", "judge-pending", "export-sync", "intrinsic-eval")
+STEPS: tuple[str, ...] = ("annotate", "extract", "judge-pending", "export-sync", "intrinsic-eval")
 
 
 def concept_id_for(name: str) -> str:

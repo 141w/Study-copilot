@@ -71,6 +71,39 @@ async def _llm_for(user: str):
     return LLM.from_config(cfg)
 
 
+async def step_annotate(args, out: Path) -> dict:
+    """0-LLM：为 v2 切片做概念标注（写 exp_netqa_chunk_concepts），供检索评测算 Recall/PCR/DP。"""
+    from sqlalchemy import delete, text
+
+    from app.db.database import AsyncSessionLocal
+    from app.experimental.netqa.models import ExpNetqaChunkConcept
+    from app.experimental.netqa.ontology import Concept, ConceptIndex, annotate_chunks
+
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(text(
+            "SELECT c.id, c.unit_title, c.section_path, c.content "
+            "FROM exp_netqa_chunks c JOIN exp_netqa_documents d ON d.id = c.document_id "
+            "WHERE d.corpus_version = :v"
+        ), {"v": args.corpus_version})).mappings().all()
+        chunks = [dict(r) for r in rows]
+        crows = (await db.execute(text("SELECT id, name, concept_type, aliases FROM exp_netqa_concepts"))).mappings().all()
+        concepts = [Concept(id=r["id"], name=r["name"], type=r["concept_type"], aliases=tuple(r["aliases"] or ())) for r in crows]
+        index = ConceptIndex.from_concepts(concepts)
+        anns = annotate_chunks(chunks, index)
+        ids = [c["id"] for c in chunks]
+        for i in range(0, len(ids), 500):
+            await db.execute(delete(ExpNetqaChunkConcept).where(ExpNetqaChunkConcept.chunk_id.in_(ids[i:i + 500])))
+        for a in anns:
+            db.add(ExpNetqaChunkConcept(chunk_id=a["chunk_id"], concept_id=a["concept_id"],
+                                        occurrences=a["occurrences"], weight=a["weight"]))
+        await db.commit()
+    stats = {"chunks": len(chunks), "concepts": len(concepts), "annotations": len(anns),
+             "avg_per_chunk": round(len(anns) / max(1, len(chunks)), 3)}
+    (out / "annotate_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("annotate:", json.dumps(stats, ensure_ascii=False))
+    return stats
+
+
 async def step_extract(args, out: Path) -> dict:
     from sqlalchemy import select, text
 
@@ -272,7 +305,9 @@ async def main_async(args) -> int:
         if args.mock and s == "export-sync":
             print("export-sync (mock): 跳过 OWL 导出与 Neo4j 同步")
             continue
-        if s == "extract":
+        if s == "annotate":
+            await step_annotate(args, out)
+        elif s == "extract":
             await step_extract(args, out)
         elif s == "judge-pending":
             await step_judge(args, out)

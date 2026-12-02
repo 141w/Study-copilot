@@ -334,6 +334,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-02（v2 检索评测） | **v2 五源检索评测打通**：新增 `ontology_v2_run --step annotate`（0-LLM 概念标注，v2 7552 片→30850 条 chunk_concepts）；`phase_c` v2 eval 前自动 annotate；修复 `netqa_eval` v2 source_type。结果（exact）：dense R@5 .2065 / hybrid .2542 / contrast DP .56（趋势符合设计，语料变大绝对值下降属预期）。详见 25 号 §7.10 |
 | 2026-12-02（快照隔离修复） | **v1 零漂移根因修复**：① `retrieval.py` 全链排序加确定性平局裁决（向量 c.id / FTS c.id / 关系 source_id,target_id / chunk_concept chunk_id）；② `phase_c` 新增 `--v1-snapshot-url`，v1 基线/零漂移在独立 `study_copilot_v1snap` 快照库评测、v2 在现库评测。已验证 **live-v1 vs 快照 = 0 差异**；确定性基线按 tie-breaker 重算（sha `1daff31b…`）。详见 25 号 §7.9 |
 | 2026-12-02（模型切换/配置） | **生成模型确定为 StepFun step-5**（provider=OpenAI兼容, base_url=https://api.stepfun.com/step_plan/v1, model_id=step-5），替换原 DeepSeek 方案；已用 `set_model_config.py` 为 admin 加密保存并**连通性实测通过（pong）**；`--preflight --with-gen-eval --user admin` = **22 PASS / 0 WARN / 0 FAIL**（全线全绿）。注：运行脚本须从 backend 目录复用 .env（含 ENCRYPTION_KEY）以正确解密数据库中的 Key，勿注入临时 ENCRYPTION_KEY。 |
 | 2026-12-02（真库初始化） | **真库双端初始化完成**：创建教师账号 `admin`（role=teacher, class=23计科1班，登录已验证）；创建公共课程《计算机网络（第8版）》（`ontology_engine=netqa_v2_ed8`, `is_public_course=true`, owner=admin）。`--preflight --with-gen-eval --user admin` = **21 PASS / 0 WARN / 1 FAIL**（唯一 FAIL：模型 Key 未配置，待用户在「模型设置」填 DeepSeek Key） |

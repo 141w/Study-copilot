@@ -181,6 +181,7 @@ def main() -> int:
     ap.add_argument("--skip-baseline", action="store_true")
     ap.add_argument("--skip-ingest", action="store_true")
     ap.add_argument("--skip-v2-eval", action="store_true")
+    ap.add_argument("--skip-annotate", action="store_true", help="跳过 v2 检索评测前的 0-LLM 概念标注")
     ap.add_argument("--with-gen-eval", action="store_true")
     ap.add_argument("--user", default=None)
     ap.add_argument("--dry-run", action="store_true")
@@ -301,6 +302,14 @@ def main() -> int:
                 (out / "phase_c_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
                 raise SystemExit("v1 基线出现漂移，终止")
             print("[ok] v1 零漂移")
+
+        # 3.5) v2 概念标注（0-LLM；检索评测算 Recall/PCR/DP 依赖 chunk_concepts）
+        if not args.skip_v2_eval and not args.skip_annotate:
+            r = _run([py, "scripts/netqa_ontology_v2_run.py", "--step", "annotate",
+                      "--corpus-version", phase_c.V2_VERSION], args.timeout)
+            manifest["steps"]["annotate_v2"] = r
+            if not r["ok"]:
+                print("[warn] v2 概念标注失败，v2 检索指标可能为 0")
 
         # 4) v2 评测
         if not args.skip_v2_eval:
