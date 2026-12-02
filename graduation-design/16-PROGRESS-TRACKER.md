@@ -12,7 +12,7 @@
 | **最后更新** | 2026-12-02 |
 | **总体进度** | **约 76%**（Stage 任务完成 31/41；准备期 100% / Stage 0 100% / Stage 1 代码层 67% / Stage 2 100% / Stage 3 双端前后端 71%） |
 | **双端扩展（18 号计划）** | Wave 1（双端鉴权/课程桥接/问答落库）+ Wave 3（动能层 6 Action / T-Box 受控扩展 / 统一审计）+ 教师端 17 路由 + 学生端 4 路由 + 前端 6 页原生融入 **全部完成**；Alembic 单头 `c2d3e4f5a6b7` |
-| **主力评测模型（冻结）** | **Deepseek-v4.1-flash**（2026-12-02 用户定档）；provider/base_url/Key 由教师在「模型设置」填入，余额/RPM/TPM 待本机确认 |
+| **主力评测模型（冻结）** | 名称 **Deepseek-v4.1-flash**；provider=**OpenAI 兼容**；base_url=**https://api.deepseek.com**；model_id=**deepseek-flash**（2026-12-02 用户定档）。**待用户**：填入 API Key、确认 model_id 在 api.deepseek.com 有效（官方常见为 deepseek-chat/deepseek-reasoner）、确认余额/RPM/TPM |
 | **Phase B/C 工程就绪** | Phase B：G0–G3 生成层评测框架 + 第8版入库固化 + 双人盲审模板；Phase C：一键编排脚本 + **确定性精确评测（逐位可复现）** + 确定性基线 + `--preflight` 自检。**工具链全部就绪；实验数据待 B4 素材 + B5 模型冻结** |
 
 ## 状态图例
