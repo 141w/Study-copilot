@@ -175,3 +175,18 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 **全量抽取结果**：新增概念 **2100** 个（NET_V2_*，总概念 2623）、关系 **2445** 条（signal=llm_extract，总关系 3027）；失败批 2/630（~0.3%，超长 JSON 截断，已把 admin max_tokens 提到 32768）。
 - 质量抽检：关系类型五类齐全、概念名准确；但存在同义/粒度噪声，发布前需去重合并（R1/R2）。
 - 成本：全程 low 档，仅本地 embedding + 约 600 余次短调用。
+
+### 7.12 关系复判（judge-pending 全量，2026-12-02 深夜）
+`ontology_v2_run --step judge-pending --concurrency 4`（step-5·low）处理全部 **2802** 条 pending（v1 357 + v2 2445），用时约 **26 分钟**。
+
+| 结果 | 数量 | 占比 |
+|---|---:|---:|
+| confirm（转 active） | 632 | 22.6% |
+| reject（留 pending 留痕） | 713 | 25.4% |
+| uncertain | 1457 | 52.0% |
+| 其中 no_evidence（无证据切片，直接判 uncertain） | 1085 | 38.7% |
+| failed（超时/网络） | 3 | 0.1% |
+
+- 关系状态：**active 857 / pending 2170**（总 3027）。
+- 问题：no_evidence 高达 1085 —— 抽取阶段 evidence_quote 常非原文连续子串，导致无证据→保守判 uncertain；confirm 率仅 22.6%。
+- 改进方向（下一轮）：① 抽取 prompt 强制要求逐字引用；② no_evidence 的边用端点切片回填证据后二次复判；③ 去重合并降低基数。

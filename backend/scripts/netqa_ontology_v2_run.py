@@ -204,7 +204,7 @@ async def step_extract(args, out: Path) -> dict:
 
 async def step_judge(args, out: Path) -> dict:
     if args.mock:
-        stats = {"judged": 0, "confirm": 0, "reject": 0, "uncertain": 0, "no_evidence": 0}
+        stats = {"judged": 0, "confirm": 0, "reject": 0, "uncertain": 0, "no_evidence": 0, "failed": 0}
         print("judge-pending (mock): 跳过 DB 写回，仅演示", json.dumps(stats, ensure_ascii=False))
         return stats
     from sqlalchemy import select
@@ -214,51 +214,63 @@ async def step_judge(args, out: Path) -> dict:
     from app.experimental.netqa import service as svc
     from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
 
-    llm = None if args.mock else await _llm_for(args.user)
+    llm = await _llm_for(args.user)
     cache = out / "judge_cache.jsonl"
     done = _read_ids(cache)
-    stats = {"judged": 0, "confirm": 0, "reject": 0, "uncertain": 0, "no_evidence": 0}
+    concurrency = max(1, int(getattr(args, "concurrency", 4) or 1))
+    sem = asyncio.Semaphore(concurrency)
+    stats = {"judged": 0, "confirm": 0, "reject": 0, "uncertain": 0, "no_evidence": 0, "failed": 0}
+
+    async def judge_one(rel, ev):
+        async with sem:
+            return await j.judge_relation(
+                llm, source_name=names.get(rel.source_id, rel.source_id),
+                target_name=names.get(rel.target_id, rel.target_id),
+                candidate_relation=rel.relation_type, evidence_chunks=ev,
+            )
+
     async with AsyncSessionLocal() as db:
         q = select(ExpNetqaRelation).where(
             ExpNetqaRelation.status == "pending", ExpNetqaRelation.llm_verdict.is_(None)
         )
         if args.limit:
             q = q.limit(args.limit)
-        rels = (await db.execute(q)).scalars().all()
+        rels = [r for r in (await db.execute(q)).scalars().all() if r.id not in done]
         cids = {r.source_id for r in rels} | {r.target_id for r in rels}
         names = {c.id: c.name for c in (await db.execute(select(ExpNetqaConcept).where(ExpNetqaConcept.id.in_(cids)))).scalars().all()} if cids else {}
-        for rel in rels:
-            if rel.id in done:
-                continue
-            ev = await svc._load_evidence_chunks(db, rel.evidence_chunk_ids)
-            if not ev:
-                stats["no_evidence"] += 1
-            if args.mock:
-                verdict = {"verdict": "uncertain", "relation_type": rel.relation_type, "strength": "weak",
-                           "confidence": 0.0, "evidence_quote": "", "reason": "mock",
-                           "quote_mismatch": False, "failure": "mock"}
-            else:
-                verdict = await j.judge_relation(
-                    llm, source_name=names.get(rel.source_id, rel.source_id),
-                    target_name=names.get(rel.target_id, rel.target_id),
-                    candidate_relation=rel.relation_type, evidence_chunks=ev,
-                )
-            _append(cache, {"id": rel.id, **verdict})
-            fields = j.verdict_to_relation_fields(verdict)
-            rel.llm_verdict = fields.get("llm_verdict")
-            rel.llm_reason = fields.get("llm_reason")
-            rel.evidence_quote = fields.get("evidence_quote")
-            rel.status = fields.get("status") or rel.status
-            rel.confidence = float(fields.get("confidence") or 0.0)
-            rel.strength = fields.get("strength") or rel.strength
-            if fields.get("signal"):
-                rel.signal = fields["signal"]
-            done.add(rel.id)
-            stats["judged"] += 1
-            v = fields.get("llm_verdict")
-            if v in stats:
-                stats[v] += 1
-        await db.commit()
+        print(f"[judge] pending={len(rels)} concurrency={concurrency}", flush=True)
+        group = max(concurrency * 4, 8)
+        for gstart in range(0, len(rels), group):
+            g = rels[gstart:gstart + group]
+            ev_map = {}
+            for rel in g:
+                ev = await svc._load_evidence_chunks(db, rel.evidence_chunk_ids)
+                ev_map[rel.id] = ev
+                if not ev:
+                    stats["no_evidence"] += 1
+            verdicts = list(await asyncio.gather(*[judge_one(rel, ev_map[rel.id]) for rel in g]))
+            for rel, verdict in zip(g, verdicts):
+                fail = str(verdict.get("failure") or "")
+                if fail.startswith("error") or fail == "timeout":
+                    stats["failed"] += 1
+                _append(cache, {"id": rel.id, **verdict})
+                fields = j.verdict_to_relation_fields(verdict)
+                rel.llm_verdict = fields.get("llm_verdict")
+                rel.llm_reason = fields.get("llm_reason")
+                rel.evidence_quote = fields.get("evidence_quote")
+                rel.status = fields.get("status") or rel.status
+                rel.confidence = float(fields.get("confidence") or 0.0)
+                rel.strength = fields.get("strength") or rel.strength
+                if fields.get("signal"):
+                    rel.signal = fields["signal"]
+                done.add(rel.id)
+                stats["judged"] += 1
+                v = fields.get("llm_verdict")
+                if v in stats:
+                    stats[v] += 1
+            await db.commit()
+            print(f"[judge] {gstart + len(g)}/{len(rels)} judged confirm={stats['confirm']} "
+                  f"uncertain={stats['uncertain']} reject={stats['reject']} failed={stats['failed']}", flush=True)
     (out / "judge_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
     print("judge-pending:", json.dumps(stats, ensure_ascii=False))
     return stats
