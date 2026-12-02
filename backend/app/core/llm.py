@@ -24,6 +24,8 @@ _THINKING_MODEL_HINTS = (
     "qwq",
     "reasoner",
     "step-3",
+    "step-4",
+    "step-5",
     "deepseek-r1",
 )
 
@@ -149,12 +151,18 @@ class LLM:
                 "尚未配置模型服务。请登录后进入「模型设置」填写 API Key 并保存。"
             )
 
+    def _reasoning_kwargs(self) -> dict[str, Any]:
+        """推理型模型（如 StepFun step-5）可通过 reasoning_effort=none 关闭思考，避免思考占满 token。"""
+        effort = getattr(self, "reasoning_effort", None)
+        return {"reasoning_effort": effort} if effort else {}
+
     def __init__(
         self,
         api_key: str | None = None,
         base_url: str | None = None,
         model: str | None = None,
         reasoning_fields: list[str] | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         # 创建不使用代理的 httpx 客户端（避免 VPN 劫持）
         # 凭据缺失时不再在构造阶段抛异常（那会让整个进程在导入期崩溃，
@@ -180,6 +188,7 @@ class LLM:
             http_client=cast(Any, http_client),
         )
         self.model = model or settings.openai_model
+        self.reasoning_effort = reasoning_effort or None
         if reasoning_fields:
             self.reasoning_fields = list(reasoning_fields)
         else:
@@ -214,9 +223,10 @@ class LLM:
                     messages=cast(Any, messages),
                     temperature=temperature,
                     max_tokens=budget,
+                    **self._reasoning_kwargs(),
                 )
                 if resp.choices:
-                    return resp.choices[0].message.content
+                    return cast("str | None", resp.choices[0].message.content)
                 return None
             except Exception as e:
                 last_err = e
@@ -248,6 +258,7 @@ class LLM:
                     messages=cast(Any, messages),
                     temperature=temperature,
                     max_tokens=budget,
+                    **self._reasoning_kwargs(),
                 )
                 # SDK 的 content 可为 None（模型空回复）；chat 契约是非空 str
                 if resp.choices:
@@ -305,6 +316,7 @@ class LLM:
                     messages=cast(Any, messages),
                     temperature=temperature,
                     max_tokens=budget,
+                    **self._reasoning_kwargs(),
                     stream=True,
                 )
                 async for chunk in stream:
@@ -431,6 +443,7 @@ class LLM:
                     "temperature": temperature,
                     "max_tokens": budget,
                 }
+                kwargs.update(self._reasoning_kwargs())
                 if tools:
                     kwargs["tools"] = cast(Any, tools)
 
@@ -510,6 +523,14 @@ class LLM:
     def from_config(cls, cfg: dict | None = None) -> "LLM":
         """从配置 dict 创建 LLM 实例（统一入口）。"""
         c = cfg or {}
+        _extra = c.get("extra_config")
+        if isinstance(_extra, str):
+            try:
+                import json as _json
+                _extra = _json.loads(_extra)
+            except Exception:
+                _extra = {}
+        _reasoning_effort = c.get("reasoning_effort") or ((_extra or {}).get("reasoning_effort") if isinstance(_extra, dict) else None)
         rf = c.get("reasoning_fields")
         if isinstance(rf, str):
             rf = [x.strip() for x in rf.split(",") if x.strip()]
@@ -522,6 +543,7 @@ class LLM:
             base_url=c.get("base_url"),
             model=c.get("model_name") or c.get("model"),
             reasoning_fields=rf,
+            reasoning_effort=_reasoning_effort,
         )
 
     def format_messages(

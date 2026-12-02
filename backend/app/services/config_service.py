@@ -238,6 +238,7 @@ async def get_llm_config_with_secret(
         "temperature": config.temperature,
         "classroom_config": decrypted_cls,
         "retrieval": normalize_retrieval_config(extra.get("retrieval")),
+        "reasoning_effort": (extra or {}).get("reasoning_effort") if isinstance(extra, dict) else None,
     }
 
 
