@@ -168,3 +168,10 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - 产物：`_derived/phase_c/v2_results.json` / `.md`。
 - 解读：v2 语料 7552 片（远大于 v1 的 2820），同一 100 题在更大候选池上 R@k 下降属**预期**；M1 hybrid 明显优于 M0 dense，M3 contrast 的 DP（消歧）最高（0.56），与设计一致。相对趋势比绝对值更重要（论文将在同语料内比较 M0–M5）。
 - 未消耗 LLM：标注与检索均为本地 embedding。下一步为 ontology_v2 的 LLM extract/judge 与 G0–G3（有 API 成本，跑前另报预算）。
+
+### 7.11 推理等级校准 + 全量本体抽取（2026-12-02 深夜）
+**推理等级实测（同一 12 片抽取批）**：`step-5` + `reasoning_effort=low` = **5.5s、reasoning=0（等于关闭思考）**；`step-3.7-flash low`=49s、`step-3.5-flash low`=36s（仍在思考，反而更慢）。结论：**构建层用 step-5·low（低思考/快）**，生成层 G0–G3 用 medium/high。
+**抽取并发化**：`ontology_v2_run --step extract` 新增 `--concurrency`/`--retries`；全量 605 批 **~12 分钟**（并发 4）完成。
+**全量抽取结果**：新增概念 **2100** 个（NET_V2_*，总概念 2623）、关系 **2445** 条（signal=llm_extract，总关系 3027）；失败批 2/630（~0.3%，超长 JSON 截断，已把 admin max_tokens 提到 32768）。
+- 质量抽检：关系类型五类齐全、概念名准确；但存在同义/粒度噪声，发布前需去重合并（R1/R2）。
+- 成本：全程 low 档，仅本地 embedding + 约 600 余次短调用。

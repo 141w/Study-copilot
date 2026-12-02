@@ -114,7 +114,19 @@ async def step_extract(args, out: Path) -> dict:
     llm = None if args.mock else await _llm_for(args.user)
     cache = out / "extract_cache.jsonl"
     done = _read_ids(cache)
-    stats = {"batches": 0, "new_concepts": 0, "relations": 0, "skipped_relations": 0, "chunks": 0}
+    stats = {"batches": 0, "new_concepts": 0, "relations": 0, "skipped_relations": 0,
+             "chunks": 0, "failed_batches": 0}
+    concurrency = max(1, int(getattr(args, "concurrency", 4) or 1))
+    retries = max(0, int(getattr(args, "retries", 1) or 0))
+    sem = asyncio.Semaphore(concurrency)
+
+    async def fetch(batch: list[dict], known: list[dict]) -> dict:
+        async with sem:
+            cand = await ex.extract_candidates_from_chunks(llm, batch, known)
+            if not cand.get("concepts") and not cand.get("relations") and retries > 0:
+                cand = await ex.extract_candidates_from_chunks(llm, batch, known)
+            return cand
+
     async with AsyncSessionLocal() as db:
         rows = (await db.execute(text(
             "SELECT c.id, c.unit_title, c.section_path, c.content "
@@ -128,50 +140,63 @@ async def step_extract(args, out: Path) -> dict:
         existing = [{"id": c.id, "name": c.name, "aliases": c.aliases or []}
                     for c in (await db.execute(select(ExpNetqaConcept))).scalars().all()]
         idx = ov2.build_name_index(existing)
+        known = [{"id": c["id"], "name": c["name"]} for c in existing]
         bsize = ex.MAX_CHUNKS_PER_CALL
+        pending: list[tuple[str, list[dict]]] = []
         for i in range(0, len(chunks), bsize):
             batch = chunks[i:i + bsize]
             key = ov2.cache_key(*[c["id"] for c in batch])
             if key in done:
                 continue
+            pending.append((key, batch))
+        print(f"[extract] pending_batches={len(pending)} concurrency={concurrency}", flush=True)
+        group = max(concurrency * 4, 8)
+        for gstart in range(0, len(pending), group):
+            g = pending[gstart:gstart + group]
             if args.mock:
-                cand = {"concepts": [], "relations": []}
+                cands: list[dict] = [{"concepts": [], "relations": []} for _ in g]
             else:
-                cand = await ex.extract_candidates_from_chunks(llm, batch, existing)
-            _append(cache, {"key": key, "n_chunks": len(batch),
-                            "concepts": cand.get("concepts", []), "relations": cand.get("relations", [])})
-            done.add(key)
-            stats["batches"] += 1
-            for c in cand.get("concepts", []):
-                name = str(c.get("name") or "").strip()
-                if not name or name in idx:
-                    continue
-                cid = ov2.concept_id_for(name)
-                if await db.get(ExpNetqaConcept, cid) is None:
-                    db.add(ExpNetqaConcept(id=cid, name=name, concept_type=c.get("type") or "CONCEPT",
-                                           aliases=c.get("aliases") or [], status="pending"))
-                    stats["new_concepts"] += 1
-                idx[name] = cid
-            await db.flush()
-            for r in cand.get("relations", []):
-                sid = idx.get(str(r.get("source") or ""))
-                tid = idx.get(str(r.get("target") or ""))
-                rtype = str(r.get("type") or "")
-                if not sid or not tid or not rtype:
-                    stats["skipped_relations"] += 1
-                    continue
-                rid = sid + "->" + tid + ":" + rtype
-                ev = ov2.match_evidence_chunk_ids(r.get("evidence_quote", ""), batch)
-                exi = await db.get(ExpNetqaRelation, rid)
-                if exi is None:
-                    db.add(ExpNetqaRelation(id=rid, source_id=sid, target_id=tid, relation_type=rtype,
-                                            strength="weak", status="pending", confidence=0.55,
-                                            signal="llm_extract", evidence_chunk_ids=ev,
-                                            evidence_quote=r.get("evidence_quote") or None))
-                elif not exi.evidence_chunk_ids:
-                    exi.evidence_chunk_ids = ev
-                stats["relations"] += 1
+                cands = list(await asyncio.gather(*[fetch(batch, known) for _, batch in g]))
+            for (key, batch), cand in zip(g, cands):
+                if not cand.get("concepts") and not cand.get("relations"):
+                    stats["failed_batches"] += 1
+                _append(cache, {"key": key, "n_chunks": len(batch),
+                                "concepts": cand.get("concepts", []), "relations": cand.get("relations", [])})
+                done.add(key)
+                stats["batches"] += 1
+                for c in cand.get("concepts", []):
+                    name = str(c.get("name") or "").strip()
+                    if not name or name in idx:
+                        continue
+                    cid = ov2.concept_id_for(name)
+                    if await db.get(ExpNetqaConcept, cid) is None:
+                        db.add(ExpNetqaConcept(id=cid, name=name, concept_type=c.get("type") or "CONCEPT",
+                                               aliases=c.get("aliases") or [], status="pending"))
+                        stats["new_concepts"] += 1
+                    idx[name] = cid
+                    known.append({"id": cid, "name": name})
+                await db.flush()
+                for r in cand.get("relations", []):
+                    sid = idx.get(str(r.get("source") or ""))
+                    tid = idx.get(str(r.get("target") or ""))
+                    rtype = str(r.get("type") or "")
+                    if not sid or not tid or not rtype:
+                        stats["skipped_relations"] += 1
+                        continue
+                    rid = sid + "->" + tid + ":" + rtype
+                    ev = ov2.match_evidence_chunk_ids(r.get("evidence_quote", ""), batch)
+                    exi = await db.get(ExpNetqaRelation, rid)
+                    if exi is None:
+                        db.add(ExpNetqaRelation(id=rid, source_id=sid, target_id=tid, relation_type=rtype,
+                                                strength="weak", status="pending", confidence=0.55,
+                                                signal="llm_extract", evidence_chunk_ids=ev,
+                                                evidence_quote=r.get("evidence_quote") or None))
+                    elif not exi.evidence_chunk_ids:
+                        exi.evidence_chunk_ids = ev
+                    stats["relations"] += 1
             await db.commit()
+            print(f"[extract] {gstart + len(g)}/{len(pending)} batches "
+                  f"concepts={stats['new_concepts']} rel={stats['relations']} failed={stats['failed_batches']}", flush=True)
     (out / "extract_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
     print("extract:", json.dumps(stats, ensure_ascii=False))
     return stats
@@ -324,6 +349,8 @@ def main() -> int:
     ap.add_argument("--user", default=None, help="已配置模型的用户名（extract/judge 真实跑批必填）")
     ap.add_argument("--corpus-version", default="netqa_v2_ed8")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--concurrency", type=int, default=4, help="抽取并发批次数")
+    ap.add_argument("--retries", type=int, default=1, help="空结果批次重试次数")
     ap.add_argument("--gold", default=None, help="金标子图 JSONL（intrinsic-eval 用）")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--mock", action="store_true", help="不连 LLM（仍连库）；extract 产出空候选，judge 只写 uncertain")
