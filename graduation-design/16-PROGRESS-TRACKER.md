@@ -333,6 +333,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-02（Phase1.2/1.3） | **金标子图与盲审准备 + 班级测验题集**：锁定第4章(42概念)+第5章(31概念)=73 概念；由 v1 active 关系生成 **59 条候选边** `blind-review/gold_subgraph.v0.jsonl`（candidate，待双人盲审定版）并导出 intrinsic-eval 输入；产出 `28-PHASE1.2-...md`（范围/分工/判定细则/κ流程）。Phase1.3 产出 **18 题**班级测验题集 `blind-review/class_quiz_v1.jsonl`（16选择+2简答，concept_ids 全部校验存在，缺失0）+ `29-PHASE1.3-...md`。 |
 | 2026-12-02（Phase1.1） | **补齐 ontology_v2 批量跑批脚本**（Phase 1 唯一剩余跑批脚本）：新增 `app/experimental/netqa/ontology_v2.py`（纯逻辑：概念 id/名称索引/证据匹配/缓存键/P-R-F1/步骤）+ `scripts/netqa_ontology_v2_run.py`（extract → judge-pending → export-sync → intrinsic-eval，JSONL 断点缓存 + `--mock/--dry-run/--limit/--gold`）；6 例纯逻辑单测；`--dry-run` 与 `--mock` 实测通过。顺带完成 Phase 0.4 文档纠偏：16 号开发分支/第7版残留/门禁数字（1191 passed·vitest518·cov~77%）/SQLite 归因，README 补 graduation-design 目录与文档索引、测试用例数。全量 pytest 1191 passed / mypy 0 / ruff 0 |
 | 2026-12-02（汇总） | 新增 **26 号《阶段工作总结与进度快照》**：整理最近 14 个提交（A-1→Phase B→ed8 全链路→Phase C）、Stage/Wave 进度表、门禁基线、Phase C 工具链清单、P0 阻塞与下一步。详见 26-WORK-SUMMARY-AND-PROGRESS-20261202.md |
 | 2026-12-02 | **Phase C 新增 --preflight 自检子命令**：只读检查 env/素材/基线/DB(schema·语料·pgvector·HNSW)/模型(可选)，逐项 PASS/WARN/FAIL、任一 FAIL 退出 1；实测 18 PASS / 2 FAIL（教学大纲·在线资源缺失，符合预期）。复用 build_ingest_jobs，summarize_preflight 纯逻辑 + 单测。详见 25 号 §八 |
