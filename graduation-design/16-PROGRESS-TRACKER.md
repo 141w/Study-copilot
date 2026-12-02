@@ -334,6 +334,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-03（回填+去重+导出） | 无证据边回填 **757/1085** 并二次复判（confirm212）；概念/关系去重（合并214组、删305概念、去重82边）→ 概念2318/关系2945/active1057；导出 OWL 745KB+TTL 360KB（Neo4j 未配置 degraded）。**校验未过**：C1 54/C2 1/C3 5 共60 违例、CQ 13/20 → 需 repair 后重导出。详见 25 §7.13 |
 | 2026-12-02（关系复判） | **judge-pending 全量完成**（并发4, low）：2802 条 → confirm 632 / reject 713 / uncertain 1457（no_evidence 1085）/ failed 3；active 857 / pending 2170。问题：抽取 evidence_quote 多非原文子串→无证据高；下轮改进（逐字引用/端点切片回填/去重）。详见 25 §7.12 |
 | 2026-12-02（本体全量抽取） | **推理等级校准 + 全量抽取**：实测 step-5·low = 5.5s/批且无思考（高于 flash）；extract 加 `--concurrency/--retries`，605 批并发 4 **~12 分钟**跑完：新增概念 2100（总 2623）、关系 2445（总 3027，pending），失败 2/630(~0.3%)。下一步：judge-pending（并发）→ 去重合并 → export-sync → intrinsically。详见 25 §7.11 |
 | 2026-12-02（v2 检索评测） | **v2 五源检索评测打通**：新增 `ontology_v2_run --step annotate`（0-LLM 概念标注，v2 7552 片→30850 条 chunk_concepts）；`phase_c` v2 eval 前自动 annotate；修复 `netqa_eval` v2 source_type。结果（exact）：dense R@5 .2065 / hybrid .2542 / contrast DP .56（趋势符合设计，语料变大绝对值下降属预期）。详见 25 号 §7.10 |

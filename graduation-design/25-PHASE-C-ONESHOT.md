@@ -190,3 +190,10 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - 关系状态：**active 857 / pending 2170**（总 3027）。
 - 问题：no_evidence 高达 1085 —— 抽取阶段 evidence_quote 常非原文连续子串，导致无证据→保守判 uncertain；confirm 率仅 22.6%。
 - 改进方向（下一轮）：① 抽取 prompt 强制要求逐字引用；② no_evidence 的边用端点切片回填证据后二次复判；③ 去重合并降低基数。
+
+### 7.13 证据回填 + 去重合并 + 导出同步（2026-12-03 凌晨）
+- **证据回填**：无证据 pending 1085 条中回填 **757**（328 仍无端点标注）；二次复判 757 → confirm 212 / reject 281 / uncertain 264 / failed 0，active 857→1069。
+- **概念/关系去重（R1/R2）**：合并概念组 **214**、删除概念 **305**（2623→**2318**）；关系重映射 421、去重 82（3027→**2945**，active **1057**）。
+- **导出同步**：`ontology.owl`（745KB）/`ontology.ttl`（360KB）导出成功；`netqa_owl_v2/`。Neo4j **未配置**（degraded, 待配置后 `sync_ontology_to_neo4j` 重跑）。
+- **校验（关键）**：C1 **54** 违例、C2 **1**、C3 **5**（合计 **60**，未通过）；CQ 20 题 13 pass/5 partial/2 fail。导出仅含 active 子集（516 概念/1057 关系）。
+- **结论**：V2 本体已达到“可导出”但不满足论文门禁（要求 C1–C3 零违例）。下一步必须做 **repair**：C1 `SolvesProblem` 目标须为 State（删/改 54 边）、C2 断环、C3 修正，再重导出；随后 G0–G3。

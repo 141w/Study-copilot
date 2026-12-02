@@ -276,6 +276,164 @@ async def step_judge(args, out: Path) -> dict:
     return stats
 
 
+async def step_backfill_evidence(args, out: Path) -> dict:
+    """为无证据的 pending 边回填端点相关切片，并重置待复判。"""
+    from sqlalchemy import select, text
+
+    from app.db.database import AsyncSessionLocal
+    from app.experimental.netqa.models import ExpNetqaRelation
+
+    async with AsyncSessionLocal() as db:
+        rels = (await db.execute(select(ExpNetqaRelation).where(ExpNetqaRelation.status == "pending"))).scalars().all()
+        targets = [r for r in rels if not r.evidence_chunk_ids]
+        filled_ids: list[str] = []
+        for r in targets:
+            ids = (await db.execute(text(
+                "SELECT chunk_id FROM exp_netqa_chunk_concepts WHERE concept_id IN (:a, :b) "
+                "GROUP BY chunk_id ORDER BY count(DISTINCT concept_id) DESC, sum(weight) DESC LIMIT 3"
+            ), {"a": r.source_id, "b": r.target_id})).scalars().all()
+            if not ids:
+                ids = (await db.execute(text(
+                    "SELECT chunk_id FROM exp_netqa_chunk_concepts WHERE concept_id = :a ORDER BY weight DESC LIMIT 2"
+                ), {"a": r.source_id})).scalars().all()
+            if ids:
+                r.evidence_chunk_ids = list(ids)
+                r.llm_verdict = None
+                r.llm_reason = None
+                r.evidence_quote = None
+                r.status = "pending"
+                filled_ids.append(r.id)
+        await db.commit()
+    cache = out / "judge_cache.jsonl"
+    if cache.exists() and filled_ids:
+        keep = []
+        for line in cache.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            obj = json.loads(line)
+            if str(obj.get("id")) not in set(filled_ids):
+                keep.append(line)
+        cache.write_text("".join(x + chr(10) for x in keep), encoding="utf-8")
+    stats = {"pending_total": len(rels), "no_evidence": len(targets), "backfilled": len(filled_ids),
+             "still_empty": len(targets) - len(filled_ids)}
+    (out / "backfill_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("backfill-evidence:", json.dumps(stats, ensure_ascii=False))
+    return stats
+
+
+def _norm(s: str) -> str:
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFKC", str(s or "")).lower()
+    t = re.sub(r"[\s\-_/()（）\[\]{}、，,。.;:：·'\"“”]+", "", t)
+    return t
+
+
+async def step_dedupe(args, out: Path) -> dict:
+    """概念去重合并（同名/别名归一）+ 关系去重（处理唯一约束冲突）。"""
+    from sqlalchemy import text
+
+    from app.db.database import AsyncSessionLocal
+
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(text("SELECT id, name, aliases FROM exp_netqa_concepts"))).mappings().all()
+        parent: dict[str, str] = {r["id"]: r["id"] for r in rows}
+        meta = {r["id"]: (r["name"], list(r["aliases"] or [])) for r in rows}
+
+        def find(x: str) -> str:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        def union(a: str, b: str) -> None:
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[rb] = ra
+
+        key_owner: dict[str, str] = {}
+        for r in rows:
+            keys = [_norm(r["name"])] + [_norm(a) for a in (r["aliases"] or [])]
+            for k in keys:
+                if len(k) < 2:
+                    continue
+                if k in key_owner:
+                    union(key_owner[k], r["id"])
+                else:
+                    key_owner[k] = r["id"]
+
+        groups: dict[str, list[str]] = {}
+        for r in rows:
+            groups.setdefault(find(r["id"]), []).append(r["id"])
+        remap: dict[str, str] = {}
+        merged_groups = 0
+        for _, ids in groups.items():
+            if len(ids) < 2:
+                continue
+            merged_groups += 1
+            rep = min(ids, key=lambda i: (i.startswith("NET_V2_"), i))
+            aliases: set[str] = set()
+            for i in ids:
+                nm, al = meta[i]
+                if i != rep and nm != meta[rep][0]:
+                    aliases.add(nm)
+                aliases.update(al)
+            aliases.discard(meta[rep][0])
+            for old in ids:
+                if old != rep:
+                    remap[old] = rep
+            await db.execute(text("UPDATE exp_netqa_concepts SET aliases=:al WHERE id=:rep"),
+                             {"al": json.dumps(sorted(aliases), ensure_ascii=False), "rep": rep})
+
+        # chunk_concepts 重映射（先删冲突，再更新）
+        for old, rep in remap.items():
+            await db.execute(text("DELETE FROM exp_netqa_chunk_concepts a USING exp_netqa_chunk_concepts b "
+                                  "WHERE a.chunk_id=b.chunk_id AND a.concept_id=:old AND b.concept_id=:rep"),
+                             {"rep": rep, "old": old})
+            await db.execute(text("UPDATE exp_netqa_chunk_concepts SET concept_id=:rep WHERE concept_id=:old"),
+                             {"rep": rep, "old": old})
+
+        # 关系重映射 + 去重（避开唯一约束）
+        rels = (await db.execute(text("SELECT id, source_id, target_id, relation_type, status FROM exp_netqa_relations"))).mappings().all()
+        keymap: dict[tuple, list[str]] = {}
+        status_of = {r["id"]: r["status"] for r in rels}
+        for r in rels:
+            keymap.setdefault((r["source_id"], r["target_id"], r["relation_type"]), []).append(r["id"])
+        rel_updated = 0
+        rel_deleted = 0
+        for r in rels:
+            ns = remap.get(r["source_id"], r["source_id"])
+            nt = remap.get(r["target_id"], r["target_id"])
+            if ns == r["source_id"] and nt == r["target_id"]:
+                continue
+            tgt = (ns, nt, r["relation_type"])
+            src = (r["source_id"], r["target_id"], r["relation_type"])
+            others = [x for x in keymap.get(tgt, []) if x != r["id"]]
+            if others:
+                keep = others[0]
+                if r["status"] == "active" and status_of.get(keep) != "active":
+                    await db.execute(text("UPDATE exp_netqa_relations SET status='active', llm_verdict='confirm' WHERE id=:k"), {"k": keep})
+                await db.execute(text("DELETE FROM exp_netqa_relations WHERE id=:x"), {"x": r["id"]})
+                rel_deleted += 1
+            else:
+                await db.execute(text("UPDATE exp_netqa_relations SET source_id=:s, target_id=:t WHERE id=:x"),
+                                 {"s": ns, "t": nt, "x": r["id"]})
+                rel_updated += 1
+                keymap[tgt] = otherstgt = keymap.get(tgt, [])
+                otherstgt.append(r["id"])
+                if src in keymap and r["id"] in keymap[src]:
+                    keymap[src].remove(r["id"])
+        # 删除孤立概念
+        for old in remap:
+            await db.execute(text("DELETE FROM exp_netqa_concepts WHERE id=:old"), {"old": old})
+        await db.commit()
+        stats = {"concept_groups_merged": merged_groups, "concepts_deleted": len(remap),
+                 "relations_remapped": rel_updated, "relations_deduped": rel_deleted}
+    (out / "dedupe_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("dedupe:", json.dumps(stats, ensure_ascii=False))
+    return stats
+
+
 async def step_export(args, out: Path) -> dict:
     from app.db.database import AsyncSessionLocal
     from app.experimental.netqa import service as svc
@@ -344,6 +502,10 @@ async def main_async(args) -> int:
             continue
         if s == "annotate":
             await step_annotate(args, out)
+        elif s == "backfill-evidence":
+            await step_backfill_evidence(args, out)
+        elif s == "dedupe":
+            await step_dedupe(args, out)
         elif s == "extract":
             await step_extract(args, out)
         elif s == "judge-pending":
@@ -357,7 +519,7 @@ async def main_async(args) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="ontology_v2 批量跑批")
-    ap.add_argument("--step", default="all", choices=["all", *ov2.STEPS])
+    ap.add_argument("--step", default="all", choices=["all", "backfill-evidence", "dedupe", *ov2.STEPS])
     ap.add_argument("--user", default=None, help="已配置模型的用户名（extract/judge 真实跑批必填）")
     ap.add_argument("--corpus-version", default="netqa_v2_ed8")
     ap.add_argument("--limit", type=int, default=0)
