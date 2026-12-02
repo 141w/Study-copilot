@@ -1,0 +1,310 @@
+"""ontology_v2 批量跑批 CLI（Phase 1.1）：extract -> judge-pending -> export-sync -> intrinsic-eval。
+
+复用既有 llm_extractor / llm_judge / reasoning / owl_exporter / neo4j_store / service，
+薄编排 + JSONL 断点缓存 + --mock 冒烟 + --dry-run。CWD 无关。
+
+用法：
+  python scripts/netqa_ontology_v2_run.py --dry-run
+  python scripts/netqa_ontology_v2_run.py --step extract --user <账号>
+  python scripts/netqa_ontology_v2_run.py --step judge-pending --user <账号> --limit 50
+  python scripts/netqa_ontology_v2_run.py --step export-sync
+  python scripts/netqa_ontology_v2_run.py --step intrinsic-eval --gold <gold.jsonl>
+  python scripts/netqa_ontology_v2_run.py --mock --step all
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+
+_BACKEND_ROOT = Path(__file__).resolve().parents[1]
+if str(_BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_ROOT))
+
+from app.experimental.netqa import ontology_v2 as ov2  # noqa: E402
+
+_REPO_ROOT = _BACKEND_ROOT.parent
+ARTIFACT_DIR = Path(os.getenv("NETQA_ARTIFACT_DIR") or (_REPO_ROOT / "graduation-design" / "netqa_corpus" / "_derived"))
+OUT = ARTIFACT_DIR / "phase_c" / "ontology_v2"
+
+
+def _read_ids(path: Path) -> set[str]:
+    ids: set[str] = set()
+    if not path.exists():
+        return ids
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        key = obj.get("key") or obj.get("id")
+        if key:
+            ids.add(str(key))
+    return ids
+
+
+def _append(path: Path, obj: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(obj, ensure_ascii=False) + chr(10))
+
+
+async def _llm_for(user: str):
+    from sqlalchemy import select
+
+    from app.core.llm import LLM
+    from app.db.database import AsyncSessionLocal, User
+    from app.services.config_service import get_llm_config_with_secret
+
+    async with AsyncSessionLocal() as db:
+        u = (await db.execute(select(User).where(User.username == user))).scalar_one_or_none()
+        if u is None:
+            raise SystemExit("用户不存在：" + user)
+        cfg = await get_llm_config_with_secret(db, u)
+    return LLM.from_config(cfg)
+
+
+async def step_extract(args, out: Path) -> dict:
+    from sqlalchemy import select, text
+
+    from app.db.database import AsyncSessionLocal
+    from app.experimental.netqa import llm_extractor as ex
+    from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
+
+    llm = None if args.mock else await _llm_for(args.user)
+    cache = out / "extract_cache.jsonl"
+    done = _read_ids(cache)
+    stats = {"batches": 0, "new_concepts": 0, "relations": 0, "skipped_relations": 0, "chunks": 0}
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(text(
+            "SELECT c.id, c.unit_title, c.section_path, c.content "
+            "FROM exp_netqa_chunks c JOIN exp_netqa_documents d ON d.id = c.document_id "
+            "WHERE d.corpus_version = :v ORDER BY c.document_id, c.unit_ordinal, c.seq"
+        ), {"v": args.corpus_version})).mappings().all()
+        chunks = [dict(r) for r in rows]
+        if args.limit:
+            chunks = chunks[: args.limit]
+        stats["chunks"] = len(chunks)
+        existing = [{"id": c.id, "name": c.name, "aliases": c.aliases or []}
+                    for c in (await db.execute(select(ExpNetqaConcept))).scalars().all()]
+        idx = ov2.build_name_index(existing)
+        bsize = ex.MAX_CHUNKS_PER_CALL
+        for i in range(0, len(chunks), bsize):
+            batch = chunks[i:i + bsize]
+            key = ov2.cache_key(*[c["id"] for c in batch])
+            if key in done:
+                continue
+            if args.mock:
+                cand = {"concepts": [], "relations": []}
+            else:
+                cand = await ex.extract_candidates_from_chunks(llm, batch, existing)
+            _append(cache, {"key": key, "n_chunks": len(batch),
+                            "concepts": cand.get("concepts", []), "relations": cand.get("relations", [])})
+            done.add(key)
+            stats["batches"] += 1
+            for c in cand.get("concepts", []):
+                name = str(c.get("name") or "").strip()
+                if not name or name in idx:
+                    continue
+                cid = ov2.concept_id_for(name)
+                if await db.get(ExpNetqaConcept, cid) is None:
+                    db.add(ExpNetqaConcept(id=cid, name=name, concept_type=c.get("type") or "CONCEPT",
+                                           aliases=c.get("aliases") or [], status="pending"))
+                    stats["new_concepts"] += 1
+                idx[name] = cid
+            await db.flush()
+            for r in cand.get("relations", []):
+                sid = idx.get(str(r.get("source") or ""))
+                tid = idx.get(str(r.get("target") or ""))
+                rtype = str(r.get("type") or "")
+                if not sid or not tid or not rtype:
+                    stats["skipped_relations"] += 1
+                    continue
+                rid = sid + "->" + tid + ":" + rtype
+                ev = ov2.match_evidence_chunk_ids(r.get("evidence_quote", ""), batch)
+                exi = await db.get(ExpNetqaRelation, rid)
+                if exi is None:
+                    db.add(ExpNetqaRelation(id=rid, source_id=sid, target_id=tid, relation_type=rtype,
+                                            strength="weak", status="pending", confidence=0.55,
+                                            signal="llm_extract", evidence_chunk_ids=ev,
+                                            evidence_quote=r.get("evidence_quote") or None))
+                elif not exi.evidence_chunk_ids:
+                    exi.evidence_chunk_ids = ev
+                stats["relations"] += 1
+            await db.commit()
+    (out / "extract_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("extract:", json.dumps(stats, ensure_ascii=False))
+    return stats
+
+
+async def step_judge(args, out: Path) -> dict:
+    if args.mock:
+        stats = {"judged": 0, "confirm": 0, "reject": 0, "uncertain": 0, "no_evidence": 0}
+        print("judge-pending (mock): 跳过 DB 写回，仅演示", json.dumps(stats, ensure_ascii=False))
+        return stats
+    from sqlalchemy import select
+
+    from app.db.database import AsyncSessionLocal
+    from app.experimental.netqa import llm_judge as j
+    from app.experimental.netqa import service as svc
+    from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
+
+    llm = None if args.mock else await _llm_for(args.user)
+    cache = out / "judge_cache.jsonl"
+    done = _read_ids(cache)
+    stats = {"judged": 0, "confirm": 0, "reject": 0, "uncertain": 0, "no_evidence": 0}
+    async with AsyncSessionLocal() as db:
+        q = select(ExpNetqaRelation).where(
+            ExpNetqaRelation.status == "pending", ExpNetqaRelation.llm_verdict.is_(None)
+        )
+        if args.limit:
+            q = q.limit(args.limit)
+        rels = (await db.execute(q)).scalars().all()
+        cids = {r.source_id for r in rels} | {r.target_id for r in rels}
+        names = {c.id: c.name for c in (await db.execute(select(ExpNetqaConcept).where(ExpNetqaConcept.id.in_(cids)))).scalars().all()} if cids else {}
+        for rel in rels:
+            if rel.id in done:
+                continue
+            ev = await svc._load_evidence_chunks(db, rel.evidence_chunk_ids)
+            if not ev:
+                stats["no_evidence"] += 1
+            if args.mock:
+                verdict = {"verdict": "uncertain", "relation_type": rel.relation_type, "strength": "weak",
+                           "confidence": 0.0, "evidence_quote": "", "reason": "mock",
+                           "quote_mismatch": False, "failure": "mock"}
+            else:
+                verdict = await j.judge_relation(
+                    llm, source_name=names.get(rel.source_id, rel.source_id),
+                    target_name=names.get(rel.target_id, rel.target_id),
+                    candidate_relation=rel.relation_type, evidence_chunks=ev,
+                )
+            _append(cache, {"id": rel.id, **verdict})
+            fields = j.verdict_to_relation_fields(verdict)
+            rel.llm_verdict = fields.get("llm_verdict")
+            rel.llm_reason = fields.get("llm_reason")
+            rel.evidence_quote = fields.get("evidence_quote")
+            rel.status = fields.get("status") or rel.status
+            rel.confidence = float(fields.get("confidence") or 0.0)
+            rel.strength = fields.get("strength") or rel.strength
+            if fields.get("signal"):
+                rel.signal = fields["signal"]
+            done.add(rel.id)
+            stats["judged"] += 1
+            v = fields.get("llm_verdict")
+            if v in stats:
+                stats[v] += 1
+        await db.commit()
+    (out / "judge_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("judge-pending:", json.dumps(stats, ensure_ascii=False))
+    return stats
+
+
+async def step_export(args, out: Path) -> dict:
+    from app.db.database import AsyncSessionLocal
+    from app.experimental.netqa import service as svc
+
+    out_dir = ARTIFACT_DIR / "netqa_owl_v2"
+    res: dict = {}
+    async with AsyncSessionLocal() as db:
+        report = await svc.build_ontology_report(db)
+        res["report"] = {"concepts": report.get("concepts"), "relations": report.get("relations"),
+                         "validation": report.get("validation"), "cq_summary": report.get("cq_summary")}
+        try:
+            res["export"] = await svc.export_ontology_files(db, out_dir, include_pending=False)
+        except Exception as exc:  # noqa: BLE001
+            res["export"] = {"ok": False, "error": str(exc)[:200]}
+        try:
+            res["neo4j"] = await svc.sync_ontology_to_neo4j(db)
+        except Exception as exc:  # noqa: BLE001
+            res["neo4j"] = {"ok": False, "error": str(exc)[:200]}
+    (out / "export_report.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("export-sync: report/export/neo4j written ->", out / "export_report.json")
+    return res
+
+
+async def step_intrinsic(args, out: Path) -> dict:
+    from sqlalchemy import select
+
+    from app.db.database import AsyncSessionLocal
+    from app.experimental.netqa.models import ExpNetqaRelation
+
+    gold_path = Path(args.gold) if args.gold else (ARTIFACT_DIR / "phase_c" / "blind_review" / "gold_subgraph.jsonl")
+    if args.mock:
+        metrics = {"B-Rule": ov2.prf1(set(), set()), "B-LLM": ov2.prf1(set(), set()), "B-Hybrid": ov2.prf1(set(), set())}
+        (out / "intrinsic_eval.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+        print("intrinsic-eval (mock):", json.dumps(metrics, ensure_ascii=False))
+        return metrics
+    if not gold_path.exists():
+        print("缺少金标子图：", gold_path, "（见 23 号模板；Phase 1.2 产出 gold_subgraph.jsonl）")
+        return {}
+    gold: set = set()
+    for line in gold_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        o = json.loads(line)
+        gold.add((o.get("source_id"), o.get("target_id"), o.get("relation_type") or o.get("type")))
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(select(ExpNetqaRelation))).scalars().all()
+    rule = {(r.source_id, r.target_id, r.relation_type) for r in rows if r.llm_verdict is None}
+    llm = {(r.source_id, r.target_id, r.relation_type) for r in rows if r.llm_verdict == "confirm"}
+    hybrid = {(r.source_id, r.target_id, r.relation_type) for r in rows if r.status == "active"}
+    metrics = {"B-Rule": ov2.prf1(rule, gold), "B-LLM": ov2.prf1(llm, gold), "B-Hybrid": ov2.prf1(hybrid, gold)}
+    (out / "intrinsic_eval.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "blind_review_sample.csv").write_text(
+        "edge_id,source_id,target_id,relation_type,verdict,evidence_readable,note" + chr(10), encoding="utf-8")
+    print("intrinsic-eval:", json.dumps(metrics, ensure_ascii=False))
+    return metrics
+
+
+async def main_async(args) -> int:
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    steps = list(ov2.STEPS) if args.step == "all" else [args.step]
+    for s in steps:
+        if args.mock and s == "export-sync":
+            print("export-sync (mock): 跳过 OWL 导出与 Neo4j 同步")
+            continue
+        if s == "extract":
+            await step_extract(args, out)
+        elif s == "judge-pending":
+            await step_judge(args, out)
+        elif s == "export-sync":
+            await step_export(args, out)
+        elif s == "intrinsic-eval":
+            await step_intrinsic(args, out)
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="ontology_v2 批量跑批")
+    ap.add_argument("--step", default="all", choices=["all", *ov2.STEPS])
+    ap.add_argument("--user", default=None, help="已配置模型的用户名（extract/judge 真实跑批必填）")
+    ap.add_argument("--corpus-version", default="netqa_v2_ed8")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--gold", default=None, help="金标子图 JSONL（intrinsic-eval 用）")
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--mock", action="store_true", help="不连 LLM（仍连库）；extract 产出空候选，judge 只写 uncertain")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+    if args.dry_run:
+        print("=== ontology_v2 跑批计划 ===")
+        for i, s in enumerate(ov2.STEPS, 1):
+            print(f"  {i}. --step {s}")
+        print("产物目录：", args.out)
+        print("顺序严格：extract -> judge-pending -> export-sync -> intrinsic-eval；dry-run 不写库不调模型")
+        return 0
+    if args.step in ("extract", "judge-pending") and not args.mock and not args.user:
+        raise SystemExit("extract/judge-pending 真实跑批需 --user <账号>（或加 --mock）")
+    return asyncio.run(main_async(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

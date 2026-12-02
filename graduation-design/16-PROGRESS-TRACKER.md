@@ -7,7 +7,7 @@
 | 属性 | 内容 |
 |---|---|
 | **跟踪对象** | [15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md](15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md) v2.1 |
-| **开发分支** | `.agents/worktrees/dsh-22e6c3a2-c930`（领先 master 8 个提交） |
+| **开发分支** | `master`（worktree 已合并；当前 HEAD 见文末提交记录） |
 | **基线标签** | `netqa-v1-baseline` → `7941cc4` |
 | **最后更新** | 2026-12-02 |
 | **总体进度** | **约 76%**（Stage 任务完成 31/41；准备期 100% / Stage 0 100% / Stage 1 代码层 67% / Stage 2 100% / Stage 3 双端前后端 71%） |
@@ -187,7 +187,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | # | 优先级 | 事项 | 卡住的下游 | 交付物与位置 |
 |---|---|---|---|---|
-| 1 | **P0** | v2 五源课程素材 | Stage 1 后半段全部实验到 Stage 2/3 的 v2 数据验证 | 教学大纲放到 `netqa_corpus/00-教学大纲/`（目录待建）；谢希仁第 7 版核心章干净文本放到 `01-教材/`（先做 3 页小样抽检通过再批量入库，拒绝劣质扫描全书）；3-5 篇在线资源快照放到 `04-在线资源/`（目录待建） |
+| 1 | **P0** | v2 五源课程素材 | Stage 1 后半段全部实验到 Stage 2/3 的 v2 数据验证 | 教学大纲放到 `netqa_corpus/00-教学大纲/`（目录待建）；谢希仁**第 8 版正书+释疑 PDF（已在 `01-教材/`，page_offset=0 已校准）**；3-5 篇在线资源快照放到 `04-在线资源/`（目录待建） |
 | 2 | **P0** | 主力模型冻结确认 | llm_extractor / llm_judge 真实跑批、G0-G3 生成层评测 | 本机确认 API 余额（预估约 1000 次调用）、RPM/TPM、连通性。当前候选 stepfun `step-3.7-flash`。Agent 无法代验：`.env` 被会话安全策略完全拦截，取不到 ENCRYPTION_KEY 因而解不开库内 API key |
 | 3 | **P1** | 金标子图 + 双人独立盲审 | S1-9 构建期内在评测（B-Rule / B-LLM / B-Hybrid + Cohen kappa） | 人工抽取网络层与传输层代表章节构建金标；安排两人独立盲审。工程侧脚本 Agent 可代做 |
 | 4 | ✅ 已解除 | 前端 5-Tab 开发授权 | — | 前端已按 18 号计划原生融入完成（升级 5 页 + 新建 TeacherStudentsView，vue-tsc/vitest/build 全绿），无需再授权 |
@@ -274,7 +274,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | B1 | 外文翻译选篇 + 字数要求 | Stage 0 全部 | 请示导师 | 已定：[8] IEEE ICSC 2026 |
 | B2 | 校名抬头统一 | 任务书/开题/封面三处一致性 | 核对教务系统模板 | 已定：重庆三峡科技大学 |
 | B3 | [7]–[10] 全文 PDF | 外文翻译、文献引用核验 | 校园网下载 | 4 篇已归档 |
-| B4 | v2 五源素材未到位 | S1-7 → S1-8 → S1-9 → Stage 2/3 全部实验 | 提供教学大纲 DOCX/PDF、谢希仁第 7 版核心章干净文本、3-5 篇在线资源快照 | **当前唯一硬阻塞**（2026-11-29 复核：`00-教学大纲/`、`04-在线资源/` 仍缺；`01-教材/` 已有第 8 版正书+释疑 PDF） |
+| B4 | v2 五源素材未到位 | S1-7 → S1-8 → S1-9 → Stage 2/3 全部实验 | 提供教学大纲 DOCX/PDF、谢希仁第 8 版正书+释疑（已在盘）、3-5 篇在线资源快照 | **当前唯一硬阻塞**（2026-11-29 复核：`00-教学大纲/`、`04-在线资源/` 仍缺；`01-教材/` 已有第 8 版正书+释疑 PDF） |
 | B5 | 主力模型未冻结 | S1-4/S1-5 真实跑批、G0-G3 评测 | 需用户本机确认 API 余额/RPM/TPM。当前候选：stepfun `step-3.7-flash`（配置存在于 11-03，未更新） | 待确认。**Agent 无法代验**：`.env` 被会话安全策略完全拦截（连键名都不允许读取），`ENCRYPTION_KEY` 取不到，因而无法解密数据库里的 API key 做连通性测试 |
 | B6 | 金标子图 + 双人盲审未组织 | S1-9 内在评测 | 需人工抽取网络层/传输层代表章节构建金标，双人独立盲审计 κ | 待组织（2026-11-26 复核：仓库内未找到金标文件） |
 
@@ -289,12 +289,12 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | Alembic 单头 | `alembic heads` | `0f1e2d3c4b5a` | `c2d3e4f5a6b7`（双端迁移后，仍单头） |
 | Ruff | `ruff check app tests` | 全过 | 全过 |
 | mypy | `mypy app` | 0 错误（124 文件） | 0 错误（**140 文件**） |
-| pytest | `pytest tests/` | 979 passed / 6 failed / cov 74.94% | **1156 passed** / 4 failed（PG 特性）/ cov **76.40%** |
+| pytest | `pytest tests/` | 979 passed / 6 failed / cov 74.94% | **1191 passed** / 4 failed（PG 特性）/ cov **约 77%** |
 | vue-tsc | `npx vue-tsc --noEmit` | 0 错误 | **0 错误** |
-| vitest | `npx vitest run` | — | **516 passed（69 files）** |
+| vitest | `npx vitest run` | — | **518 passed（70 files）** |
 | 前端构建 | `npm run build` | — | **成功**（5.33s） |
 
-> **关于那 4 个 pytest 失败**：全部是 SQLite 无法模拟 PG 特性（`pg_ts_config` / pgvector `<=>` 等），
+> **关于那 4 个 pytest 失败**：全部是 SQLite 无法模拟 PG 特性（pgvector `<=>` / PG `ANY(数组)` / `pg_ts_config`），
 > 与基线逐条一致；同一批测试连真实 PostgreSQL 时 **13 passed**，确系环境限制非代码回归。
 > 双端新增测试 20 例（`test_dual_role_backend.py` 14 + `test_dual_role_questions.py` 6：角色鉴权 / T-Box 扩展 / Action 护栏 / 问答日志 / 配置回退链 / 学情聚合 / 公共课程只读 / 五源入库 / 报表别名），全部 Mock 或 tmp_path，零真实外部调用。
 
@@ -333,6 +333,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-02（Phase1.1） | **补齐 ontology_v2 批量跑批脚本**（Phase 1 唯一剩余跑批脚本）：新增 `app/experimental/netqa/ontology_v2.py`（纯逻辑：概念 id/名称索引/证据匹配/缓存键/P-R-F1/步骤）+ `scripts/netqa_ontology_v2_run.py`（extract → judge-pending → export-sync → intrinsic-eval，JSONL 断点缓存 + `--mock/--dry-run/--limit/--gold`）；6 例纯逻辑单测；`--dry-run` 与 `--mock` 实测通过。顺带完成 Phase 0.4 文档纠偏：16 号开发分支/第7版残留/门禁数字（1191 passed·vitest518·cov~77%）/SQLite 归因，README 补 graduation-design 目录与文档索引、测试用例数。全量 pytest 1191 passed / mypy 0 / ruff 0 |
 | 2026-12-02（汇总） | 新增 **26 号《阶段工作总结与进度快照》**：整理最近 14 个提交（A-1→Phase B→ed8 全链路→Phase C）、Stage/Wave 进度表、门禁基线、Phase C 工具链清单、P0 阻塞与下一步。详见 26-WORK-SUMMARY-AND-PROGRESS-20261202.md |
 | 2026-12-02 | **Phase C 新增 --preflight 自检子命令**：只读检查 env/素材/基线/DB(schema·语料·pgvector·HNSW)/模型(可选)，逐项 PASS/WARN/FAIL、任一 FAIL 退出 1；实测 18 PASS / 2 FAIL（教学大纲·在线资源缺失，符合预期）。复用 build_ingest_jobs，summarize_preflight 纯逻辑 + 单测。详见 25 号 §八 |
 | 2026-12-01（深夜续） | **Phase C 空跑端到端验证通过**：`netqa_phase_c.py --skip-ingest`（exact）→ baseline 50.4s / post 49.0s / **v1 零漂移 diffs=[]** / v2 空语料 7.8s 全 0；status ok、exit 0；v1_baseline 与 deterministic_baseline 0 差异；canonical 未动。编排+隔离+exact 门禁端到端无误 |
