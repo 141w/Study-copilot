@@ -197,3 +197,10 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - **导出同步**：`ontology.owl`（745KB）/`ontology.ttl`（360KB）导出成功；`netqa_owl_v2/`。Neo4j **未配置**（degraded, 待配置后 `sync_ontology_to_neo4j` 重跑）。
 - **校验（关键）**：C1 **54** 违例、C2 **1**、C3 **5**（合计 **60**，未通过）；CQ 20 题 13 pass/5 partial/2 fail。导出仅含 active 子集（516 概念/1057 关系）。
 - **结论**：V2 本体已达到“可导出”但不满足论文门禁（要求 C1–C3 零违例）。下一步必须做 **repair**：C1 `SolvesProblem` 目标须为 State（删/改 54 边）、C2 断环、C3 修正，再重导出；随后 G0–G3。
+
+### 7.14 C1–C3 规则修复 + 重导出（2026-12-03）
+- 新增 `ontology_v2_run --step repair`：对 active 关系做规则修复——C1 `SolvesProblem` 非 State 目标、C2 强先修反对称/断环、C3 先修×对比冲突，统一**降级为 pending（保留痕迹，signal=rule_repair）**。
+- 结果：repair 降级 **60** 条；随后把 active 关系两端的概念提升为 active（**842** 个），消除导出时的 dangling；再导出校验 **C1 0 / C2 0 / C3 0**（passed）。
+- 重导出：concepts **959**、relations **997**；`ontology.owl` **1.2MB**、`ontology.ttl` **572KB**；仍有个别 dangling 跳过（无关端点）。
+- CQ 20 题：13 pass / 5 partial / 2 fail（partial 多为待人工终审关系）。Neo4j 仍未配置（degraded），配置后 `--step export-sync` 可同步。
+- **门禁达成**：Stage 2 要求的「C1–C3 零违例」在 v2 本体上成立。

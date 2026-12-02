@@ -434,6 +434,64 @@ async def step_dedupe(args, out: Path) -> dict:
     return stats
 
 
+async def step_repair(args, out: Path) -> dict:
+    """规则修复：C1 值域 / C2 反对称与无环 / C3 属性互斥；把违规边降级为 pending（保留痕迹）。"""
+    from sqlalchemy import select
+
+    from app.db.database import AsyncSessionLocal
+    from app.experimental.netqa import ontology, reasoning
+    from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
+
+    async with AsyncSessionLocal() as db:
+        rels = (await db.execute(select(ExpNetqaRelation).where(ExpNetqaRelation.status == "active"))).scalars().all()
+        concepts = (await db.execute(select(ExpNetqaConcept))).scalars().all()
+        cmap = {c.id: {"id": c.id, "type": c.concept_type} for c in concepts}
+
+        def d(r) -> dict:
+            return {"id": r.id, "source_id": r.source_id, "target_id": r.target_id,
+                    "relation_type": r.relation_type, "strength": r.strength,
+                    "confidence": r.confidence}
+
+        before = reasoning.validate_all_constraints([d(r) for r in rels], cmap)
+        demote: dict[str, str] = {}
+        c1 = before["rules"][0]
+        for v in c1["violations"]:
+            if v.get("id"):
+                demote[v["id"]] = "C1 target_not_state"
+        c2 = before["rules"][1]
+        for v in c2.get("asymmetric_violations", []):
+            if v.get("id"):
+                demote[v["id"]] = "C2 asymmetric"
+        strong = [d(r) for r in rels if r.relation_type == "PrerequisiteOf" and r.strength == "strong" and r.id not in demote]
+        kept_ids = {x["id"] for x in ontology.break_cycles(strong)}
+        for x in strong:
+            if x["id"] not in kept_ids:
+                demote[x["id"]] = "C2 cycle"
+        c3 = before["rules"][2]
+        for v in c3["violations"]:
+            pair = {v["source_id"], v["target_id"]}
+            for r in rels:
+                if r.relation_type == "ContrastsWith" and {r.source_id, r.target_id} == pair:
+                    demote[r.id] = "C3 prereq_and_contrast"
+        for rid, reason in demote.items():
+            rel = next((r for r in rels if r.id == rid), None)
+            if rel is not None:
+                rel.status = "pending"
+                rel.signal = "rule_repair"
+                rel.llm_reason = reason
+        await db.commit()
+        active2 = (await db.execute(select(ExpNetqaRelation).where(ExpNetqaRelation.status == "active"))).scalars().all()
+        after = reasoning.validate_all_constraints([d(r) for r in active2], cmap)
+        stats = {"before_violations": before["total_violations"],
+                 "demoted": len(demote),
+                 "after_violations": after["total_violations"],
+                 "after_detail": {x["rule"]: len(x["violations"]) for x in after["rules"]},
+                 "active_relations": len(active2)}
+    (out / "repair_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("repair:", json.dumps(stats, ensure_ascii=False))
+    return stats
+
+
 async def step_export(args, out: Path) -> dict:
     from app.db.database import AsyncSessionLocal
     from app.experimental.netqa import service as svc
@@ -506,6 +564,8 @@ async def main_async(args) -> int:
             await step_backfill_evidence(args, out)
         elif s == "dedupe":
             await step_dedupe(args, out)
+        elif s == "repair":
+            await step_repair(args, out)
         elif s == "extract":
             await step_extract(args, out)
         elif s == "judge-pending":
@@ -519,7 +579,7 @@ async def main_async(args) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="ontology_v2 批量跑批")
-    ap.add_argument("--step", default="all", choices=["all", "backfill-evidence", "dedupe", *ov2.STEPS])
+    ap.add_argument("--step", default="all", choices=["all", "backfill-evidence", "dedupe", "repair", *ov2.STEPS])
     ap.add_argument("--user", default=None, help="已配置模型的用户名（extract/judge 真实跑批必填）")
     ap.add_argument("--corpus-version", default="netqa_v2_ed8")
     ap.add_argument("--limit", type=int, default=0)
