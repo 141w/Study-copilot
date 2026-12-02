@@ -64,3 +64,16 @@ def test_pdf_page_filter(tmp_path):
     joined = "\n".join(u["text"] for u in units)
     assert "PAGE1" in joined and "PAGE3" in joined
     assert "PAGE2" not in joined
+
+
+def test_discover_syllabus_accepts_pdf(tmp_path):
+    ing = _load_ingest()
+    d = tmp_path / "00-教学大纲"
+    d.mkdir(parents=True)
+    (d / "outline.pdf").write_text("x", encoding="utf-8")
+    (d / "outline.txt").write_text("x", encoding="utf-8")
+    files = ing.discover_source_files(d, "syllabus")
+    got = {p.name: st for p, st in files}
+    assert got.get("outline.pdf") == "syllabus"
+    assert got.get("outline.txt") == "syllabus"
+

@@ -153,7 +153,13 @@ semantica.tar.gz
 .worktrees/
 
 # NetQA 毕业设计本地产物（原始语料、派生切片、OCR 缓存，勿入库）
-graduation-design/netqa_corpus/
+# 但 00-教学大纲/ 与 04-在线资源/ 是纯文本小体量语料（~63KB），纳入版本管理便于复现；
+# 其余（教材/课件 PDF、_derived 派生产物等）仍整体忽略。
+graduation-design/netqa_corpus/*
+!graduation-design/netqa_corpus/00-教学大纲/
+!graduation-design/netqa_corpus/00-教学大纲/**
+!graduation-design/netqa_corpus/04-在线资源/
+!graduation-design/netqa_corpus/04-在线资源/**
 backend/.ocr_cache/
 
 # 毕业设计个人材料与二进制附件（含姓名/校名/任务书/论文初稿，勿入库）

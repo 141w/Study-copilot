@@ -98,6 +98,9 @@ def discover_source_files(
         for suffix, st in EXTENSION_SOURCE_MAP.items()
         if source_type is None or st == source_type
     }
+    # 官方教学大纲常以 PDF 提供；显式 source_type 时放行 .pdf（detect_source_type 以 hint 优先）
+    if source_type == "syllabus":
+        allowed.add(".pdf")
     files: list[tuple[Path, str]] = []
     if include_pptx or source_type is None:
         files.extend((p, "slides") for p in pptx_files)
