@@ -1,0 +1,49 @@
+edge_id,source_name,target_name,relation_type,verdict,evidence_readable,evidence_quote,note,channel_G1,channel_G2,arbiter_rule,ai_consensus
+E001,拥塞避免算法,慢开始算法,PrerequisiteOf,uncertain,0,无,两算法在同一实现举例图中共现，片段无先修知识依赖表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E002,拥塞避免算法,拥塞窗口,PrerequisiteOf,uncertain,0,无,片段述算法操作窗口参数，未述先修关系,uncertain,uncertain,R5_片段仅共现,unanimous
+E003,拥塞避免算法,拥塞窗口 cwnd,PrerequisiteOf,uncertain,0,无,cwnd 随算法轮次变化，仅参数共现，无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E004,拥塞避免算法,慢开始门限,PrerequisiteOf,uncertain,0,无,ssthresh 决定算法切换条件，非先修知识依赖,uncertain,uncertain,R5_片段仅共现,unanimous
+E007,快恢复算法,拥塞崩溃,SolvesProblem,uncertain,0,无,片段述快恢复调整门限与窗口，未述解决拥塞崩溃状态,uncertain,uncertain,R5_片段仅共现,unanimous
+E008,快重传算法,拥塞崩溃,SolvesProblem,uncertain,0,无,片段述快重传基于重复确认重传，未述解决拥塞崩溃状态,uncertain,uncertain,R5_片段仅共现,unanimous
+E009,后退 N 帧协议,选择重传协议,ContrastsWith,uncertain,0,无,目标为段路由 SR/SRv6，与选择重传无关，无对比句,uncertain,uncertain,R5_片段仅共现,unanimous
+E010,曼彻斯特编码,以太网帧的结束位置,SolvesProblem,wrong,1,当发送方把一个以太网帧发送完毕后，就不再发送其他码元了,目标 NET_V2_ 节点非 STATE 异常状态；片段仅述码元跳变，未编码解决帧结束位置问题,wrong,wrong,R3_目标非State,unanimous
+E013,慢开始算法,慢开始门限,PrerequisiteOf,uncertain,0,无,ssthresh 阈值约束算法选择，条件判定非先修关系,uncertain,uncertain,R5_片段仅共现,unanimous
+E016,TCP 协议,UDP 协议,ContrastsWith,uncertain,0,无,两段分述 TCP 特点与 UDP 报文，片段无横向对比句,uncertain,uncertain,R5_片段仅共现,unanimous
+E024,拥塞窗口,慢开始算法,PrerequisiteOf,uncertain,0,无,慢开始算法使窗口递增，算法作用于窗口，非先修关系,uncertain,uncertain,R5_片段仅共现,unanimous
+E025,拥塞窗口,拥塞控制,PrerequisiteOf,uncertain,0,无,窗口为拥塞控制所用参数，片段无先修依赖表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E026,拥塞窗口 cwnd,慢开始算法,PrerequisiteOf,uncertain,0,无,cwnd 超时后进入慢开始阶段，共现非先修,uncertain,uncertain,R5_片段仅共现,unanimous
+E027,拥塞窗口 cwnd,TCP 报文段首部,PartOf,uncertain,0,无,片段未列 TCP 首部字段归属，cwnd 未被表述为首部组成部分；与 E059 同口径,wrong,uncertain,R5_片段仅共现,majority
+E030,差错检测,可靠传输原理,PrerequisiteOf,uncertain,0,无,目标片段缺失，未述差错检测是可靠传输原理的先修知识,uncertain,uncertain,R7_片段不可读,unanimous
+E032,防火墙,入侵检测系统 IDS,ImplementedBy,wrong,1,IDS 对进入网络的分组执行深度分组检查,目标 NET_HW_IDS 为安全系统器件，非算法/数据结构实现端；片段仅述深度分组检查,wrong,wrong,R2_器件非实现,unanimous
+E034,分组转发,路由表,ImplementedBy,uncertain,0,无,目标为 NET_CON_RouteTable 概念节点；片段仅述查找表项，无落地实现表述；与金标 E035 转发表节点不同,correct,uncertain,R5_片段仅共现,majority
+E037,网际协议 IP,ARP 协议,PrerequisiteOf,uncertain,0,无,ARP 在网络层与链路层间解析地址，层间配合无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E039,网际协议 IP,TCP 协议,PrerequisiteOf,uncertain,0,无,分层相邻共现，片段无先修知识依赖句,uncertain,uncertain,R5_片段仅共现,unanimous
+E040,网际协议 IP,UDP 协议,PrerequisiteOf,uncertain,0,无,UDP 承载 DHCP 报文，片段无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E042,网际协议 IP,传输层,PrerequisiteOf,uncertain,0,无,分层描述，片段无先修依赖表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E043,IP 数据报首部,网际协议 IP,PartOf,uncertain,0,无,首部属于 IP 数据报，片段未断言首部是 IP 协议概念的组成容器；与 E075 同口径,wrong,uncertain,R5_片段仅共现,majority
+E045,NET_CON_IPv4,IPv6,ContrastsWith,uncertain,0,无,源片段缺失，目标仅述 IPv6 首部，未与 IPv4 横向辨析,uncertain,uncertain,R7_片段不可读,unanimous
+E047,最小帧长,以太网,PartOf,uncertain,0,无,最小帧长为以太网规则参数，片段未述其为以太网组成部件,uncertain,uncertain,R5_片段仅共现,unanimous
+E048,调制,编码,ContrastsWith,uncertain,0,无,目标为 ASN.1/MIME 编码，与调制无对比结构，两端概念无关,uncertain,uncertain,R5_片段仅共现,unanimous
+E053,网络层,TCP 协议,PrerequisiteOf,uncertain,0,无,片段为网络层与运输层区别句，分层对比非先修关系,uncertain,uncertain,R5_片段仅共现,unanimous
+E054,网络层,UDP 协议,PrerequisiteOf,uncertain,0,无,分层相邻共现，片段无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E055,网络层,传输层,PrerequisiteOf,uncertain,0,无,片段述层间明显区别，对比非先修依赖,uncertain,uncertain,R5_片段仅共现,unanimous
+E056,端口,TCP 协议,PrerequisiteOf,uncertain,0,无,端口标志应用层进程，片段无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E057,端口,UDP 协议,PrerequisiteOf,uncertain,0,无,端口为运输层复用所需，片段无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E058,往返时延,拥塞控制,PrerequisiteOf,uncertain,0,无,RTT 加权平均公式与拥塞控制片段无先修关联句,uncertain,uncertain,R5_片段仅共现,unanimous
+E059,接收窗口,TCP 报文段首部,PartOf,uncertain,0,无,片段未明示 rwnd 属于 TCP 首部字段，缺组成结构句,uncertain,uncertain,R5_片段仅共现,unanimous
+E060,路由表,路由器,PartOf,uncertain,0,无,路由器创建/维护路由表，片段未述路由表是路由器组成部件,uncertain,uncertain,R5_片段仅共现,unanimous
+E065,滑动窗口,拥塞控制,PrerequisiteOf,uncertain,0,无,滑动窗口实现可靠传输，片段无先修拥塞控制表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E066,慢开始门限,拥塞控制,PrerequisiteOf,uncertain,0,无,ssthresh 为拥塞控制内部变量，片段无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E067,划分子网,CIDR,PrerequisiteOf,uncertain,0,无,片段述 CIDR 取代子网划分的演替时序，非先修知识依赖,uncertain,uncertain,R5_片段仅共现,unanimous
+E068,子网掩码,划分子网,PrerequisiteOf,uncertain,0,无,子网掩码为子网属性，片段无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E070,隧道,IPv6,PrerequisiteOf,uncertain,0,无,隧道为 IPv6 过渡封装方式，片段无先修表述,uncertain,uncertain,R5_片段仅共现,unanimous
+E072,终止 FIN,同步位 SYN,PrerequisiteOf,uncertain,0,无,FIN 关闭位与 SYN 建连位并列于状态机，无先修关系,uncertain,uncertain,R5_片段仅共现,unanimous
+E077,博客,电子邮件,ContrastsWith,uncertain,0,无,两端片段均缺失，无对比依据,uncertain,uncertain,R7_片段不可读,unanimous
+E079,包层,光纤,PartOf,uncertain,0,无,源片段缺失，目标仅述光纤扩展以太网，无组成关系,uncertain,uncertain,R7_片段不可读,unanimous
+E080,ECN,拥塞控制,SolvesProblem,wrong,1,拥塞控制的前提：网络能够承受现有的网络负荷,目标 NET_CON_CongestionControl 为机制概念非 STATE；源片段缺失，未述 ECN 解决拥塞控制问题,wrong,wrong,R3_目标非State,unanimous
+E081,存储转发技术,分组交换,PartOf,uncertain,0,无,存储转发为两类交换共用机制，非分组交换组成部分,uncertain,uncertain,R5_片段仅共现,unanimous
+E082,主机路由,转发表,PartOf,uncertain,0,无,源片段缺失，目标仅述转发表前缀匹配，未述主机路由为其组成,uncertain,uncertain,R7_片段不可读,unanimous
+E083,光网络单元,光纤到户,PrerequisiteOf,uncertain,0,无,源片段缺失，目标仅列 FTTH/FTTB 定义，无先修表述,uncertain,uncertain,R7_片段不可读,unanimous
+E084,标准 TCP,CUBIC,PrerequisiteOf,uncertain,0,无,两端片段均缺失，无先修依据,uncertain,uncertain,R7_片段不可读,unanimous
+E085,端点鉴别,主动攻击,SolvesProblem,uncertain,0,无,目标登记 NET_STATE_ 前缀，但源片段缺失；目标仅枚举主动攻击类别，无解决表述,wrong,uncertain,R5_片段仅共现,majority
+E086,最长前缀匹配原则,路由表,PrerequisiteOf,uncertain,0,无,源片段缺失，目标仅述路由表层次查找，无前缀匹配先修表述,uncertain,uncertain,R7_片段不可读,unanimous

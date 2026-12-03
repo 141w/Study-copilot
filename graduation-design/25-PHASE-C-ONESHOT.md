@@ -239,3 +239,18 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - 产出：`ai_review_A.csv`、`ai_review_B.csv`、`kappa_report.md/json`、`gold_subgraph.preliminary.jsonl`（双方一致 correct 的 **24** 条）、`disputed_edges.csv`（14 条，含 human 列）。
 - 用法：人工只需**仲裁 14 条分歧 + 抽检部分 24 条一致项**（原 86 条 → 约 20–30 条工作量），即可定版正式金标。
 - **注意**：这是 AI 互评 κ，不是正式人工 κ；论文须写明“AI 预标注 + 人工独立仲裁/抽检”，并报告人工抽检 κ。
+
+### 7.18 内在评测 AI-only 定版（用户选 B，2026-12-03）
+用户选择 **B：接受纯 AI 口径**，不做人工双人盲审；全部结论按“AI 预标注 + AI 仲裁”披露。
+- 9 路 AI 通道覆盖 86 条评审域（A/B 全量；C/D 24；G1/G2 48；E/H 仲裁；F 扩审）；100% 判完。
+- **金标 11 条**（`gold_subgraph.jsonl`）、**负例 9 条**（`negative_edges.csv`）、uncertain 66 条不入金标/负例。
+- **域内内在评测（评审域 86）**：
+  | 方案 | P | R | F1 | tp/pred/gold |
+  |---|---:|---:|---:|---|
+  | B-Rule | 0.1587 | 0.9091 | **0.2703** | 10 / 63 / 11 |
+  | B-Hybrid | 0.1325 | 1.0000 | **0.2340** | 11 / 83 / 11 |
+  | B-LLM | 0.0455 | 0.0909 | 0.0606 | 1 / 22 / 11 |
+- 分类型：PartOf gold 4 / ImplementedBy 6 / SolvesProblem 1；**PrerequisiteOf、ContrastsWith gold=0**（片段缺“必须先学/易混对比”字面证据，属证据稀疏发现）。
+- AI 通道一致性（**非人工 κ**）：A/B 二元 .7642、C/D .9091；A/C .3469、B/D .40；G1/G2 三类 .5646。
+- 代码：`ontology_v2.py` 新增 `restrict_to_domain`/`eval_in_domain`/`eval_by_relation_type`；脚本新增 `--domain/--legacy-full-library/--intrinsic-out`；新增 `tests/test_intrinsic_domain_eval.py`（6 例）。ruff/mypy 0；全量 pytest **1198 passed**（4 例 SQLite-PG 特性）。
+- **论文只能写**：①“AI 预标注 + 多通道复核 + AI 仲裁，**无人工标注**”；②“评审域内相对一致性”，不得当系统绝对 P/R/F1；③不得写“混合优于规则”（B-Rule F1 反高），只能写“混合显著优于纯 LLM”；④先修/对比两类作为“证据稀疏”局限写。

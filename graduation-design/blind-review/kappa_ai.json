@@ -1,0 +1,204 @@
+{
+  "meta": {
+    "scope": "inter-rater reliability among AI review channels; AI-only review",
+    "review_domain": 86,
+    "independent_channels_n": 24,
+    "rest_batch_n": 48
+  },
+  "A_vs_B": {
+    "n": 86,
+    "binary": {
+      "n": 86,
+      "po": 0.8953,
+      "pe": 0.5562,
+      "kappa": 0.7642,
+      "binary_degenerate": false
+    },
+    "three_class": {
+      "n": 86,
+      "po": 0.8372,
+      "pe": 0.3317,
+      "kappa": 0.7564
+    }
+  },
+  "C_vs_D": {
+    "n": 24,
+    "binary": {
+      "n": 24,
+      "po": 0.9583,
+      "pe": 0.5417,
+      "kappa": 0.9091,
+      "binary_degenerate": false
+    },
+    "three_class": {
+      "n": 24,
+      "po": 0.9167,
+      "pe": 0.3681,
+      "kappa": 0.8681
+    }
+  },
+  "A_vs_C": {
+    "n": 24,
+    "binary": {
+      "n": 24,
+      "po": 0.6667,
+      "pe": 0.4896,
+      "kappa": 0.3469,
+      "binary_degenerate": false
+    },
+    "three_class": {
+      "n": 24,
+      "po": 0.5417,
+      "pe": 0.3941,
+      "kappa": 0.2436
+    }
+  },
+  "B_vs_D": {
+    "n": 24,
+    "binary": {
+      "n": 24,
+      "po": 0.6667,
+      "pe": 0.4444,
+      "kappa": 0.4,
+      "binary_degenerate": false
+    },
+    "three_class": {
+      "n": 24,
+      "po": 0.5,
+      "pe": 0.2778,
+      "kappa": 0.3077
+    }
+  },
+  "G1_vs_G2": {
+    "n": 48,
+    "binary": {
+      "n": 48,
+      "po": 0.9792,
+      "pe": 0.9792,
+      "kappa": 0.0,
+      "binary_degenerate": true,
+      "binary_note": "二元 κ 因类别严重不均衡而退化（correct 样本近乎缺失），κ=0 不代表一致性差；二元一致率 po=0.9792，请以三类 κ 为准。"
+    },
+    "three_class": {
+      "n": 48,
+      "po": 0.9167,
+      "pe": 0.8086,
+      "kappa": 0.5646
+    }
+  },
+  "H_vs_G1": {
+    "n": 48,
+    "binary": {
+      "n": 48,
+      "po": 0.9792,
+      "pe": 0.9792,
+      "kappa": 0.0,
+      "binary_degenerate": true,
+      "binary_note": "二元 κ 因类别严重不均衡而退化（correct 样本近乎缺失），κ=0 不代表一致性差；二元一致率 po=0.9792，请以三类 κ 为准。"
+    },
+    "three_class": {
+      "n": 48,
+      "po": 0.9167,
+      "pe": 0.8086,
+      "kappa": 0.5646
+    }
+  },
+  "H_vs_G2": {
+    "n": 48,
+    "binary": {
+      "n": 48,
+      "po": 1.0,
+      "pe": 1.0,
+      "kappa": 0.0,
+      "binary_degenerate": true,
+      "binary_note": "二元 κ 因类别严重不均衡而退化（correct 样本近乎缺失），κ=0 不代表一致性差；二元一致率 po=1.0，请以三类 κ 为准。"
+    },
+    "three_class": {
+      "n": 48,
+      "po": 1.0,
+      "pe": 0.8828,
+      "kappa": 1.0
+    }
+  },
+  "three_way_full_agreement": {
+    "n": 24,
+    "labels": [
+      "A",
+      "B",
+      "C"
+    ],
+    "agree": 7,
+    "agreement_rate": 0.2917
+  },
+  "arbiter_vs_consensus": {
+    "n": 24,
+    "agreement_rate": 0.75,
+    "definition": "binary labels; consensus = both A and B judged correct",
+    "arbiter_vs_A_binary": 0.625,
+    "arbiter_vs_B_binary": 0.6667,
+    "agree": 18
+  },
+  "spotcheck": {
+    "n": 10,
+    "hit": 6,
+    "hit_rate": 0.6,
+    "ai_all_wrong": [
+      {
+        "edge_id": "E006",
+        "reason": "片段归因于 cwnd/拥塞控制，未断言拥塞避免算法解决拥塞崩溃"
+      },
+      {
+        "edge_id": "E011",
+        "reason": "两段分述 IGP/EGP，无二者横向易混对比句"
+      },
+      {
+        "edge_id": "E028",
+        "reason": "片段支持由争用期推导帧长，但未构成先修知识依赖"
+      },
+      {
+        "edge_id": "E075",
+        "reason": "首部属于 UDP 用户数据报格式，片段未断言首部是 UDP 协议的组成容器"
+      }
+    ]
+  },
+  "verdict_counts": {
+    "A": {
+      "wrong": 29,
+      "uncertain": 30,
+      "correct": 27
+    },
+    "B": {
+      "wrong": 37,
+      "correct": 30,
+      "uncertain": 19
+    },
+    "C": {
+      "uncertain": 10,
+      "wrong": 5,
+      "correct": 9
+    },
+    "D": {
+      "uncertain": 12,
+      "correct": 8,
+      "wrong": 4
+    },
+    "G1": {
+      "uncertain": 41,
+      "wrong": 6,
+      "correct": 1
+    },
+    "G2": {
+      "uncertain": 45,
+      "wrong": 3
+    },
+    "arbiter": {
+      "uncertain": 10,
+      "wrong": 6,
+      "correct": 8
+    },
+    "H": {
+      "uncertain": 45,
+      "wrong": 3
+    }
+  }
+}

@@ -1,0 +1,11 @@
+edge_id,source_name,target_name,relation_type,A_verdict,B_verdict,C_verdict,D_verdict,arbiter_verdict,ab_hit,ai_all_wrong,evidence_readable,evidence_quote,note
+E006,拥塞避免算法,拥塞崩溃,SolvesProblem,correct,correct,uncertain,uncertain,uncertain,0,1,0,无,片段归因于 cwnd/拥塞控制，未断言拥塞避免算法解决拥塞崩溃
+E011,OSPF 协议,BGP 协议,ContrastsWith,correct,correct,uncertain,uncertain,uncertain,0,1,0,无,两段分述 IGP/EGP，无二者横向易混对比句
+E020,拥塞控制,拥塞避免算法,ImplementedBy,correct,correct,correct,correct,correct,1,0,1,慢开始和拥塞避免算法的实现举例,拥塞避免算法是拥塞控制的具体落地算法
+E021,拥塞控制,快恢复算法,ImplementedBy,correct,correct,correct,correct,correct,1,0,1,而是执行快恢复算法 FR (Fast Recovery) 算法,快恢复算法是拥塞控制的具体落地算法
+E028,争用期,最小帧长,PrerequisiteOf,correct,correct,correct,uncertain,uncertain,0,1,0,无,片段支持由争用期推导帧长，但未构成先修知识依赖
+E046,IPv6,IPv4 地址枯竭,SolvesProblem,correct,correct,correct,correct,correct,1,0,1,解决 IP 地址耗尽的根本措施就是采用,IPv6 正面解决 IPv4 地址枯竭这一问题状态
+E063,路由选择,RIP 协议,ImplementedBy,correct,correct,correct,correct,correct,1,0,1,RIP 是一种分布式的、基于距离向量的路由选择协议,RIP 是落地路由选择的具体路由协议
+E069,TTL,IP 数据报首部,PartOf,correct,correct,correct,correct,correct,1,0,1,生 存 时 间,TTL（生存时间）列于 IP 数据报首部固定部分字段
+E075,UDP 首部,UDP 协议,PartOf,correct,correct,uncertain,uncertain,uncertain,0,1,0,无,首部属于 UDP 用户数据报格式，片段未断言首部是 UDP 协议的组成容器
+E078,首部行,HTTP 请求报文,PartOf,correct,correct,correct,correct,correct,1,0,1,报文由三个部分组成，即开始行、首部行和实体主体,首部行是 HTTP 请求报文的明确组成部分

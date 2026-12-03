@@ -1,0 +1,20 @@
+{
+  "n": 14,
+  "edge_ids": [
+    "E012",
+    "E015",
+    "E017",
+    "E022",
+    "E023",
+    "E029",
+    "E031",
+    "E033",
+    "E044",
+    "E050",
+    "E052",
+    "E062",
+    "E073",
+    "E074"
+  ],
+  "pool": "gold_subgraph.preliminary.jsonl minus spotcheck 10"
+}

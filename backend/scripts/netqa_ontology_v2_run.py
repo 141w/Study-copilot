@@ -30,6 +30,7 @@ from app.experimental.netqa import ontology_v2 as ov2  # noqa: E402
 _REPO_ROOT = _BACKEND_ROOT.parent
 ARTIFACT_DIR = Path(os.getenv("NETQA_ARTIFACT_DIR") or (_REPO_ROOT / "graduation-design" / "netqa_corpus" / "_derived"))
 OUT = ARTIFACT_DIR / "phase_c" / "ontology_v2"
+DEFAULT_DOMAIN_MANIFEST = _REPO_ROOT / "graduation-design" / "blind-review" / "review_manifest.json"
 
 
 def _read_ids(path: Path) -> set[str]:
@@ -48,6 +49,31 @@ def _read_ids(path: Path) -> set[str]:
         if key:
             ids.add(str(key))
     return ids
+
+
+def _read_domain_universe(path: Path) -> set[tuple[str, str, str]]:
+    """从盲审 manifest 构造评审域三元组集合 ``(source_id, target_id, relation_type)``。
+
+    manifest 为 dict（键 E001…）或 list；文件缺失 / 解析失败 / 条目不完整时
+    返回空集，由调用方决定是否降级为全库口径。
+    """
+    if not path.exists():
+        return set()
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return set()
+    entries = manifest.values() if isinstance(manifest, dict) else manifest if isinstance(manifest, list) else []
+    universe: set[tuple[str, str, str]] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        sid = entry.get("source_id")
+        tid = entry.get("target_id")
+        rtype = entry.get("relation_type") or entry.get("type")
+        if sid and tid and rtype:
+            universe.add((str(sid), str(tid), str(rtype)))
+    return universe
 
 
 def _append(path: Path, obj: dict) -> None:
@@ -516,15 +542,21 @@ async def step_export(args, out: Path) -> dict:
 
 
 async def step_intrinsic(args, out: Path) -> dict:
+    import logging
+
     from sqlalchemy import select
 
     from app.db.database import AsyncSessionLocal
     from app.experimental.netqa.models import ExpNetqaRelation
 
+    logger = logging.getLogger("netqa.intrinsic")
     gold_path = Path(args.gold) if args.gold else (ARTIFACT_DIR / "phase_c" / "blind_review" / "gold_subgraph.jsonl")
+    intrinsic_out = Path(getattr(args, "intrinsic_out", None) or (out / "intrinsic_eval.json"))
+
     if args.mock:
         metrics = {"B-Rule": ov2.prf1(set(), set()), "B-LLM": ov2.prf1(set(), set()), "B-Hybrid": ov2.prf1(set(), set())}
-        (out / "intrinsic_eval.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+        intrinsic_out.parent.mkdir(parents=True, exist_ok=True)
+        intrinsic_out.write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
         print("intrinsic-eval (mock):", json.dumps(metrics, ensure_ascii=False))
         return metrics
     if not gold_path.exists():
@@ -537,17 +569,69 @@ async def step_intrinsic(args, out: Path) -> dict:
             continue
         o = json.loads(line)
         gold.add((o.get("source_id"), o.get("target_id"), o.get("relation_type") or o.get("type")))
+
     async with AsyncSessionLocal() as db:
         rows = (await db.execute(select(ExpNetqaRelation))).scalars().all()
-    rule = {(r.source_id, r.target_id, r.relation_type) for r in rows if r.llm_verdict is None}
-    llm = {(r.source_id, r.target_id, r.relation_type) for r in rows if r.llm_verdict == "confirm"}
-    hybrid = {(r.source_id, r.target_id, r.relation_type) for r in rows if r.status == "active"}
-    metrics = {"B-Rule": ov2.prf1(rule, gold), "B-LLM": ov2.prf1(llm, gold), "B-Hybrid": ov2.prf1(hybrid, gold)}
-    (out / "intrinsic_eval.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 三个预测口径保持不变：B-Rule=未经过 LLM 复核；B-LLM=LLM 确认；B-Hybrid=规则+复核后 active
+    preds = {
+        "B-Rule": {(r.source_id, r.target_id, r.relation_type) for r in rows if r.llm_verdict is None},
+        "B-LLM": {(r.source_id, r.target_id, r.relation_type) for r in rows if r.llm_verdict == "confirm"},
+        "B-Hybrid": {(r.source_id, r.target_id, r.relation_type) for r in rows if r.status == "active"},
+    }
+    # 全库旧口径（unrestricted），保留作论文“修改前后”对照，不改预测口径本身
+    legacy = {name: ov2.prf1(pred, gold) for name, pred in preds.items()}
+
+    legacy_only = bool(getattr(args, "legacy_full_library", False))
+    domain_arg = getattr(args, "domain", None)
+    domain_path = Path(domain_arg) if domain_arg else DEFAULT_DOMAIN_MANIFEST
+    universe: set = set()
+    mode = "legacy_full_library"
+    if legacy_only:
+        logger.warning("按 --legacy-full-library 退回全库旧口径：预测集未与评审域求交")
+        print("[warn] 全库旧口径（legacy_full_library）：分母为全库预测集，仅用于对照")
+    else:
+        universe = _read_domain_universe(domain_path)
+        if universe:
+            mode = "domain"
+        else:
+            logger.warning("评审域 manifest 缺失或为空（%s），降级为全库旧口径", domain_path)
+            print(f"[warn] 评审域为空（{domain_path}），降级为全库旧口径")
+
+    if mode == "domain":
+        metrics = {name: ov2.eval_in_domain(pred, gold, universe) for name, pred in preds.items()}
+    else:
+        # 降级/兼容路径：沿用旧的全库数字，域内计数置 0
+        metrics = {name: dict(legacy[name], universe_size=0, pred_in_domain=0, gold_in_domain=0)
+                   for name, pred in preds.items()}
+
+    gold_in_domain = len(gold & universe) if universe else len(gold)
+    by_relation_type = {
+        name: ov2.eval_by_relation_type(pred, gold, universe) for name, pred in preds.items()
+    }
+    hybrid_domain_pred = len(preds["B-Hybrid"] & universe) if universe else len(preds["B-Hybrid"])
+    domain_bias_caveat = (
+        f"评审域 {len(universe)} 条中 {hybrid_domain_pred} 条被 B-Hybrid 预测为 active，"
+        "评审域几乎全是被预测为正的边；域内 P/R/F1 只能表述为“评审域内相对一致性”，"
+        "不能当作系统绝对性能，也不能与文献 P/R/F1 直接横向比较。"
+    )
+    result: dict = dict(metrics)
+    result["meta"] = {
+        "mode": mode,
+        "gold_path": str(gold_path),
+        "domain_path": str(domain_path) if mode == "domain" else None,
+        "universe_size": len(universe),
+        "gold_in_domain": gold_in_domain,
+        "pred_in_domain": {name: len(pred & universe) if universe else len(pred) for name, pred in preds.items()},
+        "unrestricted_legacy": legacy,
+        "by_relation_type": by_relation_type,
+        "domain_bias_caveat": domain_bias_caveat,
+    }
+    intrinsic_out.parent.mkdir(parents=True, exist_ok=True)
+    intrinsic_out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     (out / "blind_review_sample.csv").write_text(
         "edge_id,source_id,target_id,relation_type,verdict,evidence_readable,note" + chr(10), encoding="utf-8")
-    print("intrinsic-eval:", json.dumps(metrics, ensure_ascii=False))
-    return metrics
+    print("intrinsic-eval:", json.dumps({k: v for k, v in result.items() if k != "meta"}, ensure_ascii=False))
+    return result
 
 
 async def main_async(args) -> int:
@@ -586,6 +670,13 @@ def main() -> int:
     ap.add_argument("--concurrency", type=int, default=4, help="抽取并发批次数")
     ap.add_argument("--retries", type=int, default=1, help="空结果批次重试次数")
     ap.add_argument("--gold", default=None, help="金标子图 JSONL（intrinsic-eval 用）")
+    ap.add_argument("--domain", default=None,
+                    help="盲审评审域 manifest JSON（默认 graduation-design/blind-review/review_manifest.json）；"
+                         "与 --legacy-full-library 互斥，后者退回全库旧口径")
+    ap.add_argument("--legacy-full-library", action="store_true",
+                    help="忽略评审域，按全库预测集计算旧口径（仅用于修改前后对照）")
+    ap.add_argument("--intrinsic-out", default=None,
+                    help="intrinsic-eval 结果 JSON 输出路径（默认 <out>/intrinsic_eval.json）")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--mock", action="store_true", help="不连 LLM（仍连库）；extract 产出空候选，judge 只写 uncertain")
     ap.add_argument("--dry-run", action="store_true")

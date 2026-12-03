@@ -1,0 +1,10 @@
+edge_id,source_id,target_id,relation_type,arbiter_rule,evidence_quote,note,source_file
+E010,NET_ALG_Manchester,NET_V2_1474bf17bf,SolvesProblem,R3_目标非State,当发送方把一个以太网帧发送完毕后，就不再发送其他码元了,目标 NET_V2_ 节点非 STATE 异常状态；片段仅述码元跳变，未编码解决帧结束位置问题,adjudication_rest.csv
+E018,NET_CON_ASPath,NET_ALG_BGP,ImplementedBy,R9_使用非实现,BGP 发言人交换路径向量,BGP 承载并交换路径向量，属使用承载关系，非路径向量机制由 BGP 实现,adjudication.csv
+E019,NET_CON_CarrierSense,NET_CON_CollisionDetect,PrerequisiteOf,R4_并列非先修,协议的实质是“载波监听”和＂碰撞检测”,二者为 CSMA/CD 并列两环节，不构成先修；D 的 uncertain 被并列原文否证,adjudication.csv
+E032,NET_CON_Firewall,NET_HW_IDS,ImplementedBy,R2_器件非实现,IDS 对进入网络的分组执行深度分组检查,目标 NET_HW_IDS 为安全系统器件，非算法/数据结构实现端；片段仅述深度分组检查,adjudication_rest.csv
+E036,NET_CON_Forwarding,NET_HW_Router,ImplementedBy,R2_器件非实现,在路由器 A 暂存 查找转发表,路由器是执行转发的物理器件，非分组转发机制的算法实现,adjudication.csv
+E049,NET_CON_Multicast,NET_V2_d658d5d7fc,ImplementedBy,R2_器件非实现,IGMP 使多播路由器知道多播组成员信息,多播路由器是转发器件，非组播机制的算法实现；目标端无切片,adjudication.csv
+E051,NET_CON_NAT,NET_CON_NAPT,ImplementedBy,R8_子类非实现,使用端口号的 NAT 叫做网络地址与端口号转换NAPT,NAPT 是 NAT 的端口分类变体（is-a），属子类而非机制到实现,adjudication.csv
+E064,NET_CON_Routing,NET_HW_Router,ImplementedBy,R2_器件非实现,路由器的生产厂家在制造路由器时,路由器为物理器件载体，非路由选择机制的算法实现,adjudication.csv
+E080,NET_V2_488bcd213d,NET_CON_CongestionControl,SolvesProblem,R3_目标非State,拥塞控制的前提：网络能够承受现有的网络负荷,目标 NET_CON_CongestionControl 为机制概念非 STATE；源片段缺失，未述 ECN 解决拥塞控制问题,adjudication_rest.csv

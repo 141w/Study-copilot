@@ -1,0 +1,15 @@
+edge_id,source_name,target_name,relation_type,verdict,evidence_readable,evidence_quote,note,channel_A,channel_B,channel_C,channel_D,arbiter_rule,ai_consensus
+E005,拥塞避免算法,拥塞,SolvesProblem,uncertain,0,无,片段仅述算法举例与拥塞成因，未断言该算法解决拥塞状态,uncertain,correct,uncertain,uncertain,R5_片段仅共现,majority
+E014,慢开始算法,拥塞,SolvesProblem,uncertain,0,无,片段仅述慢开始窗口初始化，未断言其解决拥塞；目标只列成因,uncertain,correct,uncertain,uncertain,R5_片段仅共现,majority
+E018,路径向量,BGP 协议,ImplementedBy,wrong,1,BGP 发言人交换路径向量,BGP 承载并交换路径向量，属使用承载关系，非路径向量机制由 BGP 实现,correct,wrong,uncertain,uncertain,R9_使用非实现,split
+E019,载波监听,碰撞检测,PrerequisiteOf,wrong,1,协议的实质是“载波监听”和＂碰撞检测”,二者为 CSMA/CD 并列两环节，不构成先修；D 的 uncertain 被并列原文否证,uncertain,wrong,wrong,uncertain,R4_并列非先修,split
+E035,分组转发,转发表,ImplementedBy,correct,1,查找转发表 找到转发的端口 转发,转发表是分组转发落地所依赖的数据结构，机制到实现方向成立,uncertain,correct,correct,correct,R6_片段明确支持,majority
+E036,分组转发,路由器,ImplementedBy,wrong,1,在路由器 A 暂存 查找转发表,路由器是执行转发的物理器件，非分组转发机制的算法实现,uncertain,wrong,wrong,wrong,R2_器件非实现,majority
+E038,网际协议 IP,ICMP 协议,PrerequisiteOf,uncertain,0,无,片段仅述 ICMP 辅助转发 IP 数据报，未说明学 ICMP 前须先掌握 IP,uncertain,correct,uncertain,uncertain,R5_片段仅共现,majority
+E041,网际协议 IP,NAT 转换,PrerequisiteOf,uncertain,0,无,片段仅述 IP 层抽象与 NAT 作用，未建立先修顺序,uncertain,correct,uncertain,uncertain,R5_片段仅共现,majority
+E049,组播,多播路由器,ImplementedBy,wrong,1,IGMP 使多播路由器知道多播组成员信息,多播路由器是转发器件，非组播机制的算法实现；目标端无切片,uncertain,wrong,wrong,wrong,R2_器件非实现,majority
+E051,NAT 转换,网络地址与端口号转换,ImplementedBy,wrong,1,使用端口号的 NAT 叫做网络地址与端口号转换NAPT,NAPT 是 NAT 的端口分类变体（is-a），属子类而非机制到实现,correct,wrong,wrong,wrong,R8_子类非实现,majority
+E061,路由选择,BGP 协议,ImplementedBy,correct,1,BGP 是不同自治系统的路由器之间交换路由信息的协议,target 为 ALGORITHM（NET_ALG_BGP），BGP 作为跨自治域具体路由协议实现路由选择，与 E063（NET_ALG_RIP）同口径,uncertain,correct,correct,correct,R6_片段明确支持,majority
+E064,路由选择,路由器,ImplementedBy,wrong,1,路由器的生产厂家在制造路由器时,路由器为物理器件载体，非路由选择机制的算法实现,correct,wrong,wrong,wrong,R2_器件非实现,majority
+E071,ARP 高速缓存,ARP 协议,PartOf,uncertain,0,无,片段述缓存存放 IP-MAC 绑定供 ARP 使用，未断言缓存是协议组成部分,uncertain,wrong,uncertain,uncertain,R5_片段仅共现,majority
+E076,CSS,HTML,ContrastsWith,uncertain,0,无,源端无切片，目标仅述 XHTML 与 HTML，全程未涉及 CSS,uncertain,wrong,uncertain,uncertain,R7_片段不可读,majority

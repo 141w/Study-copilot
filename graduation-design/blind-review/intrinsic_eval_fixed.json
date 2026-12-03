@@ -1,0 +1,262 @@
+{
+  "B-Rule": {
+    "precision": 0.1587,
+    "recall": 0.9091,
+    "f1": 0.2703,
+    "tp": 10,
+    "pred": 63,
+    "gold": 11,
+    "universe_size": 86,
+    "pred_in_domain": 63,
+    "gold_in_domain": 11
+  },
+  "B-LLM": {
+    "precision": 0.0455,
+    "recall": 0.0909,
+    "f1": 0.0606,
+    "tp": 1,
+    "pred": 22,
+    "gold": 11,
+    "universe_size": 86,
+    "pred_in_domain": 22,
+    "gold_in_domain": 11
+  },
+  "B-Hybrid": {
+    "precision": 0.1325,
+    "recall": 1.0,
+    "f1": 0.234,
+    "tp": 11,
+    "pred": 83,
+    "gold": 11,
+    "universe_size": 86,
+    "pred_in_domain": 83,
+    "gold_in_domain": 11
+  },
+  "meta": {
+    "mode": "domain",
+    "gold_path": "/Users/wweiqi/Desktop/update plan/Study-copilot/graduation-design/blind-review/gold_subgraph.jsonl",
+    "domain_path": "/Users/wweiqi/Desktop/update plan/Study-copilot/graduation-design/blind-review/review_manifest.json",
+    "universe_size": 86,
+    "gold_in_domain": 11,
+    "pred_in_domain": {
+      "B-Rule": 63,
+      "B-LLM": 22,
+      "B-Hybrid": 83
+    },
+    "unrestricted_legacy": {
+      "B-Rule": {
+        "precision": 0.0444,
+        "recall": 0.9091,
+        "f1": 0.0847,
+        "tp": 10,
+        "pred": 225,
+        "gold": 11
+      },
+      "B-LLM": {
+        "precision": 0.0012,
+        "recall": 0.0909,
+        "f1": 0.0024,
+        "tp": 1,
+        "pred": 832,
+        "gold": 11
+      },
+      "B-Hybrid": {
+        "precision": 0.011,
+        "recall": 1.0,
+        "f1": 0.0218,
+        "tp": 11,
+        "pred": 997,
+        "gold": 11
+      }
+    },
+    "by_relation_type": {
+      "B-Rule": {
+        "PrerequisiteOf": {
+          "universe_n": 33,
+          "gold_n": 0,
+          "pred_n": 26,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": "no_gold"
+        },
+        "ContrastsWith": {
+          "universe_n": 9,
+          "gold_n": 0,
+          "pred_n": 4,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": "no_gold"
+        },
+        "PartOf": {
+          "universe_n": 16,
+          "gold_n": 4,
+          "pred_n": 10,
+          "tp_n": 3,
+          "precision": 0.3,
+          "recall": 0.75,
+          "f1": 0.4286,
+          "note": ""
+        },
+        "ImplementedBy": {
+          "universe_n": 16,
+          "gold_n": 6,
+          "pred_n": 14,
+          "tp_n": 6,
+          "precision": 0.4286,
+          "recall": 1.0,
+          "f1": 0.6,
+          "note": ""
+        },
+        "SolvesProblem": {
+          "universe_n": 12,
+          "gold_n": 1,
+          "pred_n": 9,
+          "tp_n": 1,
+          "precision": 0.1111,
+          "recall": 1.0,
+          "f1": 0.2,
+          "note": ""
+        }
+      },
+      "B-LLM": {
+        "PrerequisiteOf": {
+          "universe_n": 33,
+          "gold_n": 0,
+          "pred_n": 7,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": "no_gold"
+        },
+        "ContrastsWith": {
+          "universe_n": 9,
+          "gold_n": 0,
+          "pred_n": 4,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": "no_gold"
+        },
+        "PartOf": {
+          "universe_n": 16,
+          "gold_n": 4,
+          "pred_n": 6,
+          "tp_n": 1,
+          "precision": 0.1667,
+          "recall": 0.25,
+          "f1": 0.2,
+          "note": ""
+        },
+        "ImplementedBy": {
+          "universe_n": 16,
+          "gold_n": 6,
+          "pred_n": 2,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": ""
+        },
+        "SolvesProblem": {
+          "universe_n": 12,
+          "gold_n": 1,
+          "pred_n": 3,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": ""
+        }
+      },
+      "B-Hybrid": {
+        "PrerequisiteOf": {
+          "universe_n": 33,
+          "gold_n": 0,
+          "pred_n": 33,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": "no_gold"
+        },
+        "ContrastsWith": {
+          "universe_n": 9,
+          "gold_n": 0,
+          "pred_n": 8,
+          "tp_n": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "note": "no_gold"
+        },
+        "PartOf": {
+          "universe_n": 16,
+          "gold_n": 4,
+          "pred_n": 16,
+          "tp_n": 4,
+          "precision": 0.25,
+          "recall": 1.0,
+          "f1": 0.4,
+          "note": ""
+        },
+        "ImplementedBy": {
+          "universe_n": 16,
+          "gold_n": 6,
+          "pred_n": 16,
+          "tp_n": 6,
+          "precision": 0.375,
+          "recall": 1.0,
+          "f1": 0.5455,
+          "note": ""
+        },
+        "SolvesProblem": {
+          "universe_n": 12,
+          "gold_n": 1,
+          "pred_n": 10,
+          "tp_n": 1,
+          "precision": 0.1,
+          "recall": 1.0,
+          "f1": 0.1818,
+          "note": ""
+        }
+      }
+    },
+    "domain_bias_caveat": "评审域 86 条中 83 条被 B-Hybrid 预测为 active，评审域几乎全是被预测为正的边；域内 P/R/F1 只能表述为“评审域内相对一致性”，不能当作系统绝对性能，也不能与文献 P/R/F1 直接横向比较。",
+    "gold_preliminary_24_snapshot": {
+      "scope": "domain",
+      "gold_path": "gold_subgraph.preliminary.jsonl",
+      "gold": 24,
+      "B-Rule": {
+        "precision": 0.3175,
+        "recall": 0.8333,
+        "f1": 0.4598,
+        "tp": 20,
+        "pred": 63,
+        "gold": 24
+      },
+      "B-LLM": {
+        "precision": 0.1818,
+        "recall": 0.1667,
+        "f1": 0.1739,
+        "tp": 4,
+        "pred": 22,
+        "gold": 24
+      },
+      "B-Hybrid": {
+        "precision": 0.2892,
+        "recall": 1.0,
+        "f1": 0.4486,
+        "tp": 24,
+        "pred": 83,
+        "gold": 24
+      }
+    },
+    "eval_note": "本文件先在 24 条初步金标（gold_subgraph.preliminary.jsonl）上跑过一次，后在 10 条金标上重跑；最终版：86 条全审、gold=11（gold_subgraph.jsonl）。上方域内三口径与 unrestricted_legacy 全库口径均对应 11 条正式金标；gold_preliminary_24_snapshot 为 24 条初步金标口径的历史快照，不参与本次计算。"
+  }
+}
