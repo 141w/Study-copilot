@@ -96,7 +96,9 @@ async def main() -> None:
     llm = LLM.from_config(cfg)
 
     async def _search(query: str, mode: str, corpus_version: str | None) -> dict[str, Any]:
-        return await retrieval_search(query, mode=mode, corpus_version=corpus_version)
+        # v1 语料(source_type=slides) 与 v2 五源语料(全部源) 自动切换，避免 v2 检索为空
+        src = None if (corpus_version and "netqa_v2" in str(corpus_version)) else "slides"
+        return await retrieval_search(query, mode=mode, corpus_version=corpus_version, source_type=src)
 
     await gen_eval.run_generation(args.systems, questions, llm, _search, gens_path, args.corpus_version)
     if not args.skip_judge:
