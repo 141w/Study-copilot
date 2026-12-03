@@ -96,11 +96,29 @@ async def main() -> None:
     llm = LLM.from_config(cfg)
 
     async def _search(query: str, mode: str, corpus_version: str | None) -> dict[str, Any]:
-        # v1=slides；v2 优先教材正文(textbook)降低问答/在线片段噪声；并收紧 top_k/上下文预算
+        # v1=slides；v2 采用「教材优先 + 不足回退全源」：既压噪声又保覆盖（v4）
         is_v2 = bool(corpus_version and "netqa_v2" in str(corpus_version))
-        src = "textbook" if is_v2 else "slides"
+        # v2 检索策略可切换（环境变量 NETQA_GEN_RETRIEVAL）：
+        #   v3(默认)=教材源 + top3 + 1200（当前最优）；v4=教材top5不足回退全源；v5=全源top5/1500
+        if not is_v2:
+            return await retrieval_search(query, mode=mode, corpus_version=corpus_version,
+                                          source_type="slides", top_k=5, max_context_tokens=1500)
+        strategy = (os.getenv("NETQA_GEN_RETRIEVAL") or "v3").strip().lower()
+        if strategy == "v5":
+            return await retrieval_search(query, mode=mode, corpus_version=corpus_version,
+                                          source_type=None, top_k=5, max_context_tokens=1500)
+        if strategy == "v4":
+            primary = await retrieval_search(query, mode=mode, corpus_version=corpus_version,
+                                             source_type="textbook", top_k=5, max_context_tokens=1500)
+            if len((primary.get("context") or "").strip()) < 300:
+                alt = await retrieval_search(query, mode=mode, corpus_version=corpus_version,
+                                             source_type=None, top_k=5, max_context_tokens=1500)
+                if int(alt.get("tokens") or 0) > int(primary.get("tokens") or 0):
+                    return alt
+            return primary
+        # v3 默认
         return await retrieval_search(query, mode=mode, corpus_version=corpus_version,
-                                      source_type=src, top_k=3, max_context_tokens=1200)
+                                      source_type="textbook", top_k=3, max_context_tokens=1200)
 
     await gen_eval.run_generation(args.systems, questions, llm, _search, gens_path, args.corpus_version)
     if not args.skip_judge:
