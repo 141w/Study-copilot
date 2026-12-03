@@ -96,9 +96,11 @@ async def main() -> None:
     llm = LLM.from_config(cfg)
 
     async def _search(query: str, mode: str, corpus_version: str | None) -> dict[str, Any]:
-        # v1 语料(source_type=slides) 与 v2 五源语料(全部源) 自动切换，避免 v2 检索为空
-        src = None if (corpus_version and "netqa_v2" in str(corpus_version)) else "slides"
-        return await retrieval_search(query, mode=mode, corpus_version=corpus_version, source_type=src)
+        # v1=slides；v2 优先教材正文(textbook)降低问答/在线片段噪声；并收紧 top_k/上下文预算
+        is_v2 = bool(corpus_version and "netqa_v2" in str(corpus_version))
+        src = "textbook" if is_v2 else "slides"
+        return await retrieval_search(query, mode=mode, corpus_version=corpus_version,
+                                      source_type=src, top_k=3, max_context_tokens=1200)
 
     await gen_eval.run_generation(args.systems, questions, llm, _search, gens_path, args.corpus_version)
     if not args.skip_judge:

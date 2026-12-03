@@ -17,16 +17,20 @@ DIMS: tuple[str, ...] = ("KR", "SC", "CA", "HR")
 
 SYS_TEACHER = "你是一名严谨专业的《计算机网络》自适应教学助教。"
 ANSWER_REQUIREMENTS = (
-    "1. 若资料提供了【前置支架知识】，先简明回顾前置机理，再深入讲解核心问题；\n"
-    "2. 若资料提供了【概念辨析对比矩阵】，用 Markdown 表格横向对比易混概念；\n"
-    "3. 紧扣参考资料，条理清晰；资料未提及请如实说明，不要编造。"
+    "1. 先判断【参考资料】是否包含本题答案；若包含，只依据资料作答，并在每个具体事实后用 [片段N] 标注出处；\n"
+    "2. 若资料只提供前置/相关内容而不含答案：先回顾前置机理，再明确写“资料未直接给出答案，以下为一般性原理”，不得编造具体参数/版本/标准；\n"
+    "3. 概念辨析题用 Markdown 表格对比；非对比题不要强行对比；\n"
+    "4. 严禁引入资料中未出现的具体数字、标准编号、协议版本；无法确认必须说明“不确定”。"
+)
+G0_REQUIREMENTS = (
+    "仅使用公认的计算机网络基础知识作答；禁止编造具体参数、版本号或标准编号；不确定处明确写“不确定”。"
 )
 JUDGE_SYS = "你是《计算机网络》教学评测的严格评审。请只输出一个 JSON 对象，不要多余文字。"
 
 
 def build_generation_messages(question: str, system: str, context: str = "") -> list[dict[str, str]]:
     if system == "G0" or not (context or "").strip():
-        user = f"【学生问题】\n{question}"
+        user = f"【学生问题】\n{question}\n\n【答题要求】\n{G0_REQUIREMENTS}"
     else:
         user = (
             f"【参考资料】\n{context}\n\n【学生问题】\n{question}\n\n"
