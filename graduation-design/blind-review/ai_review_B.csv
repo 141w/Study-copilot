@@ -1,0 +1,87 @@
+edge_id,source_name,target_name,relation_type,verdict,evidence_readable,note
+E001,拥塞避免算法,慢开始算法,PrerequisiteOf,wrong,1,方向与类型均错误：慢开始通常在拥塞避免之前执行，并非先掌握拥塞避免才能学习慢开始；两者是TCP拥塞控制中先后配合的阶段，不构成所给先修关系。
+E002,拥塞避免算法,拥塞窗口,PrerequisiteOf,wrong,1,方向与类型均错误：拥塞窗口是拥塞避免算法操作和调整的对象，并非学习拥塞避免算法前必须掌握的前置知识；片段也未支持该前提关系。
+E003,拥塞避免算法,拥塞窗口 cwnd,PrerequisiteOf,wrong,1,方向与类型均错误：拥塞窗口 cwnd 是拥塞避免算法操作和调整的对象，并非学习该算法前必须掌握的前置知识；拥塞避免算法也不属于 cwnd 的组成部分或实现机制。
+E004,拥塞避免算法,慢开始门限,PrerequisiteOf,wrong,1,方向与类型均错误：拥塞避免算法并不以慢开始门限为前置知识；片段说明 ssthresh 是控制何时由慢开始切换到拥塞避免的状态变量，拥塞避免算法使用该门限，而非必须先掌握它。
+E005,拥塞避免算法,拥塞,SolvesProblem,correct,1,拥塞避免算法用于应对网络拥塞这一异常状态，且“拥塞”属于问题状态，方向与类型均符合。
+E006,拥塞避免算法,拥塞崩溃,SolvesProblem,correct,1,拥塞避免算法属于TCP拥塞控制机制，通过维护cwnd限制发送上限，应对网络来不及转发引发的拥塞崩溃；拥塞崩溃属于异常状态，方向与类型均正确。
+E007,快恢复算法,拥塞崩溃,SolvesProblem,uncertain,1,片段说明快恢复算法在收到三个重复确认时调整拥塞窗口，但未明确说明其解决“拥塞崩溃”这一异常状态，无法确认该关系类型与方向。
+E008,快重传算法,拥塞崩溃,SolvesProblem,uncertain,1,快重传用于及时恢复丢失报文段，但片段未明确说明其解决“拥塞崩溃”；拥塞控制整体与cwnd相关，不能直接确认该具体关系。
+E009,后退 N 帧协议,选择重传协议,ContrastsWith,wrong,1,目标片段中的SR指源路由（Segment Routing），并非选择重传协议；且后退N帧协议与选择重传协议是易混对比关系，现有证据无法支持该边。
+E010,曼彻斯特编码,以太网帧的结束位置,SolvesProblem,wrong,1,“以太网帧的结束位置”不是故障或异常状态，不满足 SolvesProblem 要求目标为 State 的类型约束；且片段未完整说明该机制如何确定结束位置。
+E011,OSPF 协议,BGP 协议,ContrastsWith,correct,1,OSPF属于内部网关协议，BGP属于外部网关协议，二者在协议类别与应用范围上形成易混对比，且关系对称。
+E012,RIP 协议,OSPF 协议,ContrastsWith,correct,1,RIP 与 OSPF 均为内部网关协议，但 RIP 基于距离向量，OSPF 为克服 RIP 缺点而开发，属于易混对比；关系对称，方向不适用。
+E013,慢开始算法,慢开始门限,PrerequisiteOf,wrong,1,慢开始门限 ssthresh 是慢开始算法使用的状态变量/切换条件，并非学习慢开始算法前必须掌握的前置知识；方向与关系类型均不成立。
+E014,慢开始算法,拥塞,SolvesProblem,correct,1,慢开始算法用于TCP拥塞控制，通过初始设置较小拥塞窗口并逐步增大来应对拥塞；目标片段明确将拥塞描述为需解决的网络问题状态。
+E015,慢开始算法,拥塞崩溃,SolvesProblem,correct,1,慢开始算法通过维护并增长拥塞窗口 cwnd 实施拥塞控制，限制发送方注入网络的数据量，以应对网络来不及转发及拥塞崩溃问题；方向与 SolvesProblem 类型均正确。
+E016,TCP 协议,UDP 协议,ContrastsWith,uncertain,1,源片段仅介绍TCP特性，目标片段仅展示UDP在DHCP中的应用，未提供两者易混对比的直接证据，无法确认关系类型。
+E017,主动队列管理,尾部丢弃策略,ContrastsWith,correct,1,证据明确将主动队列管理描述为智能分组排队管理，并与其“简单地把队列尾部丢弃”的做法相对比，符合易混对比关系。
+E018,路径向量,BGP 协议,ImplementedBy,wrong,1,方向与类型均不匹配：路径向量是BGP用于表达路由信息的一种机制/属性形式，BGP协议并非由路径向量实现；且ImplementedBy要求抽象机制A由具体算法/器件B实现，此处关系不成立。
+E019,载波监听,碰撞检测,PrerequisiteOf,wrong,1,载波监听与碰撞检测是CSMA/CD协议中并列的两个机制，并非学习碰撞检测前必须先掌握载波监听；证据也未支持该先后依赖关系。
+E020,拥塞控制,拥塞避免算法,ImplementedBy,correct,1,拥塞控制是抽象机制，拥塞避免算法是其具体实现之一，ImplementedBy 方向为拥塞控制→拥塞避免算法，符合定义。
+E021,拥塞控制,快恢复算法,ImplementedBy,correct,1,快恢复算法是拥塞控制中处理重复确认、调整拥塞窗口的具体算法，方向为拥塞控制→快恢复算法，符合ImplementedBy。
+E022,拥塞控制,快重传算法,ImplementedBy,correct,1,快重传算法是拥塞控制中基于重复ACK触发立即重传的具体机制，属于抽象机制由具体算法实现，方向为拥塞控制→快重传算法。
+E023,拥塞控制,慢开始算法,ImplementedBy,correct,1,慢开始算法是TCP拥塞控制机制的具体实现，目标片段展示了其在TCP Reno中通过拥塞窗口cwnd执行的过程，方向与类型均正确。
+E024,拥塞窗口,慢开始算法,PrerequisiteOf,wrong,1,方向与类型均错误：拥塞窗口是慢开始算法动态调整的状态变量，并非学习慢开始算法前必须掌握的先修知识。
+E025,拥塞窗口,拥塞控制,PrerequisiteOf,wrong,1,方向与类型均不正确：拥塞窗口是拥塞控制机制中动态调整的状态变量，并非学习拥塞控制前必须掌握的前提；且证据未支持该前提关系。
+E026,拥塞窗口 cwnd,慢开始算法,PrerequisiteOf,wrong,1,方向与类型均错误：拥塞窗口 cwnd 是慢开始算法执行时被设置和调整的状态变量，并非学习慢开始算法前必须掌握的前置知识；片段也未表明 cwnd 是慢开始算法的前提。
+E027,拥塞窗口 cwnd,TCP 报文段首部,PartOf,wrong,1,拥塞窗口 cwnd 是 TCP 的拥塞控制状态变量，并非 TCP 报文段首部的组成部分；目标片段仅说明报文段由首部和数据组成。
+E028,争用期,最小帧长,PrerequisiteOf,correct,1,争用期决定碰撞检测所需的最短发送时间，并由此推出最小帧长；学习最小帧长需先掌握争用期，方向与类型均正确。
+E029,DHCP 提供报文,DHCP 请求报文,PrerequisiteOf,correct,1,DHCP客户从多个DHCP提供报文中选择服务器后，才向所选服务器发送DHCP请求报文，提供报文是请求报文发生的前置步骤，方向与类型正确。
+E030,差错检测,可靠传输原理,PrerequisiteOf,uncertain,1,源片段说明差错检测是保证可靠传输的措施，但未明确“掌握差错检测是学习可靠传输原理的前提”，且目标片段无内容，无法确认前提关系与方向。
+E031,FTP 数据连接,FTP 协议,PartOf,correct,1,FTP 数据连接是 FTP 协议实现文件传送的组成部分，PartOf 方向为 FTP 协议→FTP 数据连接，与待判边一致。
+E032,防火墙,入侵检测系统 IDS,ImplementedBy,wrong,1,防火墙与IDS是不同安全机制，防火墙并非由IDS实现；证据仅分别描述两者功能，不支持ImplementedBy关系。
+E033,流量控制,滑动窗口,ImplementedBy,correct,1,源片段明确说明“利用滑动窗口机制可以很方便地在 TCP 连接上实现流量控制”，方向为流量控制→滑动窗口，且属于抽象机制由具体协议实现，类型正确。
+E034,分组转发,路由表,ImplementedBy,wrong,1,分组转发依据转发表/路由表进行查找，但路由表是转发所依赖的数据结构，并非实现分组转发的具体算法或器件；ImplementedBy 的方向与类型均不成立。
+E035,分组转发,转发表,ImplementedBy,correct,1,分组转发通过查找转发表确定下一跳端口，转发表是其具体实现依据，方向为分组转发→转发表，类型正确。
+E036,分组转发,路由器,ImplementedBy,wrong,1,方向与类型均不匹配：分组转发是路由器执行的功能/过程，不是由路由器实现的抽象机制；路由器是执行分组转发的主体，而非该机制的具体实现。
+E037,网际协议 IP,ARP 协议,PrerequisiteOf,wrong,1,IP 与 ARP 并非“学 ARP 前必须先掌握 IP”的先修关系；ARP 负责将已知 IP 地址解析为硬件地址，是网络层与数据链路层间的地址解析机制，证据不支持所判关系类型。
+E038,网际协议 IP,ICMP 协议,PrerequisiteOf,correct,1,ICMP 是网际层协议，用于报告 IP 数据报转发中的差错和异常，学习 ICMP 前需先掌握 IP；方向 IP→ICMP 正确。
+E039,网际协议 IP,TCP 协议,PrerequisiteOf,uncertain,1,片段说明IP提供抽象网络层，TCP是运输层协议，但未明确说明学习TCP前必须先掌握IP，无法确认该先修关系。
+E040,网际协议 IP,UDP 协议,PrerequisiteOf,uncertain,1,源片段仅说明IP层抽象，目标片段仅展示UDP/DHCP通信，未明确说明学习UDP前必须先掌握IP，无法确认该先修关系。
+E041,网际协议 IP,NAT 转换,PrerequisiteOf,correct,1,IP 是理解和实现 NAT 的基础，NAT 在 IP 数据报地址转换层面工作，因此 IP 是学习 NAT 的先修内容，方向 IP→NAT 正确。
+E042,网际协议 IP,传输层,PrerequisiteOf,uncertain,1,源片段仅说明 IP 层的网络抽象与数据报传输，目标片段介绍运输层服务及 TCP/UDP，均未明确说明学习运输层必须先掌握 IP，无法确认该先修关系及方向。
+E043,IP 数据报首部,网际协议 IP,PartOf,wrong,1,IP 数据报首部是 IP 数据报的组成部分，而不是网际协议 IP 的组成部分；按 PartOf 定义方向应为 IP 数据报→IP 数据报首部。
+E044,IP 数据报首部,IP 数据报,PartOf,correct,1,目标片段明确说明 IP 数据报由首部和数据两部分组成，首部是其组成部分，PartOf 方向为 IP 数据报首部→IP 数据报，正确。
+E045,NET_CON_IPv4,IPv6,ContrastsWith,uncertain,1,目标片段仅涉及IPv6首部及IPv4/IPv6隧道、双协议栈，未明确呈现IPv4与IPv6的易混对比关系，无法确认该边类型与方向。
+E046,IPv6,IPv4 地址枯竭,SolvesProblem,correct,1,目标片段明确说明IPv4地址耗尽，采用具有更大地址空间的IPv6是解决地址耗尽的根本措施，方向与SolvesProblem类型均正确。
+E047,最小帧长,以太网,PartOf,wrong,1,最小帧长是以太网标准规定的帧长度约束/机制参数，并非以太网的组成部分；PartOf 要求 B 是 A 的组成部分，方向与类型均不成立。
+E048,调制,编码,ContrastsWith,wrong,1,调制是信号变换/频谱搬移机制，编码是信息表示或ASN.1等数据编码规则，两者并非易混对比关系；证据也未支持该对称关系。
+E049,组播,多播路由器,ImplementedBy,wrong,1,组播是通信方式/抽象概念，多播路由器是执行转发的具体网络设备，方向与ImplementedBy定义不符；证据仅说明路由器转发多播数据报。
+E050,网络地址与端口号转换,IPv4 地址枯竭,SolvesProblem,correct,1,NAPT通过端口号区分转换记录，使多个本地地址主机共享一个全球IPv4地址，提高地址利用率，可缓解IPv4地址枯竭；目标描述地址耗尽问题，方向与类型正确。
+E051,NAT 转换,网络地址与端口号转换,ImplementedBy,wrong,1,NAT 是抽象机制，NAPT 是利用端口号的具体 NAT 实现方式，方向应为 NAPT→NAT，而非 NAT→NAPT；且目标片段将 NAPT 描述为使用端口号的 NAT，属于子类型/具体化关系。
+E052,NAT 转换,IPv4 地址枯竭,SolvesProblem,correct,1,NAT通过让专用网主机共享少量全球IPv4地址缓解地址枯竭；目标片段明确将IPv4地址耗尽作为需解决的问题，方向与类型匹配。
+E053,网络层,TCP 协议,PrerequisiteOf,wrong,1,网络层与运输层是不同层次，TCP 是运输层协议；证据未表明学习 TCP 前必须先掌握网络层，且该边混淆了层次关系与学习先修关系。
+E054,网络层,UDP 协议,PrerequisiteOf,uncertain,1,源片段仅说明网络层与运输层的区别，目标片段仅展示UDP报文及端口，未明确说明学习UDP前必须先掌握网络层，无法确认该先修关系。
+E055,网络层,传输层,PrerequisiteOf,uncertain,1,片段仅说明网络层与运输层的功能区别，未明确说明学习运输层前必须先掌握网络层，无法确认该先修关系。
+E056,端口,TCP 协议,PrerequisiteOf,wrong,1,端口是TCP等运输层协议用于标志应用进程的地址，并非学习TCP前必须掌握的前置知识；证据不支持PrerequisiteOf关系。
+E057,端口,UDP 协议,PrerequisiteOf,wrong,1,端口是运输层用于标志进程的地址，UDP协议本身并不以学习端口为先决条件；二者不是PrerequisiteOf关系。
+E058,往返时延,拥塞控制,PrerequisiteOf,uncertain,1,源片段仅说明RTT测量与计算，目标片段介绍拥塞控制原理，未明确表明掌握往返时延是学习拥塞控制的先决条件，无法确认该先修关系及方向。
+E059,接收窗口,TCP 报文段首部,PartOf,wrong,1,接收窗口是TCP流量控制机制，接收窗口字段属于TCP报文段首部；关系方向应为“TCP报文段首部→接收窗口”（PartOf），且原边主体与方向均不正确。
+E060,路由表,路由器,PartOf,wrong,1,路由表不是路由器的组成部分，而是路由器创建、维护并用于转发查找的数据表；路由器才是使用路由表的设备。关系类型与方向均不正确。
+E061,路由选择,BGP 协议,ImplementedBy,correct,1,路由选择是抽象的路由机制，BGP是具体实现路由信息交换与路由选择的协议，方向为路由选择→BGP，类型ImplementedBy正确。
+E062,路由选择,OSPF 协议,ImplementedBy,correct,1,路由选择是抽象机制，OSPF是具体实现的路由选择协议，方向为路由选择→OSPF，类型ImplementedBy正确。
+E063,路由选择,RIP 协议,ImplementedBy,correct,1,RIP 是分布式的、基于距离向量的路由选择协议，具体实现了路由选择机制，方向为路由选择→RIP，类型正确。
+E064,路由选择,路由器,ImplementedBy,wrong,1,路由选择是算法/协议机制，路由器是执行该机制的网络设备，方向与ImplementedBy定义不符；证据也未表明路由器实现路由选择。
+E065,滑动窗口,拥塞控制,PrerequisiteOf,uncertain,1,源片段仅说明滑动窗口用于高效可靠传输，目标片段介绍拥塞控制原理，未明确说明滑动窗口是学习拥塞控制的前提，无法确认该前提关系。
+E066,慢开始门限,拥塞控制,PrerequisiteOf,wrong,1,慢开始门限是拥塞控制中用于切换慢开始与拥塞避免的状态变量，是拥塞控制的组成部分，而非学习拥塞控制前必须掌握的前置知识。
+E067,划分子网,CIDR,PrerequisiteOf,wrong,1,CIDR 明确消除了划分子网的概念，用网络前缀代替网络号和子网号，因此划分子网并非学习 CIDR 的先决条件，所给关系方向与类型均不成立。
+E068,子网掩码,划分子网,PrerequisiteOf,uncertain,1,片段说明子网掩码用于计算网络地址，但未明确说明学习划分子网前必须先掌握子网掩码，无法确认该先修关系。
+E069,TTL,IP 数据报首部,PartOf,correct,1,TTL（生存时间）是 IP 数据报首部固定部分的字段，方向为 TTL→IP 数据报首部，PartOf 类型正确。
+E070,隧道,IPv6,PrerequisiteOf,wrong,1,隧道是IPv6 over IPv4的传输机制，用于封装传送IPv6数据报，并非学习IPv6前必须掌握的前置知识；方向与类型均不成立。
+E071,ARP 高速缓存,ARP 协议,PartOf,wrong,1,ARP 高速缓存是 ARP 协议使用的地址映射缓存表，并非 ARP 协议的组成部分；该边的方向与 PartOf 关系均不成立。
+E072,终止 FIN,同步位 SYN,PrerequisiteOf,wrong,1,FIN用于连接关闭，SYN用于连接建立/同步，二者不是先掌握SYN才能掌握FIN的先修关系；且FIN是控制位而非可掌握的知识点。
+E073,TCP 报文段首部,TCP 协议,PartOf,correct,1,TCP 报文段由首部和数据两部分组成，首部是报文段的组成部分；报文段是 TCP 传送的数据单元，因此该边方向与 PartOf 类型正确。
+E074,TCP 报文段首部,TCP 报文段,PartOf,correct,1,源片段明确说明一个 TCP 报文段分为首部和数据两部分，首部是报文段的组成部分，PartOf 方向为 TCP 报文段首部→TCP 报文段，类型与方向均正确。
+E075,UDP 首部,UDP 协议,PartOf,correct,1,源片段明确展示 UDP 用户数据报由首部（源端口、目的端口、长度、检验和）和数据组成，UDP 首部是 UDP 协议的组成部分，PartOf 方向正确。
+E076,CSS,HTML,ContrastsWith,wrong,1,证据仅说明 XHTML 与 HTML 4.01 几乎相同且更严格，未涉及 CSS 与 HTML 的易混对比关系，不能支持该边。
+E077,博客,电子邮件,ContrastsWith,uncertain,0,无可用证据片段，无法确认博客与电子邮件的关系类型及方向。
+E078,首部行,HTTP 请求报文,PartOf,correct,1,证据明确说明请求报文由开始行、首部行和实体主体三部分组成，首部行是HTTP请求报文的组成部分，PartOf方向正确。
+E079,包层,光纤,PartOf,uncertain,1,目标片段仅说明光纤用于网络连接，未提及包层及其与光纤的组成关系，无法确认该边。
+E080,ECN,拥塞控制,SolvesProblem,uncertain,1,目标片段仅说明拥塞控制的一般原理与作用，未提及 ECN，无法确认 ECN 与拥塞控制的 SolvesProblem 关系；且该关系要求目标为 State，而“拥塞控制”是机制而非状态。
+E081,存储转发技术,分组交换,PartOf,wrong,1,存储转发技术是分组交换所采用的转发机制，并非分组交换的组成部分，PartOf关系不成立。
+E082,主机路由,转发表,PartOf,wrong,1,转发表是路由器用于转发决策的数据表，并非“主机路由”的组成部分；证据描述的是路由器查找转发表并进行前缀匹配，不能支持该 PartOf 边。
+E083,光网络单元,光纤到户,PrerequisiteOf,wrong,1,光网络单元（ONU）是光纤接入网中的设备/节点，并非学习“光纤到户（FTTH）”前必须掌握的先修概念；且FTTH是一种接入方式/架构，ONU与FTTH不构成PrerequisiteOf关系。
+E084,标准 TCP,CUBIC,PrerequisiteOf,uncertain,0,无证据片段，无法确认“标准 TCP 是 CUBIC 的先修条件”这一关系及方向。
+E085,端点鉴别,主动攻击,SolvesProblem,uncertain,1,目标片段仅说明主动攻击包括篡改、恶意程序等，未提及端点鉴别；无法确认端点鉴别是否解决主动攻击这一异常状态。
+E086,最长前缀匹配原则,路由表,PrerequisiteOf,uncertain,1,证据仅说明路由表作用及层次查找结构，未提及最长前缀匹配原则，无法确认其与路由表的先修关系。

@@ -224,3 +224,18 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - `RUBRIC.md`：五类关系边界与判定规则；`review_manifest.json`：内部来源映射；
 - `compute_kappa.py`：二元+三类 Cohen κ 与分歧清单（已用合成数据冒烟）；`README.md`: 流程。
 - 下一步：A/B 独立盲审 → κ≥0.6 → 仲裁 → 正式 `gold_subgraph.jsonl` → 重跑 `--step intrinsic-eval`。
+
+### 7.17 AI 预审（替代人工首轮阅读）结果（2026-12-03）
+尝试两台子代理评审未稳定完成（均中断/失败），改为**同模型双评审器 A/B**（不同提示策略、temperature=0、low 档）对 86 条边独立打分（写 `ai_review_A.csv` / `ai_review_B.csv`）。
+
+| 项目 | 结果 |
+|---|---|
+| A 判定 | correct 27 / uncertain 30 / wrong 29 |
+| B 判定 | correct 30 / uncertain 19 / wrong 37 |
+| **二元 κ（correct vs 非）** | **0.7642** |
+| 三类 κ | 0.7564 |
+| 分歧边 | **14** 条（E005/E014/E018/E019/E035/E036/E038/E041/E049/E051/E061/E064/E071） |
+
+- 产出：`ai_review_A.csv`、`ai_review_B.csv`、`kappa_report.md/json`、`gold_subgraph.preliminary.jsonl`（双方一致 correct 的 **24** 条）、`disputed_edges.csv`（14 条，含 human 列）。
+- 用法：人工只需**仲裁 14 条分歧 + 抽检部分 24 条一致项**（原 86 条 → 约 20–30 条工作量），即可定版正式金标。
+- **注意**：这是 AI 互评 κ，不是正式人工 κ；论文须写明“AI 预标注 + 人工独立仲裁/抽检”，并报告人工抽检 κ。

@@ -335,6 +335,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-03（AI 预审） | 子代理评审未稳定完成，改用**同模型双评审器 A/B**：86 边 → 二元 κ **0.7642**、三类 0.7564、分歧 14；产出 ai_review_A/B、kappa_report、`gold_subgraph.preliminary.jsonl`（24 一致正确）、`disputed_edges.csv`（14）。人工工作量降至 ~20–30 条。详见 25 §7.17 |
 | 2026-12-03（内在预检+盲审包） | intrinsic-eval 预检(v0 59边)：B-Rule P.2578/R.9831、B-LLM 0、B-Hybrid P.0582/R.9831；**v0 金标派生自 v1 active 不独立**，仅验管线。已生成双人盲审包（86 边 A/B CSV+RUBRIC+compute_kappa.py，κ 脚本冒烟通过），待人工盲审定版。详见 25 §7.16 |
 | 2026-12-03（Neo4j 同步） | 本地 Neo4j（docker study-copilot-neo4j）同步成功：concepts 959 / relations 991（6 dangling 跳过）；凭据与一键脚本存于 `_derived/neo4j_connection.md` + `sync_neo4j.sh`（忽略入库）。详见 25 §7.15 |
 | 2026-12-03（repair 重导出） | **C1–C3 清零**：新增 `--step repair` 降级 60 条违规边；提升 842 端点概念；重导出验证 **C1/C2/C3=0**（passed），concepts 959/relations 997，OWL 1.2MB/TTL 572KB。详见 25 §7.14 |
