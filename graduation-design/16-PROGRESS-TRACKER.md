@@ -9,7 +9,7 @@
 | **跟踪对象** | [15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md](15-NEW-TASKBOOK-IMPLEMENTATION-PLAN.md) v2.1 |
 | **开发分支** | `master`（worktree 已合并；当前 HEAD 见文末提交记录） |
 | **基线标签** | `netqa-v1-baseline` → `7941cc4` |
-| **最后更新** | 2026-12-03 |
+| **最后更新** | 2026-12-05 |
 | **总体进度** | **约 85%**（Stage 任务完成 35/41；准备期 100% / Stage 0 100% / Stage 1 语料+本体v2+AI内在评测 100% / Stage 2 100% / Stage 3 双端+v2检索 86%）。⚠️ S1-9 为 **AI-only 口径（无人工标注/人工κ，用户选 B 接受）** |
 | **双端扩展（18 号计划）** | Wave 1（双端鉴权/课程桥接/问答落库）+ Wave 3（动能层 6 Action / T-Box 受控扩展 / 统一审计）+ 教师端 17 路由 + 学生端 4 路由 + 前端 6 页原生融入 **全部完成**；Alembic 单头 `c2d3e4f5a6b7` |
 | **主力评测模型（冻结）** | **step-5（StepFun，OpenAI 兼容）**；base_url `https://api.stepfun.com/step_plan/v1`；admin 已加密配置并连通(pong)。**推理分级**：构建/复判 = `reasoning_effort=low`（实测 5.5s/批、reasoning=0）；G0–G3 = 计划 medium/high（待跑）。max_tokens=32768。余额/RPM 待确认 |
@@ -336,6 +336,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 
 | 日期 | 更新内容 |
 |---|---|
+| 2026-12-05（进展总结） | 新增 **32 号《项目进展总结与计划完成度（2026-12-05）》**：汇总 Phase 0–4 完成度（Phase0 90%/P1 100%/P2 95%/P3 50%/P4 0%）、Stage 1–4（85%）、关键数据表（v2 检索/内在 AI-only/G0–G3 v3/Phase3 模拟）与局限口径。详见 32 号文档 |
 | 2026-12-04（问答API+Neo4j关系图） | 问答 API 触发成功（15.1s，2355字，query=慢开始/快恢复，has_contrast=true，截图14）；Neo4j 关系图 MATCH p LIMIT25 = 35节点/25关系（截图13）；截图合计14张。详见 25 §7.27 |
 | 2026-12-04（彩排补充） | 课程关联 8 条 Document（卡片 8 份文档）；sim_stu01 登录学生端 quiz 显示班级待办 18 题已完成；Neo4j Browser 登录并 MATCH Concept LIMIT25 返回 25 节点截图；截图共12张。详见 25 §7.26 |
 | 2026-12-04（真机彩排） | 后端8000/前端3000/Neo4j启动，admin登录成功；自动截图6张（教师首页/课程/测验/学情看板/学生管理/AI问答）；真机学情看板：79提问/26预警、学生376答/201错题、20模拟生可见；学生端待办/图谱导出截图待补。详见 25 §7.25 |
