@@ -359,3 +359,8 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - **学生端**：sim_stu01 登录（学习视角/23计科1班），quiz 页显示「班级待办测验」18 题、均为“已完成”（模拟已作答）→ 08-student-quiz.png。
 - **Neo4j**：Browser 登录成功；MATCH (n:Concept) RETURN n LIMIT 25 返回 **25 个 Concept 节点** → 11-neo4j-graph.png；连接页/登录页另存 09/10。
 - 截图目录共 12 张；仍未截：问答实际作答（元素定位）、关系图（12 为界面截图）。
+
+### 7.27 问答作答（API 触发）与 Neo4j 关系图（2026-12-04）
+- **Q&A API 触发**：sim_stu01 JWT → `POST /api/experimental/netqa/ask`（mode=full, corpus_version=netqa_v2_ed8, course_space_id=公共课）→ **15.1s** 返回答案（2355 字；query_concepts=慢开始/快恢复；`has_contrast=true`，含易混对比；明确写“资料未直接介绍快恢复，以下为一般性原理”）。渲染为 `phase3/chat_answer_api.html`，截图 **14-chat-api-answer.png**（含来源卡片/耗时/tokens）。
+- **Neo4j 关系图**：Browser `MATCH p=(a:Concept)-[r]->(b:Concept) RETURN p LIMIT 25` → **Nodes 35 / Relationships 25**，截图 **13-neo4j-relations.png**。
+- 截图合计 **14 张**；问答接口链路与图库可视化均已真机验证。

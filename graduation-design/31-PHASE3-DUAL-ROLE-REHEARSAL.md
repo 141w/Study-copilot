@@ -38,3 +38,8 @@
 - 课程文档关联：创建 8 条 Document 记录并绑定到公共课（教材正书/释疑/大纲/5 篇在线），课程卡现显示 8 份文档（02-course-governance.png 已更新）。
 - 学生端待办测验：sim_stu01 登录成功（学生学习视角/23计科1班），quiz 页显示「班级待办测验（23计科1班）」18 题且均“已完成”（模拟已作答）→ 08-student-quiz.png。
 - Neo4j 图库可视化：Neo4j Browser 登录成功（09/10 截图），执行 MATCH (n:Concept) RETURN n LIMIT 25 返回 25 个 Concept 节点 → 11-neo4j-graph.png；12-neo4j-relations.png 为关系查询界面截图。
+
+## 补充执行（2026-12-04 23:56–00:10）
+- **问答作答（API 触发）**：用 sim_stu01 登录取 JWT，调用 POST /api/experimental/netqa/ask（mode=full、corpus_version=netqa_v2_ed8、course_space_id=公共课），15.1s 返回答案（命中概念：慢开始/快恢复，含易混矩阵；答案 2355 字，明确说明“资料未直接介绍快恢复，以下为一般性原理”）。页面写为 chat_answer_api.html 并截图 14-chat-api-answer.png（含来源卡片与耗时/tokens）。
+- **Neo4j 关系图**：Browser 执行 MATCH p=(a:Concept)-[r]->(b:Concept) RETURN p LIMIT 25 → **35 节点 / 25 关系**，截图 13-neo4j-relations.png。
+- 截图合计 **14 张**。
