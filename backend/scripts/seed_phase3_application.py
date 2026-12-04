@@ -20,7 +20,14 @@ sys.path.insert(0, str(_BACKEND))
 
 from sqlalchemy import select, text  # noqa: E402
 
-from app.db.database import AsyncSessionLocal, CourseSpace, ExpNetqaQaLog, Quiz, QuizResult, User  # noqa: E402
+from app.db.database import (  # noqa: E402
+    AsyncSessionLocal,
+    CourseSpace,
+    ExpNetqaQaLog,
+    Quiz,
+    QuizResult,
+    User,
+)
 from app.experimental.netqa import phase3_sim  # noqa: E402
 from app.services import dual_role_service  # noqa: E402
 from app.utils.auth import get_password_hash  # noqa: E402
