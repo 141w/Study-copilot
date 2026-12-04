@@ -338,3 +338,11 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 | v5（全源 top5/1500） | .925/.525/.075 | .825/.375/.025 | .850/.600/.125 | KR 略升但 SC 明显降 |
 
 **结论**：v4/v5 均未在本子集上优于 v3；**保留 v3 为默认配置**（`NETQA_GEN_RETRIEVAL` 可切换 v4/v5 复现实验）。“提高检索精度”需要**真正的重排/交叉编码器或证据过滤**，简单换源/调 top_k 不够（记入下一步工程项）。
+
+### 7.24 Phase 3 应用层实证（模拟 20 学生，2026-12-04）
+- 脚本 `backend/scripts/seed_phase3_application.py`（核心 `app/experimental/netqa/phase3_sim.py` + 4 单测）生成：**18 题班级测验**（assigned_class=23计科1班，concept_ids）+ **20 名模拟学生**（sim_stu01–20）+ **360 份作答** + **105 条问答日志**（驱动频次维度）。
+- 全部数据**明确标注模拟**（`phase3/application_data.json` meta.disclaimer）；非真实学生。
+- **测验正确率**：18 题分布 15%–75%，平均约 50%（按设计模拟不同能力与薄弱概念）。
+- **薄弱点预警 Top5**：快恢复算法 85%（提问10）、CIDR 70%（13）、拥塞窗口 67.5%（13）、OSPF 80%（10）、NAT 70%（10）；共 26 个概念预警。
+- 产物：`graduation-design/phase3/{application_data.json, quiz_results.csv, weak_alerts.md, phase3_summary.md}`；彩排清单 `31-PHASE3-DUAL-ROLE-REHEARSAL.md`。
+- 说明：应用层接口/统计链路已验证；**界面截图需真机执行**（清单 6 步）；论文须如实标注“模拟学生 + 后续真实抽检”。
