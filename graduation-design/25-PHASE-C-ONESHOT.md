@@ -346,3 +346,10 @@ PYTHONPATH=. python scripts/netqa_phase_c.py --preflight --with-gen-eval --user 
 - **薄弱点预警 Top5**：快恢复算法 85%（提问10）、CIDR 70%（13）、拥塞窗口 67.5%（13）、OSPF 80%（10）、NAT 70%（10）；共 26 个概念预警。
 - 产物：`graduation-design/phase3/{application_data.json, quiz_results.csv, weak_alerts.md, phase3_summary.md}`；彩排清单 `31-PHASE3-DUAL-ROLE-REHEARSAL.md`。
 - 说明：应用层接口/统计链路已验证；**界面截图需真机执行**（清单 6 步）；论文须如实标注“模拟学生 + 后续真实抽检”。
+
+### 7.25 双端真机彩排（2026-12-04 23:43）
+- 服务：后端 8000（/health healthy）、前端 3000（Vite）、Neo4j 7687；admin 登录成功（教师治理视角）。
+- **自动截图 6 张**（`graduation-design/phase3/screenshots/`）：教师首页、课程空间、测验管理、班级学情看板、学生管理、AI 问答页。
+- **真机验证数据**（班级学情看板）：提问总数 **79**、涉及概念 **8**、高频错题 **18**、薄弱预警 **26**；Top：快恢复算法 85%（17/20，提问10）、CIDR 70%（14/20，13）、拥塞窗口 67.5%（27/40，13）——与模拟数据一致，端到端读数正确。
+- 学生管理：48 名学生（28 原有 + 20 模拟），累计答题 **376** / 错题 **201**，sim_stu01–20 均可见。
+- 未完成：学生端待办测验截图、图谱联动/OWL 导出界面截图、问答实际作答（元素定位问题；接口链路此前已验证）。详见 31 号清单。
