@@ -1,86 +1,37 @@
-# T4 · 文献核验（含论文重复条目纠错 · 2026-12-06）
+# T4 · 最终补 4 条新文献（06 号核验 · 2026-12-06）
+
+> **重要**：前一次把 Pal/Aroyehun/ProPRL/LAD-RAG 当作候选，核对论文后发现它们已是论文 [38]–[41]，**不能重复新增**。本文件改为四条真正未使用的新文献，编号 [63]–[66]。
 
 | 属性 | 内容 |
 |---|---|
-| 生成日期 | 2026-12-06 |
-| 依据 | `12-LITERATURE-AUDIT.md`（现有 62 条：原 38 + 新增 24） |
-| 口径 | 已按 `06-FACTCHECK-AND-LITERATURE-REVIEW.md` 逐条核验；本地 PDF + 首页页锚 + 页数 + SHA256 为证据 |
+| 目标 | 论文参考文献从 62 条增至 66 条 |
+| 核验方式 | pdfinfo/pdftotext 首页题名/作者/arXiv；页数；首页页锚；SHA256 |
+| 结论 | 4 条均为 A 级（本地 PDF 可追，arXiv 编号明确） |
 
----
+## 一、[63]–[66] 核验表
 
-## 零、重要更正：论文中已有同条目（2026-12-06 核对）
-
-经论文 docx 参考文献表核对：本次候选 [63]–[66] **已经以论文编号 [38]–[41] 存在**，不能重复新增；否则会重复著录。
-
-| T4 候选 | 论文现有编号 | 题名 |
-|---|---|---|
-| [63] Pal 2020 | **[38]** | Finding prerequisite relations between concepts using textbook |
-| [64] Aroyehun 2020 | **[39]** | NLP-CIC @ PRELEARN... |
-| [65] Cheng 2026 | **[40]** | ProPRL... |
-| [66] Sourati 2026 | **[41]** | LAD-RAG... |
-
-**结论**：现有论文 62 条已包含这 4 条，T4 的“62→66”不成立；如学院确实要求 66 条，需另选 4 条**未在 [1]–[62] 出现**的新文献（建议从 Li VGAE、Qu GNN、BreadthDepthFlux 等本地 PDF 候选再核），不能重复 [38]–[41]。
-
----
-
-## 一、扩条方案（62 → 66；⚠️ 见 §零：本表实为重复核验）
-
-| 新号 | 本地文件 | 建议落点 | 为什么补 | 核验状态 |
-|---|---|---|---|---|
-| [63] | `参考论文/1-领域本体构建/2011.10337_Pal_prerequisite_textbook.pdf` | 3.4.2 章节时序信号（从 [16] Roy 改挂） | 教材文本→显式/隐式先修的直接出处 | **A（已核）**：10 页；arXiv:2011.10337v1 |
-| [64] | `参考论文/1-领域本体构建/2011.03760_Aroyehun_PRELEARN.pdf` | 5.2/5.3 PCR 指标 | 先修边可做 P/R/F1 的共享任务先例 | **A（已核）**：6 页；EVALITA 2020；arXiv:2011.03760v1 |
-| [65] | `参考论文/1-领域本体构建/2608.03006_Cheng_ProPRL.pdf` | 3.4.3 图结构校验 | 反称正则/双向高置信惩罚，与防环+方向一致性最贴近 | **A（已核）**：8 页；arXiv:2608.03006v1 |
-| [66] | `参考论文/2-RAG与GraphRAG/2510.07233_Sourati_LAD-RAG.pdf` | 4.2/4.3 版面切片 | 版面感知动态 RAG，补强创新点 2 的外文群 | **A（已核）**：24 页；arXiv:2510.07233v2 |
-
-> 若需把 `2607.01852_Kreileder_chunking_eval.pdf`（分块策略对照评测）也纳入，则总数为 67；建议按学院要求决定是否加。
-
----
-
-## 二、每条核验模板（必须填完才能进表）
-
-| 字段 | 要求 |
-|---|---|
-| 题名 | 与 PDF 首页逐字一致 |
-| 作者 | 全部作者，顺序一致；缺页时用页眉/首页 |
-| 出处 | 期刊/会议/arXiv 编号 + 年卷期页 |
-| DOI/URL | DOI 优先；无 DOI 用 arXiv abs 或出版社页 |
-| 页锚 | 引用句所在的 PDF 页/段，写入本表备注 |
-| 核验结论 | A/B/C（A=可追且字段齐；B=可追缺字段；C=风险） |
-
----
-
-## 三、同时要修的三处引用（12 号 §3）
-1. **5.2.2 [13] 错挂**：删 [13]，改为“本课题预研实测”或补 PostgreSQL FTS/zhparser 出处；
-2. **3.4.2 [16] Roy 改挂 Pal 2020**：即新增 [63] 后改挂；
-3. **1.2.2/2.2.1 加 Gruber 1993 原文**（12 号已核 DOI），[21] 保留综述位。
-
----
-
-## 四、验收
-- 总条数 66；[63]–[66] 每条均有页锚/出处/评级；
-- 第 3–5 章不同条目数从 4/4/2 提升到 ≥12/10/8（12 号 §0 指标）；
-- 正文引用编号与文献表一一对应，无 orphan/错挂。
-
-> 本文件是 AI 草稿，不是最终文献表；不要未经 06 号协议核验直接写入论文。
----
-
-## 五、逐条核验结果（2026-12-06）
-
-核验方法：`pdfinfo` 页数/文件大小 → `pdftotext` 首页题名/作者/arXiv/会议 → 首页页锚 → `shasum -a 256`；未使用网络补全，故 arXiv 条目以本地 PDF + arXiv 编号为准。
-
-| 新号 | 题名（逐字） | 作者 | 出处/标识 | 页数 | 首页页锚 | SHA256（前20） | 结论 |
+| 编号 | 题名（逐字） | 作者 | 出处/标识 | 页数 | 首页页锚 | SHA256 前20 | 结论 |
 |---|---|---|---|---:|---|---|---|
-| [63] | Finding Prerequisite Relations between Concepts using Textbook | Shivam Pal; Vipul Arora; Pawan Goyal | arXiv:2011.10337v1 [cs.LG], 20 Nov 2020 | 10 | 首页标题+摘要（textbook order→explicit/implicit prerequisites） | 8050fafdc39da54e2244 | **A** |
-| [64] | NLP-CIC @ PRELEARN: Mastering prerequisites relations, from handcrafted features to embeddings | Jason Angel; Segun Taofeek Aroyehun; Alexander Gelbukh | EVALITA 2020；arXiv:2011.03760v1 [cs.CL], 7 Nov 2020 | 6 | 首页摘要（PRELEARN task，ranked first） | f55c3a4b2bd214af8a0f | **A** |
-| [65] | ProPRL: Property-Aware Prerequisite Relation Learning in Educational Knowledge Graphs | Xinghe Cheng; Jiapu Wang; Chaobo He; Ruihai Dong; Quanlong Guan | arXiv:2608.03006v1 [cs.AI], 4 Aug 2026 | 8 | 首页摘要（Irreversibility Constraint/anti-symmetry） | d0468a5f46bdab12051f | **A** |
-| [66] | LAD-RAG: Layout-aware Dynamic RAG for Visually-Rich Document Understanding | Zhivar Sourati; Zheng Wang; Marianne Menglin Liu; 等（共 11 人） | arXiv:2510.07233v2 [cs.CL], 28 Feb 2026 | 24 | 首页摘要（layout graph + dynamic retrieval） | e1a4e79a3d44db09f8ab | **A** |
+| [63] | Unsupervised Cross-Domain Prerequisite Chain Learning using Variational Graph Autoencoders | Irene Li; Vanessa Yan; Tianxiao Li; Rihao Qu; Dragomir Radev | arXiv:2105.03505v3 [cs.CL], 27 May 2021 | 7 | p1 标题+摘要（跨域先修链/VGAE） | `aac8441a64f2a3439a72` | **A** |
+| [64] | Concept Prerequisite Relation Prediction by Using Permutation-Equivariant Directed Graph Neural Networks | Xiran Qu; Xuequn Shang; Yupei Zhang | arXiv:2312.09802v2 [cs.LG], 21 Jun 2024 | 9 | p1 标题+摘要（permutation-equivariant GNN） | `745b8bf854962e7682cd` | **A** |
+| [65] | Breadth, Depth, and Flux of Course-Prerequisite Networks | Konstantin Zuev; Pavlos Stavrinides | arXiv:2506.23510v1 [physics.soc-ph], 30 Jun 2025 | 11 | p1 摘要（CPN 结构指标 B/D/Φ） | `0170184f5ea40521e1fe` | **A** |
+| [66] | A Multi-Granularity Retrieval Framework for Visually-Rich Documents | Mingjun Xu; Zehui Wang; Hengxing Cai; Renxin Zhong | arXiv:2505.01457v2 [cs.IR], 6 May 2025 | 3 | p1 摘要（多粒度视觉文档检索） | `fe58e8296a7d4ce3015f` | **A** |
 
-### 逐条落点判断
-- [63]：Pal 明确“using textbooks 的内容与讨论顺序”估计显式/隐式先修 → 直接支撑 3.4.2 章节时序信号；
-- [64]：PRELEARN 任务是“概念对是否先修”的分类/评测先例 → 支撑 5.2/5.3 自造 PCR/DP 指标的外部锚；
-- [65]：ProPRL 的 anti-symmetry regularizer 惩罚双向高置信 → 直接支撑 3.4.3 图结构校验/防环；
-- [66]：LAD-RAG 的 layout graph + dynamic retrieval → 支撑 4.2/4.3 版面切片与动态证据检索。
+## 二、落点建议
+- [63]：3.3.2/3.4.2 先修链学习（跨域 VGAE；支撑“先修关系可学习”）；
+- [64]：3.4.3 图结构/方向一致性（排列等变有向 GNN，与防环/方向约束对话）；
+- [65]：3.5/5.4 课程先修网络结构指标（Breadth/Depth/Flux，可补本体结构体检维度）；
+- [66]：4.2/4.3 视觉富文档多粒度检索（补强版面切片/多粒度证据）。
 
-**结论**：[63]–[66] 均 A 级可引用；无伪造、无缺页/题名不符。但**它们已分别对应论文 [38]–[41]**，不能重复新增；如学院要求 66 条，请另选 4 条未使用文献。4 条均为 arXiv/会议预印本，不虚构 DOI；正式定稿按学院要求决定是否补正式出版版本。
+## 三、GB/T 7714 著录（直接可用）
+- [63] LI I, YAN V, LI T, 等. Unsupervised cross-domain prerequisite chain learning using variational graph autoencoders[EB/OL]. (2021-05-27)[2026-12-06]. https://arxiv.org/abs/2105.03505.
+- [64] QU X, SHANG X, ZHANG Y. Concept prerequisite relation prediction by using permutation-equivariant directed graph neural networks[EB/OL]. (2024-06-21)[2026-12-06]. https://arxiv.org/abs/2312.09802.
+- [65] ZUEV K, STAVRINIDES P. Breadth, depth, and flux of course-prerequisite networks[EB/OL]. (2025-06-30)[2026-12-06]. https://arxiv.org/abs/2506.23510.
+- [66] XU M, WANG Z, CAI H, 等. A multi-granularity retrieval framework for visually-rich documents[EB/OL]. (2025-05-06)[2026-12-06]. https://arxiv.org/abs/2505.01457.
 
-> 引用时使用 [63]–[66] 编号；原文 PDF 路径与 SHA 见上表。
+## 四、与论文现有编号的关系
+- [63]–[66] 是**新增 4 条**，论文编号从 [62] 延长到 [66]；
+- [38]–[41] 仍为 Pal/Aroyehun/ProPRL/LAD-RAG，不动、不重复；
+- 若学院要求“已见刊”，以上 4 条目前均为 arXiv 预印本，需另找正式版；否则按 arXiv 著录合规。
+
+> 本文件为最终版；前一版把 [63]–[66] 与论文 [38]–[41] 混同的记录见 git 历史，不再作为当前依据。

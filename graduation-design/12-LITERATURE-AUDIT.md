@@ -330,3 +330,14 @@
 **结论**：论文现有参考文献 **62 条**（编号 [1]–[62]），已包含上述 4 条；若学院要求 66 条，需另选 4 条**未在 [1]–[62] 出现**的文献，不能重复 [38]–[41]。
 
 > 详细核验记录：39-T4-LITERATURE-EXPANSION-DRAFT-20261206.md。
+### 6.1 最终补条（2026-12-06 二次核验）
+
+前一次候选 [63]–[66]（Pal/Aroyehun/ProPRL/LAD-RAG）已存在为论文 [38]–[41]，不能重复；最终改为以下四条真正新文献：
+| 编号 | 题名 | 作者 | 出处 | 页数 |
+|---|---|---|---|---:|
+| [63] | Unsupervised Cross-Domain Prerequisite Chain Learning using Variational Graph Autoencoders | Irene Li 等 | arXiv:2105.03505v3 | 7 |
+| [64] | Concept Prerequisite Relation Prediction by Using Permutation-Equivariant Directed Graph Neural Networks | Xiran Qu 等 | arXiv:2312.09802v2 | 9 |
+| [65] | Breadth, Depth, and Flux of Course-Prerequisite Networks | Konstantin Zuev, Pavlos Stavrinides | arXiv:2506.23510v1 | 11 |
+| [66] | A Multi-Granularity Retrieval Framework for Visually-Rich Documents | Mingjun Xu 等 | arXiv:2505.01457v2 | 3 |
+
+**最终**：论文参考文献 62 → **66 条**（中文 26 / 外文 40）。

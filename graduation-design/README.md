@@ -67,7 +67,7 @@
 | 36 | [36-REMAINING-WORK-PLAN-20261205.md](36-REMAINING-WORK-PLAN-20261205.md) | **剩余工作执行计划（用户执行版）**：T1–T7、步骤、产出、验收、时间、风险 | 现行（用户执行） |
 | 37 | [37-AI-REPLACEMENT-PLAN-20261206.md](37-AI-REPLACEMENT-PLAN-20261206.md) | **AI 替代人工推进方案**：确定性 SC_det + 10 题抽检，T1–T7 替代矩阵与红线 | 现行（AI 替代路线） |
 | 38 | [38-AI-ONLY-EXECUTION-PLAN-20261206.md](38-AI-ONLY-EXECUTION-PLAN-20261206.md) | **AI-only 执行方案**：AI-only T1/T2 替代、T4–T6 起草、红线与可执行顺序 | 现行（AI-only 执行） |
-| 39 | [39-T4-LITERATURE-EXPANSION-DRAFT-20261206.md](39-T4-LITERATURE-EXPANSION-DRAFT-20261206.md) | T4 文献核验：**[63]–[66] 已按 06 号协议核验为 A 级，但发现已对应论文 [38]–[41]（不可重复新增）** | 已核验（登记/纠重） |
+| 39 | [39-T4-LITERATURE-EXPANSION-DRAFT-20261206.md](39-T4-LITERATURE-EXPANSION-DRAFT-20261206.md) | T4 最终补 4 条新文献：**[63] Li VGAE / [64] Qu GNN / [65] Zuev-Stavrinides / [66] Xu 多粒度**；均按 06 号核验 A 级，论文 66 条 | 已完成（A 级/已验证） |
 | 40 | [40-T5-DEFENSE-STRATEGY-DRAFT-20261206.md](40-T5-DEFENSE-STRATEGY-DRAFT-20261206.md) | T5 答辩策略 AI 草稿（20+ 质询、6 步演示、红线） | 草稿（待您确认口径） |
 | 41 | [41-T6-THESIS-SYNC-DRAFT-20261206.md](41-T6-THESIS-SYNC-DRAFT-20261206.md) | T6 论文初稿同步 AI 修订草稿（逐章替换/图表/表述） | 草稿（待人工修订 docx） |
 
