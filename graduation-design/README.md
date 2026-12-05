@@ -92,6 +92,7 @@
 | netqa_corpus/ | 原始语料 + _derived 派生产物（切片/本体/评测/冷备份；PDF 等大文件不进版本库） |
 | blind-review/ | 金标子图、负例、AI 通道评分、κ 报告、盲审包与规范 |
 | phase3/ | 应用层模拟数据（application_data.json、quiz_results.csv、weak_alerts.md、phase3_summary.md）与 screenshots/（14 张） |
+| geneval-det/ | 生成层确定性判据（det_prereq / det_gen_eval / compare）、10 题抽检包、候选边与修复说明；报告见 WORK-REPORT-20261206.md |
 | 参考论文/ | 文献池（55 篇 PDF；按领域分组） |
 | 毕业论文所需材料20261012/ | 官方材料夹：**模板与参考/**（空白模板/参考模板/规范）+ **最新材料-20261205/**（01-任务书 / 02-开题报告 / 03-中期检查 / 04-外文翻译；每类只留定稿 docx+PDF，旧版本归 `_历史版本/`） |
 | working-notes/ | 工作草稿（非交付物） |

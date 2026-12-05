@@ -127,3 +127,15 @@
 ## 八、结论
 
 报告提供的是一条**可复算的确定性判据路线**，不是“AI 冒充人工”的捷径。建议把 T1 从“30 题双人 κ”改为“SC_det 主判据 + 10 题人工抽检”，T2 保留 3–5 名真实学生、AI 只作模拟增强；T4/T5/T6 用 AI 起草、你签核。这样既能大幅减少人工，又能在答辩中经得起“评审是谁、怎么复算”的追问。
+---
+
+## 九、执行进展（2026-12-06，1–4 步）
+
+| 步骤 | 结果 |
+|---|---|
+| 1. geneval-det 纳入 | `run_all.sh` 修复 macOS Bash 3.2 的 `${S,,}` 不兼容（改为 case），复算通过；输出 `compare.md` 可读 |
+| 2. 修本体先修边 | 从 30 题 gold 先修导出 **187 条候选边**；直接写 active 后 C2 5 / C3 2 违例，**已全部回滚**，恢复 active=219、C1–C3=0、CQ 20/20；候选 CSV 与敏感性见 `geneval-det/REPAIR-NOTE-20261206.md`（overlay n=83，SC_det .240→.442，+0.201 CI [.138,.267]） |
+| 3. context 落盘 | `gen_eval.py` 的 `run_generation` 已保存 `context/context_chunk_ids`；回填 `full_v3_g3p` 100 行，平均 11.04 chunks；原始备份 `.pre_context.bak` |
+| 4. 10 题抽检包 | `geneval-det/spotcheck/` 已生成 `rating_sheet.csv`（10 题匿名 A/B）、`_answer_key.csv`、README（0/0.5/1 四维口径） |
+
+> 说明：本体候选边因触发 C2/C3 质量门禁未入库，需人工逐条审核后分批入库；当前正式本体仍为 active 219 / C1–C3 0 / CQ 20/20。

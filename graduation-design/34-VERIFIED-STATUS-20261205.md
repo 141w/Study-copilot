@@ -267,3 +267,4 @@ pytest tests/ -q  # SQLite 环境：已知 4 例 PG 特性失败；连真实 PG 
 
 - grounded scores：full_v3_g0p/scores_grounded.jsonl（SHA256 16c16f5fad3f4d1dfc7608ec5293cfdd4fbe79d9b3fad8c7581b9cb5f4fc964f）、full_v3_g3p/scores_grounded.jsonl（SHA256 116d9709399696b640762167e861f6d842b5d6797e6f5e0f50dbca5523f56738）；
 - 机器可读副本：phase3/g0p_scores_grounded.csv、phase3/g3p_scores_grounded.csv。
+- **2026-12-06 可复算补丁**：`run_generation` 已保存 `context` / `context_chunk_ids`；`full_v3_g3p/generations.jsonl` 已回填 100 行（平均 11.04 个 context chunks，备份 `.pre_context.bak`），grounded scores 可按落盘 context 重算。

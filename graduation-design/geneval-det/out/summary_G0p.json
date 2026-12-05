@@ -1,0 +1,42 @@
+{
+  "label": "G0p",
+  "n_items": 100,
+  "n_claims": 2722,
+  "noise_floor_threshold": 0.1498,
+  "HR_det": 0.1498,
+  "HARD": 0.0085,
+  "CITE": 0.0,
+  "cov_mean": 0.3262,
+  "corr_vs_judge_HR": 0.105,
+  "corr_vs_grounded_HR": 0.0679,
+  "by_subset": {
+    "A": {
+      "n": 30,
+      "HR_det": 0.1161,
+      "HARD": 0.0067,
+      "CITE": 0.0,
+      "cov_mean": 0.3538
+    },
+    "B": {
+      "n": 30,
+      "HR_det": 0.1241,
+      "HARD": 0.0158,
+      "CITE": 0.0,
+      "cov_mean": 0.3142
+    },
+    "C": {
+      "n": 25,
+      "HR_det": 0.2406,
+      "HARD": 0.0,
+      "CITE": 0.0,
+      "cov_mean": 0.2903
+    },
+    "D": {
+      "n": 15,
+      "HR_det": 0.117,
+      "HARD": 0.0119,
+      "CITE": 0.0,
+      "cov_mean": 0.3544
+    }
+  }
+}

@@ -1,0 +1,11 @@
+sample_id,question_id,A_system,B_system
+S01,eval:A:01,G0p,G3p
+S02,eval:A:02,G3p,G0p
+S03,eval:A:03,G3p,G0p
+S04,eval:B:01,G3p,G0p
+S05,eval:B:02,G3p,G0p
+S06,eval:B:03,G0p,G3p
+S07,eval:C:01,G0p,G3p
+S08,eval:C:02,G3p,G0p
+S09,eval:D:01,G3p,G0p
+S10,eval:D:02,G0p,G3p

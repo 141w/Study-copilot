@@ -1,0 +1,147 @@
+{
+  "levels": {
+    "G0p": {
+      "n_hr": 100,
+      "n_sc": 63,
+      "HR_det": 0.1498,
+      "HARD": 0.0085,
+      "CITE": 0.0,
+      "cov_mean": 0.3262,
+      "SC_det": 0.202,
+      "SC_pre": 0.5238,
+      "ORDER": 0.0714,
+      "judge_KR": 0.885,
+      "grounded_KR": 0.95,
+      "judge_SC": 0.845,
+      "grounded_SC": 0.81,
+      "judge_CA": 0.995,
+      "grounded_CA": 1.0,
+      "judge_HR": 0.06,
+      "grounded_HR": 0.035
+    },
+    "G3p": {
+      "n_hr": 100,
+      "n_sc": 63,
+      "HR_det": 0.2137,
+      "HARD": 0.0072,
+      "CITE": 0.1236,
+      "cov_mean": 0.318,
+      "SC_det": 0.6018,
+      "SC_pre": 0.9683,
+      "ORDER": 0.5137,
+      "judge_KR": 0.73,
+      "grounded_KR": 0.805,
+      "judge_SC": 0.955,
+      "grounded_SC": 0.975,
+      "judge_CA": 0.955,
+      "grounded_CA": 0.92,
+      "judge_HR": 0.24,
+      "grounded_HR": 0.06
+    }
+  },
+  "paired": {
+    "SC_det": {
+      "n": 63,
+      "mean_diff": 0.3999,
+      "ci95": [
+        0.3161,
+        0.4873
+      ],
+      "better": 48,
+      "worse": 3,
+      "tie": 12
+    },
+    "SC_pre": {
+      "n": 63,
+      "mean_diff": 0.4444,
+      "ci95": [
+        0.3175,
+        0.5714
+      ],
+      "better": 28,
+      "worse": 0,
+      "tie": 35
+    },
+    "ORDER": {
+      "n": 63,
+      "mean_diff": 0.4423,
+      "ci95": [
+        0.3456,
+        0.535
+      ],
+      "better": 46,
+      "worse": 2,
+      "tie": 15
+    },
+    "HR_det": {
+      "n": 100,
+      "mean_diff": 0.064,
+      "ci95": [
+        0.0336,
+        0.0939
+      ],
+      "better": 30,
+      "worse": 69,
+      "tie": 1
+    },
+    "HARD": {
+      "n": 100,
+      "mean_diff": -0.0013,
+      "ci95": [
+        -0.0059,
+        0.0023
+      ],
+      "better": 2,
+      "worse": 2,
+      "tie": 96
+    },
+    "CITE": {
+      "n": 100,
+      "mean_diff": 0.1236,
+      "ci95": [
+        0.1027,
+        0.1466
+      ],
+      "better": 80,
+      "worse": 0,
+      "tie": 20
+    },
+    "cov_mean": {
+      "n": 100,
+      "mean_diff": -0.0081,
+      "ci95": [
+        -0.0243,
+        0.0081
+      ],
+      "better": 46,
+      "worse": 54,
+      "tie": 0
+    }
+  },
+  "correlation": {
+    "judge_vs_grounded_G0p": {
+      "KR": 0.6099,
+      "SC": 0.5488,
+      "CA": null,
+      "HR": 0.5017
+    },
+    "judge_vs_grounded_G3p": {
+      "KR": 0.6969,
+      "SC": 0.4345,
+      "CA": 0.244,
+      "HR": 0.2903
+    },
+    "det_vs_judge_G0p": {
+      "SC_det~judge_SC": -0.0319,
+      "SC_det~grounded_SC": 0.2401,
+      "HR_det~judge_HR": 0.105,
+      "HR_det~grounded_HR": 0.0679
+    },
+    "det_vs_judge_G3p": {
+      "SC_det~judge_SC": 0.0414,
+      "SC_det~grounded_SC": 0.232,
+      "HR_det~judge_HR": 0.0811,
+      "HR_det~grounded_HR": -0.0768
+    }
+  }
+}

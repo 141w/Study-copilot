@@ -239,17 +239,20 @@ async def run_generation(systems, questions, llm, search_fn, out_path: Path, cor
                 continue
             started = time.monotonic()
             context, tokens, answer, error = "", 0, "", None
+            context_chunk_ids: list[str] = []
             try:
                 if system not in NO_CONTEXT_SYSTEMS:
                     rres = await search_fn(q["query"], mode, corpus_version)
                     context = rres.get("context") or ""
                     tokens = int(rres.get("tokens") or 0)
+                    context_chunk_ids = [str(c.get("id")) for c in (rres.get("context_chunks") or []) if c.get("id")]
                 answer = await llm.chat(build_generation_messages(q["query"], system, context), temperature=0.2)
             except Exception as exc:  # noqa: BLE001
                 error = str(exc)[:300]
             append_jsonl(out_path, {
                 "system": system, "mode": mode, "id": q.get("id"), "subset": q.get("subset"),
-                "question": q["query"], "answer": answer, "context_tokens": tokens,
+                "question": q["query"], "answer": answer, "context": context,
+                "context_chunk_ids": context_chunk_ids, "context_tokens": tokens,
                 "latency_ms": int((time.monotonic() - started) * 1000), "error": error,
             })
             added += 1
