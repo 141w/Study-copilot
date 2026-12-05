@@ -66,6 +66,7 @@
 | 35 | [35-MIDTERM-REPORT-DRAFT-20261205.md](35-MIDTERM-REPORT-DRAFT-20261205.md) | **中期检查报告（阶段稿）**：任务进度、系统/语料/本体/评测/应用、问题与计划 | 现行草稿（待导师审阅） |
 | 36 | [36-REMAINING-WORK-PLAN-20261205.md](36-REMAINING-WORK-PLAN-20261205.md) | **剩余工作执行计划（用户执行版）**：T1–T7、步骤、产出、验收、时间、风险 | 现行（用户执行） |
 | 37 | [37-AI-REPLACEMENT-PLAN-20261206.md](37-AI-REPLACEMENT-PLAN-20261206.md) | **AI 替代人工推进方案**：确定性 SC_det + 10 题抽检，T1–T7 替代矩阵与红线 | 现行（AI 替代路线） |
+| 38 | [38-AI-ONLY-EXECUTION-PLAN-20261206.md](38-AI-ONLY-EXECUTION-PLAN-20261206.md) | **AI-only 执行方案**：AI-only T1/T2 替代、T4–T6 起草、红线与可执行顺序 | 现行（AI-only 执行） |
 
 ---
 
