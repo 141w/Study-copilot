@@ -25,13 +25,13 @@
 - ced3c738...: 提交 20 正确 11 正确率 55.0%
 
 ## 薄弱点预警（错误率×提问频次）
-- NET_ALG_FastRecovery: 错误率 85.0 / 提问 None / 预警分 None
-- NET_CON_CIDR: 错误率 70.0 / 提问 None / 预警分 None
-- NET_CON_CongestionWindow: 错误率 67.5 / 提问 None / 预警分 None
-- NET_ALG_OSPF: 错误率 80.0 / 提问 None / 预警分 None
-- NET_CON_NAT: 错误率 70.0 / 提问 None / 预警分 None
-- NET_CON_Ssthresh: 错误率 62.5 / 提问 None / 预警分 None
-- NET_ALG_ARP: 错误率 65.0 / 提问 None / 预警分 None
-- NET_ALG_FastRetransmit: 错误率 60.0 / 提问 None / 预警分 None
-- NET_ALG_SlowStart: 错误率 70.0 / 提问 None / 预警分 None
-- NET_CON_Supernet: 错误率 70.0 / 提问 None / 预警分 None
+- OSPF 协议: 错误率 80.0 / 提问 18 / 预警分 96.5
+- 拥塞窗口: 错误率 67.5 / 提问 17 / 预警分 85.4
+- CIDR: 错误率 70.0 / 提问 16 / 预警分 85.0
+- 快恢复算法: 错误率 85.0 / 提问 11 / 预警分 84.4
+- NAT 转换: 错误率 70.0 / 提问 15 / 预警分 82.7
+- 慢开始门限: 错误率 62.5 / 提问 13 / 预警分 73.0
+- ARP 协议: 错误率 65.0 / 提问 7 / 预警分 61.4
+- 快重传算法: 错误率 60.0 / 提问 8 / 预警分 60.1
+- 超网与路由聚合: 错误率 70.0 / 提问 0 / 预警分 49.4
+- 慢开始算法: 错误率 70.0 / 提问 0 / 预警分 49.4

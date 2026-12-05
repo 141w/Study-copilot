@@ -142,7 +142,7 @@ pip install -e ".[dev]"
 cp .env.example .env
 # 编辑 backend/.env：OPENAI_API_KEY、DATABASE_URL、JWT_SECRET_KEY、ENCRYPTION_KEY 等
 alembic upgrade head
-python run.py          # http://localhost:8000
+python run.py          # http://localhost:8000（默认只监听本机；同网段演示用 HOST=0.0.0.0 python run.py）
 ```
 
 **3. 前端 `:3000`（另开终端）**
