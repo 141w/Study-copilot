@@ -82,3 +82,145 @@ pytest tests/ -q  # SQLite 环境：已知 4 例 PG 特性失败；连真实 PG 
 当前系统、数据库与实验产物的核心事实已逐项实测：代码 1f3974b、服务四件套在线、28 文档/10372 切片、2318 概念/2945 关系、CQ 20/20、C1–C3 零违例、G3+ SC 0.955、ruff/mypy 0。
 
 唯一需要更正的对外数字：pytest 本机为 1218 passed / 1 skipped / 4 failed（SQLite），此前“1222 passed / 0 failed”不应再引用。
+---
+
+## 附录 A：G3+ 原始 scores 与 summary（2026-12-05）
+
+### A.1 汇总（summary.json 原文）
+
+    {"G3p": {"KR": 0.73, "SC": 0.955, "CA": 0.955, "HR": 0.24, "n": 100}}
+
+### A.2 数据来源与完整性
+
+- 原始文件：graduation-design/netqa_corpus/_derived/netqa_gen_eval_v1/full_v3_g3p/scores.jsonl
+- 行数：**100**（每题一行，n=100）
+- SHA256：3422675b1b48aea40c81a195b56d4148b03525aaa3d802edac71f8e292baf9fc
+- 字节数：80687
+- 配置：step-5（reasoning_effort=low），Judge v2（锚点版），语料 netqa_v2_ed8，v3 检索策略（教材 top3 / max_context 1200），生成侧引用约束
+- 机器可读副本：graduation-design/phase3/g3p_scores.csv（含 id/subset/KR/SC/CA/HR/backend）
+- 配对分析原始文件：paired_analysis_vs_G0p.json、paired_analysis_vs_G3.json
+
+### A.3 各维度统计（n=100）
+
+| 维度 | mean | median | min | max | std | =1.0 | =0.5 | =0.0 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| KR | 0.73 | 0.5 | 0.5 | 1.0 | 0.2492 | 46 | 54 | 0 |
+| SC | 0.955 | 1.0 | 0.0 | 1.0 | 0.1596 | 92 | 7 | 1 |
+| CA | 0.955 | 1.0 | 0.5 | 1.0 | 0.1431 | 91 | 9 | 0 |
+| HR | 0.24 | 0.0 | 0.0 | 1.0 | 0.2691 | 2 | 44 | 54 |
+
+### A.4 按题型子集统计（A/B/C/D）
+
+| subset | n | KR | SC | CA | HR |
+|---|---:|---:|---:|---:|---:|
+| A | 30 | 0.8 | 0.95 | 0.9667 | 0.15 |
+| B | 30 | 0.7167 | 0.9333 | 1.0 | 0.2333 |
+| C | 25 | 0.74 | 0.96 | 0.86 | 0.28 |
+| D | 15 | 0.6 | 1.0 | 1.0 | 0.3667 |
+
+### A.5 逐题原始 scores（100 行）
+
+| id | subset | KR | SC | CA | HR | backend |
+|---|---|---:|---:|---:|---:|---|
+| eval:A:01 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:02 | A | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:03 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:04 | A | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:A:05 | A | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:A:06 | A | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:07 | A | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:A:08 | A | 1.0 | 0.5 | 1.0 | 0.0 | judge |
+| eval:A:09 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:10 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:11 | A | 0.5 | 0.5 | 1.0 | 0.0 | judge |
+| eval:A:12 | A | 0.5 | 1.0 | 0.5 | 0.5 | judge |
+| eval:A:13 | A | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:14 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:15 | A | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:A:16 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:17 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:18 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:19 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:20 | A | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:A:21 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:22 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:23 | A | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:A:24 | A | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:25 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:26 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:27 | A | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:A:28 | A | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:A:29 | A | 0.5 | 0.5 | 0.5 | 0.5 | judge |
+| eval:A:30 | A | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:01 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:02 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:03 | B | 0.5 | 0.5 | 1.0 | 0.5 | judge |
+| eval:B:04 | B | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:05 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:06 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:07 | B | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:08 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:09 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:10 | B | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:11 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:12 | B | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:13 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:14 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:15 | B | 0.5 | 0.5 | 1.0 | 0.0 | judge |
+| eval:B:16 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:17 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:18 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:19 | B | 0.5 | 0.5 | 1.0 | 0.5 | judge |
+| eval:B:20 | B | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:21 | B | 1.0 | 0.5 | 1.0 | 0.0 | judge |
+| eval:B:22 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:23 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:24 | B | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:25 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:26 | B | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:B:27 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:28 | B | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:29 | B | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:B:30 | B | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:01 | C | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:02 | C | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:03 | C | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:04 | C | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:05 | C | 0.5 | 1.0 | 0.5 | 0.0 | judge |
+| eval:C:06 | C | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:07 | C | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:08 | C | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:09 | C | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:10 | C | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:11 | C | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:12 | C | 0.5 | 1.0 | 0.5 | 0.5 | judge |
+| eval:C:13 | C | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:14 | C | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:15 | C | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:16 | C | 0.5 | 1.0 | 0.5 | 0.5 | judge |
+| eval:C:17 | C | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:18 | C | 0.5 | 1.0 | 0.5 | 0.5 | judge |
+| eval:C:19 | C | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:20 | C | 0.5 | 1.0 | 0.5 | 0.0 | judge |
+| eval:C:21 | C | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:22 | C | 0.5 | 0.0 | 0.5 | 0.5 | judge |
+| eval:C:23 | C | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:C:24 | C | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:C:25 | C | 0.5 | 1.0 | 0.5 | 1.0 | judge |
+| eval:D:01 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:02 | D | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:D:03 | D | 1.0 | 1.0 | 1.0 | 0.0 | judge |
+| eval:D:04 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:05 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:06 | D | 1.0 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:07 | D | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:D:08 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:09 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:10 | D | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:D:11 | D | 0.5 | 1.0 | 1.0 | 1.0 | judge |
+| eval:D:12 | D | 0.5 | 1.0 | 1.0 | 0.0 | judge |
+| eval:D:13 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:14 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+| eval:D:15 | D | 0.5 | 1.0 | 1.0 | 0.5 | judge |
+
+> 说明：scores 为 Judge v2 输出；rationale 原文在 scores.jsonl 中逐行保留（本附录未展开长文本）。
