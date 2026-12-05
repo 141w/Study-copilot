@@ -315,6 +315,7 @@ export interface NetQAAskRequest {
   source_type?: 'slides' | 'exam' | 'textbook' | 'syllabus' | 'online' | null
   corpus_version?: string | null
   concept_index_source?: 'file' | 'db'
+  include_weak_scaffold?: boolean
   llm_only?: boolean
   stream?: boolean
   course_space_id?: string | null

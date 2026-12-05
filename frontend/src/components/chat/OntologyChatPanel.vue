@@ -33,6 +33,16 @@
         </el-select>
       </div>
 
+      <!-- 教师可切换语料范围（默认第8版五源 v2 + 库内动态本体 + G3+ 支架） -->
+      <div v-if="isTeacher" class="flex items-center gap-1.5">
+        <span class="text-[var(--text-muted)]">语料范围：</span>
+        <el-select v-model="corpusScope" size="small" class="w-48" data-test="corpus-scope-select">
+          <el-option label="第8版五源 (netqa_v2_ed8)" value="v2_ed8" />
+          <el-option label="全部语料 (含v1课件/真题)" value="all" />
+          <el-option label="v1 冻结基线 (slides)" value="v1" />
+        </el-select>
+      </div>
+
       <el-switch
         v-model="comparePureLlm"
         size="small"
@@ -258,6 +268,7 @@ import {
   streamNetqaAsk,
   listPublicCourses,
   type NetQAAskMeta,
+  type NetQAAskRequest,
 } from '../../services/dualRole'
 import { useCourseStore } from '../../stores/course'
 
@@ -289,6 +300,7 @@ const scrollRef = ref<HTMLElement | null>(null)
 const inputText = ref('')
 const selectedCourseId = ref<string>(props.initialCourseId || '')
 const retrievalMode = ref<'dense' | 'hybrid' | 'graph' | 'contrast' | 'scaffold' | 'full'>('full')
+const corpusScope = ref<'v2_ed8' | 'all' | 'v1'>('v2_ed8')
 const comparePureLlm = ref(false)
 const turns = ref<OntologyTurn[]>([])
 const courseOptions = ref<{ id: string; name: string }[]>([])
@@ -309,6 +321,34 @@ function configSourceLabel(src: string): string {
   if (src === 'teacher') return '课程教师共享'
   if (src === 'system') return '系统默认'
   return '未配置'
+}
+
+function resolveCorpusAskParams(): Pick<
+  NetQAAskRequest,
+  'corpus_version' | 'source_type' | 'concept_index_source' | 'include_weak_scaffold'
+> {
+  if (corpusScope.value === 'v1') {
+    return {
+      corpus_version: 'netqa_v3,netqa_exam_v1',
+      source_type: 'slides',
+      concept_index_source: 'file',
+      include_weak_scaffold: false,
+    }
+  }
+  if (corpusScope.value === 'all') {
+    return {
+      corpus_version: null,
+      source_type: null,
+      concept_index_source: 'db',
+      include_weak_scaffold: true,
+    }
+  }
+  return {
+    corpus_version: 'netqa_v2_ed8',
+    source_type: null,
+    concept_index_source: 'db',
+    include_weak_scaffold: true,
+  }
 }
 
 function scrollToBottom(): void {
@@ -361,12 +401,15 @@ async function sendQuestion(query: string): Promise<void> {
   turns.value.push(turn)
   scrollToBottom()
 
+  const scopeParams = resolveCorpusAskParams()
+
   const mainTask = streamNetqaAsk(
     {
       query,
       mode: retrievalMode.value,
       llm_only: false,
       course_space_id: selectedCourseId.value || null,
+      ...scopeParams,
     },
     {
       onMeta: (m) => {
@@ -399,6 +442,7 @@ async function sendQuestion(query: string): Promise<void> {
         mode: retrievalMode.value,
         llm_only: true,
         course_space_id: selectedCourseId.value || null,
+        corpus_version: scopeParams.corpus_version,
       },
       {
         onToken: (tk) => {

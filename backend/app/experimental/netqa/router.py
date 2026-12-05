@@ -30,8 +30,9 @@ from app.db import User
 from app.db.database import AsyncSessionLocal
 from app.experimental.netqa import qa_log
 from app.experimental.netqa import service as netqa_service
+from app.experimental.netqa.gen_eval import G3P_REQUIREMENTS
 from app.experimental.netqa.ontology import load_seed_concepts
-from app.experimental.netqa.retrieval import get_cached_concept_index, search
+from app.experimental.netqa.retrieval import get_concept_index_for_session, search
 from app.services.llm_fallback import resolve_netqa_llm_config
 
 # 整条实验通道必须登录：15 条路由里只有 /ask 与审核端点原先显式注入 current_user，
@@ -159,6 +160,10 @@ class SearchRequest(BaseModel):
         "file",
         description="实体链接概念索引来源: file(静态种子词表, v1基准) | db(库内active概念, v2动态)",
     )
+    include_weak_scaffold: bool = Field(
+        False,
+        description="是否启用强先修优先+弱先修/跨源切片兜底（G3+ 策略；默认 False 保护 v1 确定性基线）",
+    )
 
 
 class AskRequest(BaseModel):
@@ -177,6 +182,10 @@ class AskRequest(BaseModel):
     concept_index_source: str = Field(
         "file",
         description="实体链接概念索引来源: file(静态种子词表, v1基准) | db(库内active概念, v2动态)",
+    )
+    include_weak_scaffold: bool = Field(
+        False,
+        description="是否启用强先修优先+弱先修/跨源切片兜底及 G3+ 先修解耦提示词",
     )
     llm_only: bool = Field(
         False,
@@ -233,6 +242,7 @@ async def execute_search(req: SearchRequest) -> dict[str, Any]:
         source_type=req.source_type,
         corpus_version=req.corpus_version,
         concept_index_source=req.concept_index_source,
+        include_weak_scaffold=req.include_weak_scaffold,
     )
     # 与 /ask 同一套证据卡序列化：检索模式下前端也要能显示切片坐标
     res["sources"] = _serialize_sources(res.get("context_chunks", []))
@@ -276,9 +286,19 @@ async def ask_question(
             source_type=req.source_type,
             corpus_version=req.corpus_version,
             concept_index_source=req.concept_index_source,
+            include_weak_scaffold=req.include_weak_scaffold,
         )
         context = retrieval_res["context"]
-        prompt = f"""你是一名《计算机网络》资深课程教学助教。请基于以下提供的课程参考资料，准确、详尽、通俗易懂地解答学生的问题。
+        if req.include_weak_scaffold:
+            prompt = (
+                "你是一名《计算机网络》资深课程教学助教。请结合参考资料与先修认知支架，"
+                "准确、详尽、通俗易懂地解答学生的问题。\n\n"
+                f"【参考资料】\n{context}\n\n"
+                f"【学生问题】\n{req.query}\n\n"
+                f"【答题要求】\n{G3P_REQUIREMENTS}"
+            )
+        else:
+            prompt = f"""你是一名《计算机网络》资深课程教学助教。请基于以下提供的课程参考资料，准确、详尽、通俗易懂地解答学生的问题。
 
 【参考资料】
 {context}
@@ -487,15 +507,21 @@ async def get_ontology_subgraph(
     默认只取 active 边——与检索期实际使用的边一致，保证"画出来的就是检索走的"。
     """
     seed_ids = [c.strip() for c in (concepts or "").split(",") if c.strip()]
-    if not seed_ids and query:
-        matched = get_cached_concept_index().match(query)
-        seed_ids = [cid for cid, _ in sorted(matched.items(), key=lambda kv: -kv[1])][:5]
-    if not seed_ids:
+    if not seed_ids and not (query or "").strip():
         raise HTTPException(status_code=400, detail="需要 concepts 或能链接到本体概念的 query")
 
     statuses = ["active", "pending"] if include_pending else ["active"]
 
     async with AsyncSessionLocal() as sess:
+        if not seed_ids and query:
+            # 使用库内 active 动态概念索引（覆盖第8版 v2 新增及教师审核概念；DB 无数据时自动回退静态词表）
+            c_index = await get_concept_index_for_session(sess, "db")
+            matched = c_index.match(query)
+            seed_ids = [cid for cid, _ in sorted(matched.items(), key=lambda kv: -kv[1])][:5]
+            if not seed_ids:
+                raise HTTPException(
+                    status_code=400, detail="需要 concepts 或能链接到本体概念的 query"
+                )
         depth: dict[str, int] = {cid: 0 for cid in seed_ids}
         edges_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
         frontier = list(seed_ids)

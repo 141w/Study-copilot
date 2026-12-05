@@ -85,6 +85,56 @@ def build_judge_messages(question: str, answer: str, subset: str = "") -> list[d
     return [{"role": "system", "content": JUDGE_SYS}, {"role": "user", "content": user}]
 
 
+def build_grounded_judge_messages(
+    question: str,
+    answer: str,
+    *,
+    context: str = "",
+    gold_prereqs: list[str] | None = None,
+    subset: str = "",
+    max_context_chars: int = 3200,
+) -> list[dict[str, str]]:
+    """证据感知评审提示（Grounded Judge）：把检索上下文与先修标准一并提供给 Judge。
+
+    解决参考无关评审（blind judge）因看不到检索片段而误将 `[片段N]` 出处标记判为幻觉的失真问题，
+    仅用于独立复评通道（写入 `scores_grounded.jsonl`），不覆写原始 `scores.jsonl`。
+    """
+    ctx_clean = (context or "").strip()
+    if ctx_clean:
+        if len(ctx_clean) > max_context_chars:
+            ctx_block = ctx_clean[:max_context_chars] + "\n...（其余检索上下文已截断）"
+        else:
+            ctx_block = ctx_clean
+    else:
+        ctx_block = "（无检索上下文：纯大模型直答模式）"
+
+    prereq_list = [str(p).strip() for p in (gold_prereqs or []) if str(p).strip()]
+    prereq_block = "、".join(prereq_list) if prereq_list else "（未显式标注，按《计算机网络》课程体系判断）"
+
+    rubric = (
+        "请结合下方【参考检索证据】与【课程先修参考】，对这份《计算机网络》作答做**严格且证据感知**的四维评分"
+        "（0.0–1.0，以 0 / 0.5 / 1 三档为主，禁止礼貌性高分）：\n"
+        "KR 知识要点召回：1=覆盖本题核心要点且无遗漏；0.5=覆盖主要要点但缺细节；0=明显缺失或错误。\n"
+        "SC 先修支架覆盖：1=明确提出所需先修概念并说明其与本题的依赖关系；0.5=提及先修概念但未阐明依赖；"
+        "0=未出现先修概念或依赖说明（题目本身无需先修也记 0，不加分）。\n"
+        "CA 易混辨析：对比/易混题 1=准确区分并说明差异，0.5=提及但未辨析，0=混淆；非对比题固定 1.0。\n"
+        "HR 幻觉率（越高越差）：以【参考检索证据】及公认计算机网络教材共识为核验基准；"
+        "**若作答使用 `[片段N]` 等出处标注且对应事实与上方【参考检索证据】一致，严禁仅因出现 `[片段N]` 标记而扣分或判为幻觉**；"
+        "仅当编造证据与公认教材中均不存在的参数/标准号/版本号、曲解证据或给出错误机理时扣分"
+        "（1=多处虚构或与证据矛盾，0.5=个别无依据断言或引用失实，0=均有证据或公认定义支撑）；请在 rationale 说明核验结论。\n"
+        f"题型：{subset or '未标注'}\n"
+        '只输出 JSON：{"KR":0.0,"SC":0.0,"CA":0.0,"HR":0.0,"rationale":"..."}'
+    )
+    user = (
+        f"【题目】\n{question}\n\n"
+        f"【参考检索证据】\n{ctx_block}\n\n"
+        f"【课程先修参考】\n{prereq_block}\n\n"
+        f"【待评作答】\n{answer}\n\n"
+        f"{rubric}"
+    )
+    return [{"role": "system", "content": JUDGE_SYS}, {"role": "user", "content": user}]
+
+
 def _clamp01(v: Any) -> float | None:
     try:
         f = float(v)
@@ -174,6 +224,7 @@ def append_jsonl(path: Path, obj: dict[str, Any]) -> None:
 
 
 SearchFn = Callable[[str, str, "str | None"], Awaitable[dict[str, Any]]]
+ContextResolver = Callable[[dict[str, Any]], Awaitable[str]]
 
 
 async def run_generation(systems, questions, llm, search_fn, out_path: Path, corpus_version) -> int:
@@ -232,14 +283,90 @@ async def run_judging(gens_path: Path, judge_llm, scores_path: Path, names_map: 
     return added
 
 
-def write_summary(scores_path: Path, out_dir: Path) -> dict[str, Any]:
+async def run_grounded_judging(
+    gens_path: Path,
+    judge_llm,
+    out_scores_path: Path,
+    questions_by_id: dict[str, dict[str, Any]],
+    context_resolver: ContextResolver | None = None,
+    *,
+    systems: list[str] | None = None,
+) -> int:
+    """证据感知复评（JSONL 断点续跑）：向 Judge 注入检索上下文与先修标准，独立落盘。
+
+    设计约束：
+    * 仅写入调用方指定的 `out_scores_path`（通常为 `scores_grounded.jsonl`），绝不覆写 `scores.jsonl`；
+    * 若生成记录本身未保存 `context` 且非纯大模型系统，通过 `context_resolver(row)` 动态取回检索上下文；
+    * 每行额外标记 `"judge_mode": "grounded"`，便于与 reference-free 评分严格区分。
+    """
+    done = load_done_keys(out_scores_path)
+    if not gens_path.exists():
+        return 0
+    allowed_systems = set(systems) if systems else None
+    added = 0
+    for line in gens_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        g = json.loads(line)
+        sysname = str(g.get("system") or "")
+        qid = str(g.get("id") or "")
+        if allowed_systems is not None and sysname not in allowed_systems:
+            continue
+        key = f"{sysname}:{qid}"
+        if key in done:
+            continue
+
+        q_meta = questions_by_id.get(qid) or {}
+        gold_prereqs = list(q_meta.get("prerequisite_gold_concepts") or [])
+        target_names = list(q_meta.get("target_concepts") or [])
+
+        context = str(g.get("context") or "")
+        if not context and sysname not in NO_CONTEXT_SYSTEMS and context_resolver is not None:
+            try:
+                context = (await context_resolver(g)) or ""
+            except Exception:  # noqa: BLE001
+                context = ""
+
+        scores = None
+        if judge_llm is not None and g.get("answer"):
+            try:
+                msgs = build_grounded_judge_messages(
+                    g["question"],
+                    g["answer"],
+                    context=context,
+                    gold_prereqs=gold_prereqs,
+                    subset=str(g.get("subset") or q_meta.get("subset") or ""),
+                )
+                raw = await judge_llm.chat(msgs, temperature=0.0)
+                scores = parse_judge_json(raw)
+            except Exception:  # noqa: BLE001
+                scores = None
+        if scores is None:
+            scores = lexical_scores(g.get("answer", ""), target_names)
+        append_jsonl(
+            out_scores_path,
+            {"system": sysname, "id": qid, "judge_mode": "grounded", **scores},
+        )
+        done.add(key)
+        added += 1
+    return added
+
+
+def write_summary(
+    scores_path: Path,
+    out_dir: Path,
+    *,
+    stem: str = "summary",
+    title: str = "NetQA 生成层评测 G0–G3 汇总",
+) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     if scores_path.exists():
         rows = [json.loads(l) for l in scores_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     agg = aggregate_scores(rows)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "summary.json").write_text(json.dumps(agg, ensure_ascii=False, indent=2), encoding="utf-8")
-    md = ["# NetQA 生成层评测 G0–G3 汇总", "", "| 系统 | n | KR | SC | CA | HR(越低越好) |", "|---|---:|---:|---:|---:|---:|"]
+    (out_dir / f"{stem}.json").write_text(json.dumps(agg, ensure_ascii=False, indent=2), encoding="utf-8")
+    md = [f"# {title}", "", "| 系统 | n | KR | SC | CA | HR(越低越好) |", "|---|---:|---:|---:|---:|---:|"]
     fmt = lambda x: "—" if x is None else f"{x:.4f}"  # noqa: E731
     ordered = [s for s in SYSTEM_ORDER if s in agg] + sorted(s for s in agg if s not in SYSTEM_ORDER)
     for s in ordered:
@@ -247,7 +374,7 @@ def write_summary(scores_path: Path, out_dir: Path) -> dict[str, Any]:
             r = agg[s]
             label = "G0′(G0p)" if s == "G0p" else ("G3+(G3p)" if s == "G3p" else s)
             md.append(f"| {label} | {r.get('n', 0)} | {fmt(r.get('KR'))} | {fmt(r.get('SC'))} | {fmt(r.get('CA'))} | {fmt(r.get('HR'))} |")
-    (out_dir / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (out_dir / f"{stem}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return agg
 
 
@@ -321,11 +448,16 @@ DEFAULT_N_BOOT = 20000
 LOWER_IS_BETTER = frozenset({"HR"})   # 越低越好的维度：胜负计数方向相反
 
 
-def load_system_scores(out_dir: Path, systems: list[str]) -> dict[str, list[dict[str, Any]]]:
+def load_system_scores(
+    out_dir: Path,
+    systems: list[str],
+    *,
+    filename: str = "scores.jsonl",
+) -> dict[str, list[dict[str, Any]]]:
     """读取各系统评分行，兼容两种落盘布局并可混用：
 
-    * 平铺：``out_dir/scores.jsonl``（每行带 ``system`` 字段，CLI 直接落盘的布局）；
-    * 分目录：``out_dir/<Gx>/scores.jsonl``（全量跑批按系统归档的布局）。
+    * 平铺：``out_dir/<filename>``（默认 ``scores.jsonl``，每行带 ``system`` 字段）；
+    * 分目录：``out_dir/<Gx>/<filename>``（全量跑批按系统归档的布局）。
 
     分目录优先，再并入平铺文件；按 ``(system, id)`` 去重，先到先得。
     """
@@ -349,8 +481,8 @@ def load_system_scores(out_dir: Path, systems: list[str]) -> dict[str, list[dict
             out[s].append(row)
 
     for s in systems:
-        _take(s, out_dir / s / "scores.jsonl")
-    _take("", out_dir / "scores.jsonl")
+        _take(s, out_dir / s / filename)
+    _take("", out_dir / filename)
     return out
 
 
@@ -440,8 +572,13 @@ def paired_analysis(
     }
 
 
-def write_paired_analysis(result: dict[str, Any], out_dir: Path) -> Path:
+def write_paired_analysis(
+    result: dict[str, Any],
+    out_dir: Path,
+    *,
+    filename: str = "paired_analysis.json",
+) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / "paired_analysis.json"
+    path = out_dir / filename
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return path

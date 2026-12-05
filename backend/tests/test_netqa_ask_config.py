@@ -12,12 +12,13 @@
 PostgreSQL 的 pg_ts_config，SQLite CI 上不可用），避免副作用掩盖被测量点。
 """
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from app.core.llm import LLM
-from app.experimental.netqa.router import AskRequest, ask_question
+from app.experimental.netqa.gen_eval import G3P_REQUIREMENTS
+from app.experimental.netqa.router import AskRequest, SearchRequest, ask_question, execute_search
 
 
 class _FakeUser:
@@ -107,3 +108,73 @@ async def test_ask_without_config_reports_not_configured():
 
     assert result["answer"] == ""
     assert "尚未配置模型服务" in (result.get("error") or "")
+
+
+@pytest.mark.asyncio
+async def test_ask_and_search_forward_v2_g3p_params():
+    """在线问答与检索支持透传第8版 v2 语料、db 概念索引与 G3+ 支架解耦开关。"""
+    captured_messages: list[dict] = []
+
+    class _CaptureLLM:
+        configured = True
+
+        async def chat(self, messages, temperature=0.3):
+            captured_messages.extend(messages)
+            return "基于先修支架的解答"
+
+    user_cfg = {
+        "api_key": "sk-test",
+        "base_url": "https://example.com/v1",
+        "model_name": "test-model",
+        "source": "user",
+    }
+
+    with patch("app.experimental.netqa.router.resolve_netqa_llm_config", return_value=user_cfg), \
+         patch("app.experimental.netqa.router._persist_qa_log", new_callable=AsyncMock), \
+         patch("app.experimental.netqa.router.search", new_callable=AsyncMock, return_value=_EMPTY_RETRIEVAL) as mock_search, \
+         patch("app.experimental.netqa.router.LLM") as llm_cls:
+        llm_cls.from_config.return_value = _CaptureLLM()
+        req = AskRequest(
+            query="HTTP/3 为什么基于 QUIC？",
+            mode="full",
+            source_type=None,
+            corpus_version="netqa_v2_ed8",
+            concept_index_source="db",
+            include_weak_scaffold=True,
+        )
+        res = await ask_question(req, current_user=_FakeUser())
+
+        mock_search.assert_awaited_once_with(
+            "HTTP/3 为什么基于 QUIC？",
+            mode="full",
+            top_k=5,
+            max_context_tokens=1500,
+            source_type=None,
+            corpus_version="netqa_v2_ed8",
+            concept_index_source="db",
+            include_weak_scaffold=True,
+        )
+        assert res["answer"] == "基于先修支架的解答"
+        assert G3P_REQUIREMENTS in captured_messages[-1]["content"]
+
+        mock_search.reset_mock()
+        await execute_search(
+            SearchRequest(
+                query="SDN 数据平面与控制平面",
+                mode="full",
+                source_type=None,
+                corpus_version="netqa_v2_ed8",
+                concept_index_source="db",
+                include_weak_scaffold=True,
+            )
+        )
+        mock_search.assert_awaited_once_with(
+            "SDN 数据平面与控制平面",
+            mode="full",
+            top_k=5,
+            max_context_tokens=1500,
+            source_type=None,
+            corpus_version="netqa_v2_ed8",
+            concept_index_source="db",
+            include_weak_scaffold=True,
+        )

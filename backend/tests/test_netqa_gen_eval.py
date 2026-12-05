@@ -261,6 +261,74 @@ async def test_run_generation_skips_retrieval_for_g0p(tmp_path):
     assert rows[0]["error"] is None
 
 
+def test_build_grounded_judge_messages_includes_context_and_citation_guard():
+    msgs = ge.build_grounded_judge_messages(
+        "什么是慢开始？",
+        "先修为滑动窗口 [片段1]，随后指数增长 [片段2]。",
+        context="[片段1] 滑动窗口\n[片段2] 拥塞窗口每 RTT 翻倍",
+        gold_prereqs=["NET_CON_SlidingWindow"],
+        subset="B",
+    )
+    body = msgs[-1]["content"]
+    assert "【参考检索证据】" in body and "拥塞窗口每 RTT 翻倍" in body
+    assert "NET_CON_SlidingWindow" in body
+    assert "[片段N]" in body and "严禁仅因出现" in body
+
+    # 纯大模型空上下文场景
+    msgs_empty = ge.build_grounded_judge_messages("Q", "A", context="", gold_prereqs=[])
+    assert "纯大模型直答模式" in msgs_empty[-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_run_grounded_judging_isolated_and_resumable(tmp_path):
+    """证据感知复评：独立写 scores_grounded.jsonl、不碰 scores.jsonl、支持断点续跑与系统过滤。"""
+    gens = tmp_path / "generations.jsonl"
+    ge.append_jsonl(gens, {"system": "G0p", "id": "q1", "subset": "B", "question": "Q1", "answer": "纯答"})
+    ge.append_jsonl(gens, {"system": "G3p", "id": "q1", "subset": "B", "question": "Q1", "answer": "含[片段1]"})
+    orig_scores = tmp_path / "scores.jsonl"
+    orig_scores.write_text('{"system":"G3p","id":"q1","HR":0.5}\n', encoding="utf-8")
+
+    seen_prompts: list[str] = []
+
+    class _RecordingJudge:
+        async def chat(self, messages, temperature=0.0):
+            seen_prompts.append(messages[-1]["content"])
+            return '{"KR":0.9,"SC":1.0,"CA":1.0,"HR":0.0,"rationale":"片段与证据一致"}'
+
+    resolved_calls: list[str] = []
+
+    async def _resolve_ctx(row):
+        resolved_calls.append(f"{row['system']}:{row['id']}")
+        return "[片段1] 真实教材证据"
+
+    q_map = {"q1": {"id": "q1", "subset": "B", "target_concepts": ["协议"], "prerequisite_gold_concepts": ["NET_CON_A"]}}
+    out_grounded = tmp_path / "scores_grounded.jsonl"
+
+    added = await ge.run_grounded_judging(
+        gens, _RecordingJudge(), out_grounded, q_map, _resolve_ctx, systems=["G0p", "G3p"]
+    )
+    assert added == 2
+    # G0p 为 NO_CONTEXT_SYSTEMS，不应触发 context_resolver；G3p 应触发一次
+    assert resolved_calls == ["G3p:q1"]
+    assert "纯大模型直答模式" in seen_prompts[0]
+    assert "真实教材证据" in seen_prompts[1]
+
+    rows = [json.loads(l) for l in out_grounded.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 2 and all(r["judge_mode"] == "grounded" and r["HR"] == 0.0 for r in rows)
+    # 原始 scores.jsonl 绝不被修改
+    assert orig_scores.read_text(encoding="utf-8") == '{"system":"G3p","id":"q1","HR":0.5}\n'
+    # 断点续跑：再次调用新增 0
+    assert await ge.run_grounded_judging(gens, _RecordingJudge(), out_grounded, q_map, _resolve_ctx) == 0
+
+    # 独立 summary 写出，不覆盖 summary.json
+    agg = ge.write_summary(out_grounded, tmp_path, stem="summary_grounded", title="Grounded 复评")
+    assert agg["G3p"]["HR"] == 0.0
+    assert (tmp_path / "summary_grounded.json").exists() and not (tmp_path / "summary.json").exists()
+    # load_system_scores 支持读取自定义文件名
+    loaded = ge.load_system_scores(tmp_path, ["G0p", "G3p"], filename="scores_grounded.jsonl")
+    assert len(loaded["G0p"]) == 1 and len(loaded["G3p"]) == 1
+
+
 def test_write_summary_lists_g0p_in_order(tmp_path):
     scores = tmp_path / "scores.jsonl"
     ge.append_jsonl(scores, {"system": "G3p", "id": "q1", "KR": 0.95, "SC": 0.9, "CA": 1.0, "HR": 0.05})

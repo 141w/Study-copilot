@@ -7,6 +7,7 @@ CWD 无关：脚本自动把 backend/ 加入 sys.path，并从 __file__ 反推�
   python scripts/netqa_gen_eval.py --user teacher01 --limit 30   # 校准 30 题
   python scripts/netqa_gen_eval.py --user teacher01              # 全量 100 题（断点续跑）
   python scripts/netqa_gen_eval.py --paired --out <目录>        # 只重算配对统计（配对 CI 可复现）
+  python scripts/netqa_gen_eval.py --grounded-judge --user teacher01 --out <目录>  # 证据感知复评（不覆写 scores.jsonl）
 """
 
 from __future__ import annotations
@@ -54,6 +55,10 @@ async def main() -> None:
     ap.add_argument("--calibrate", type=int, default=0, help="校准模式：跑 N 题(默认30)并输出 calibration 报告")
     ap.add_argument("--paired", action="store_true",
                     help="只做配对统计（不生成不打分）：读取 --out 下各系统 scores.jsonl，写 paired_analysis.json")
+    ap.add_argument("--scores-file", default="scores.jsonl",
+                    help="配对统计读取的评分文件名（默认 scores.jsonl，可传 scores_grounded.jsonl）")
+    ap.add_argument("--grounded-judge", action="store_true",
+                    help="证据感知复评：把检索上下文与先修标准一并提供给 Judge，独立写入 scores_grounded.jsonl")
     ap.add_argument("--baseline", default="G0", help="配对对照系统（默认 G0）")
     ap.add_argument("--n-boot", type=int, default=gen_eval.DEFAULT_N_BOOT, help="bootstrap 重采样次数")
     ap.add_argument("--paired-seed", type=int, default=0, help="bootstrap 随机种子")
@@ -71,16 +76,31 @@ async def main() -> None:
         # 不限 --limit：统计应覆盖全量评分行，题型子集取自完整数据集
         all_questions = gen_eval.load_questions(Path(args.dataset), 0)
         subsets = {q.get("id"): q.get("subset") for q in all_questions}
-        scores = gen_eval.load_system_scores(out_dir, args.systems)
+        scores = gen_eval.load_system_scores(out_dir, args.systems, filename=args.scores_file)
         result = gen_eval.paired_analysis(scores, subsets, baseline=args.baseline,
                                          n_boot=args.n_boot, seed=args.paired_seed)
-        path = gen_eval.write_paired_analysis(result, out_dir)
+        out_name = (
+            "paired_analysis.json"
+            if args.scores_file == "scores.jsonl"
+            else f"paired_analysis_{Path(args.scores_file).stem}.json"
+        )
+        path = gen_eval.write_paired_analysis(result, out_dir, filename=out_name)
         key = f"paired_vs_{args.baseline}"
         for sysname, cells in result[key].items():
             print(sysname, json.dumps({d: {"diff": c["mean_diff"], "ci95": c["ci95"]} for d, c in cells.items()},
                                       ensure_ascii=False))
         print("paired analysis ->", path)
         return
+
+    def _collect_gen_paths() -> list[Path]:
+        paths: list[Path] = []
+        for s in args.systems:
+            p = out_dir / s / "generations.jsonl"
+            if p.exists():
+                paths.append(p)
+        if gens_path.exists():
+            paths.append(gens_path)
+        return paths
 
     def _write_calibration() -> dict[str, Any]:
         srows = []
@@ -91,6 +111,30 @@ async def main() -> None:
         return stats
 
     if args.mock:
+        if args.grounded_judge:
+            grounded_path = out_dir / "scores_grounded.jsonl"
+            if not _collect_gen_paths():
+                await gen_eval.run_generation(
+                    args.systems, questions, _MockLLM(), _mock_search, gens_path, args.corpus_version
+                )
+            q_by_id = {str(q.get("id")): q for q in questions}
+            async def _mock_ctx(row: dict[str, Any]) -> str:
+                res = await _mock_search(row["question"], row.get("mode") or "full", args.corpus_version)
+                return str(res.get("context") or "")
+
+            for gp in _collect_gen_paths():
+                await gen_eval.run_grounded_judging(
+                    gp, None, grounded_path, q_by_id, _mock_ctx, systems=args.systems
+                )
+            agg = gen_eval.write_summary(
+                grounded_path,
+                out_dir,
+                stem="summary_grounded",
+                title="NetQA 生成层评测（证据感知 Grounded Judge 复评）",
+            )
+            print("summary_grounded:", json.dumps(agg, ensure_ascii=False))
+            print("mock grounded-judge run ok ->", grounded_path)
+            return
         await gen_eval.run_generation(args.systems, questions, _MockLLM(), _mock_search, gens_path, args.corpus_version)
         await gen_eval.run_judging(gens_path, None, scores_path, {})
         agg = gen_eval.write_summary(scores_path, out_dir)
@@ -152,6 +196,40 @@ async def main() -> None:
         # v3 默认
         return await retrieval_search(query, mode=mode, corpus_version=corpus_version,
                                       source_type="textbook", top_k=3, max_context_tokens=1200)
+
+    if args.grounded_judge:
+        gen_paths = _collect_gen_paths()
+        if not gen_paths:
+            raise SystemExit(f"未在 {out_dir} 找到 generations.jsonl，无法执行证据感知复评")
+        all_questions = gen_eval.load_questions(Path(args.dataset), 0)
+        q_by_id = {str(q.get("id")): q for q in all_questions}
+        grounded_path = out_dir / "scores_grounded.jsonl"
+        ctx_cache: dict[tuple[str, str], str] = {}
+
+        async def _resolve_ctx(row: dict[str, Any]) -> str:
+            sysname = str(row.get("system") or "")
+            mode = str(row.get("mode") or gen_eval.SYSTEMS.get(sysname, "full"))
+            qid = str(row.get("id") or "")
+            cache_key = (mode, qid)
+            if cache_key not in ctx_cache:
+                rres = await _search(str(row.get("question") or ""), mode, args.corpus_version)
+                ctx_cache[cache_key] = str(rres.get("context") or "")
+            return ctx_cache[cache_key]
+
+        total_added = 0
+        for gp in gen_paths:
+            total_added += await gen_eval.run_grounded_judging(
+                gp, llm, grounded_path, q_by_id, _resolve_ctx, systems=args.systems
+            )
+        agg = gen_eval.write_summary(
+            grounded_path,
+            out_dir,
+            stem="summary_grounded",
+            title="NetQA 生成层评测（证据感知 Grounded Judge 复评）",
+        )
+        print(f"grounded judged +{total_added}; summary_grounded:", json.dumps(agg, ensure_ascii=False))
+        print("done ->", grounded_path)
+        return
 
     await gen_eval.run_generation(args.systems, questions, llm, _search, gens_path, args.corpus_version)
     if not args.skip_judge:

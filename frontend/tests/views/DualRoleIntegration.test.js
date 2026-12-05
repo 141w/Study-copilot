@@ -6,6 +6,7 @@ import AnalysisView from '@/views/AnalysisView.vue'
 import CourseCard from '@/components/CourseCard.vue'
 import CourseDetailView from '@/views/CourseDetailView.vue'
 import NetQAGovernanceTabs from '@/components/netqa/NetQAGovernanceTabs.vue'
+import OntologyChatPanel from '@/components/chat/OntologyChatPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
 
@@ -442,5 +443,105 @@ describe('Dual-Role Frontend Integration', () => {
     expect(kpiText).toContain('推理边 77')
     expect(wrapper.find('[data-test="stub-subgraph"]').text()).toBe('拥塞控制|2')
     wrapper.unmount()
+  })
+
+  it('OntologyChatPanel sends v2 ed8 corpus, db concept index, and G3+ scaffold params by default', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/courses') {
+        return Promise.resolve({
+          data: [
+            { id: 'c-net', name: '计算机网络（第8版）', ontology_engine: 'netqa_v2_ed8', is_public_course: true },
+          ],
+        })
+      }
+      if (url === '/student/public-courses') {
+        return Promise.resolve({
+          data: {
+            ok: true,
+            items: [{ id: 'c-net', name: '计算机网络（第8版）', ontology_engine: 'netqa_v2_ed8', is_public_course: true }],
+          },
+        })
+      }
+      return Promise.resolve({ data: {} })
+    })
+
+    const encoder = new TextEncoder()
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      body: {
+        getReader: () => {
+          let step = 0
+          return {
+            read: async () => {
+              if (step === 0) {
+                step += 1
+                return { done: false, value: encoder.encode('data: {"type":"token","content":"回答内容"}\n\ndata: [DONE]\n\n') }
+              }
+              return { done: true, value: undefined }
+            },
+          }
+        },
+      },
+    })
+    const origFetch = globalThis.fetch
+    globalThis.fetch = fetchMock
+
+    try {
+      const studentWrapper = mount(OntologyChatPanel, {
+        props: { isTeacher: false },
+        global: {
+          stubs: {
+            'el-select': { template: '<div><slot /></div>' },
+            'el-option': true,
+            'el-switch': true,
+            'el-button': { template: '<button @click="$emit(\'click\')"><slot /></button>' },
+            'el-input': true,
+            OntologySubgraphCard: true,
+          },
+        },
+      })
+
+      await flushPromises()
+      expect(studentWrapper.find('[data-test="corpus-scope-select"]').exists()).toBe(false)
+
+      // 点击预置提问触发流式问答
+      const presetBtn = studentWrapper.findAll('button').find(b => b.text().includes('TCP 拥塞控制'))
+      expect(presetBtn).toBeTruthy()
+      await presetBtn.trigger('click')
+      await flushPromises()
+
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const [, init] = fetchMock.mock.calls[0]
+      const body = JSON.parse(init.body)
+      expect(body).toMatchObject({
+        mode: 'full',
+        llm_only: false,
+        corpus_version: 'netqa_v2_ed8',
+        source_type: null,
+        concept_index_source: 'db',
+        include_weak_scaffold: true,
+        stream: true,
+      })
+      studentWrapper.unmount()
+
+      const teacherWrapper = mount(OntologyChatPanel, {
+        props: { isTeacher: true },
+        global: {
+          stubs: {
+            'el-select': { template: '<div><slot /></div>' },
+            'el-option': true,
+            'el-switch': true,
+            'el-button': { template: '<button @click="$emit(\'click\')"><slot /></button>' },
+            'el-input': true,
+            OntologySubgraphCard: true,
+          },
+        },
+      })
+      await flushPromises()
+      expect(teacherWrapper.find('[data-test="corpus-scope-select"]').exists()).toBe(true)
+      teacherWrapper.unmount()
+    } finally {
+      globalThis.fetch = origFetch
+    }
   })
 })
