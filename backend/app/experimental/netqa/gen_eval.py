@@ -6,13 +6,26 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-SYSTEMS: dict[str, str] = {"G0": "llm_only", "G1": "hybrid", "G2": "graph", "G3": "full"}
+SYSTEMS: dict[str, str] = {
+    "G0": "llm_only",
+    "G0p": "llm_only",
+    "G1": "hybrid",
+    "G2": "graph",
+    "G3": "full",
+    "G3p": "full_v2",
+}
+# 不接入检索上下文的系统：G0 = 纯模型；G0p = G0′ 对照（提示里同样要求先回顾前置机理，但不给资料）。
+# G0′ 用于隔离「被要求写先修」这一变量：G1–G3 相对 G0 的 SC 增益里有多少来自提示词而非检索支架。
+NO_CONTEXT_SYSTEMS: frozenset[str] = frozenset({"G0", "G0p"})
+# 汇总表/报告的系统展示顺序
+SYSTEM_ORDER: tuple[str, ...] = ("G0", "G0p", "G1", "G2", "G3", "G3p")
 DIMS: tuple[str, ...] = ("KR", "SC", "CA", "HR")
 
 SYS_TEACHER = "你是一名严谨专业的《计算机网络》自适应教学助教。"
@@ -22,15 +35,32 @@ ANSWER_REQUIREMENTS = (
     "3. 概念辨析题用 Markdown 表格对比；非对比题不要强行对比；\n"
     "4. 严禁引入资料中未出现的具体数字、标准编号、协议版本；无法确认必须说明“不确定”。"
 )
+# G3+（G3p）：消除 ANSWER_REQUIREMENTS 与 G0′ 的提示词不对称——无论资料是否直接含答案，均先按本体先修支架回顾前置机理，再严格锚定资料作答
+G3P_REQUIREMENTS = (
+    "1. 先回顾前置机理，再作答：若【参考资料】提供了【前置支架知识】，必须显式点名其中的先修概念并说明它与本题核心机制的依赖关系（可补充公认基础定义衔接，但不得编造具体参数/版本号/标准编号）；若资料未给出先修支架但题目依赖前置概念，也先简明回顾前置机理；\n"
+    "2. 核心解答严格依据【参考资料】作答，并在关键事实后用 [片段N] 标注出处；若资料未直接覆盖本题某部分，明确写“资料未直接给出，以下为一般性原理”，不得编造具体参数/版本/标准；\n"
+    "3. 若【参考资料】提供了【概念辨析对比矩阵】或题目为对比题，用 Markdown 表格横向对比差异；非对比题不要强行对比；\n"
+    "4. 严禁引入资料中未出现的具体数字、标准编号、协议版本；无法确认必须说明“不确定”。"
+)
 G0_REQUIREMENTS = (
     "仅使用公认的计算机网络基础知识作答；禁止编造具体参数、版本号或标准编号；不确定处明确写“不确定”。"
 )
+# G0′：在 G0 的要求之前只加一条「先回顾前置机理」，其余与 G0 完全相同
+G0P_REQUIREMENTS = f"1. 先回顾前置机理，再作答；\n2. {G0_REQUIREMENTS}"
 JUDGE_SYS = "你是《计算机网络》教学评测的严格评审。请只输出一个 JSON 对象，不要多余文字。"
 
 
 def build_generation_messages(question: str, system: str, context: str = "") -> list[dict[str, str]]:
-    if system == "G0" or not (context or "").strip():
+    if system == "G0p":
+        # G0′：不接收资料，仅在 G0 提示上追加「先回顾前置机理」
+        user = f"【学生问题】\n{question}\n\n【答题要求】\n{G0P_REQUIREMENTS}"
+    elif system == "G0" or not (context or "").strip():
         user = f"【学生问题】\n{question}\n\n【答题要求】\n{G0_REQUIREMENTS}"
+    elif system == "G3p":
+        user = (
+            f"【参考资料】\n{context}\n\n【学生问题】\n{question}\n\n"
+            f"【答题要求】\n{G3P_REQUIREMENTS}"
+        )
     else:
         user = (
             f"【参考资料】\n{context}\n\n【学生问题】\n{question}\n\n"
@@ -159,7 +189,7 @@ async def run_generation(systems, questions, llm, search_fn, out_path: Path, cor
             started = time.monotonic()
             context, tokens, answer, error = "", 0, "", None
             try:
-                if system != "G0":
+                if system not in NO_CONTEXT_SYSTEMS:
                     rres = await search_fn(q["query"], mode, corpus_version)
                     context = rres.get("context") or ""
                     tokens = int(rres.get("tokens") or 0)
@@ -211,10 +241,12 @@ def write_summary(scores_path: Path, out_dir: Path) -> dict[str, Any]:
     (out_dir / "summary.json").write_text(json.dumps(agg, ensure_ascii=False, indent=2), encoding="utf-8")
     md = ["# NetQA 生成层评测 G0–G3 汇总", "", "| 系统 | n | KR | SC | CA | HR(越低越好) |", "|---|---:|---:|---:|---:|---:|"]
     fmt = lambda x: "—" if x is None else f"{x:.4f}"  # noqa: E731
-    for s in ("G0", "G1", "G2", "G3"):
+    ordered = [s for s in SYSTEM_ORDER if s in agg] + sorted(s for s in agg if s not in SYSTEM_ORDER)
+    for s in ordered:
         if s in agg:
             r = agg[s]
-            md.append(f"| {s} | {r.get('n', 0)} | {fmt(r.get('KR'))} | {fmt(r.get('SC'))} | {fmt(r.get('CA'))} | {fmt(r.get('HR'))} |")
+            label = "G0′(G0p)" if s == "G0p" else ("G3+(G3p)" if s == "G3p" else s)
+            md.append(f"| {label} | {r.get('n', 0)} | {fmt(r.get('KR'))} | {fmt(r.get('SC'))} | {fmt(r.get('CA'))} | {fmt(r.get('HR'))} |")
     (out_dir / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return agg
 
@@ -278,3 +310,138 @@ def write_calibration(rows: list[dict[str, Any]], out_dir: Path) -> dict[str, An
         lines.append(f"| {d} | {s['n']} | {fmt(s['mean'])} | {fmt(s['min'])} | {fmt(s['max'])} | {fmt(s['std'])} |")
     (out_dir / "calibration.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return stats
+
+
+# ---------------------------------------------------------------------------
+# 配对统计（G1–G3 vs G0）。此前只存在于未提交的临时代码里，论文的
+# 「显著/不显著」结论不可复现；这里固化为可单测、可重跑的实现。
+# ---------------------------------------------------------------------------
+
+DEFAULT_N_BOOT = 20000
+LOWER_IS_BETTER = frozenset({"HR"})   # 越低越好的维度：胜负计数方向相反
+
+
+def load_system_scores(out_dir: Path, systems: list[str]) -> dict[str, list[dict[str, Any]]]:
+    """读取各系统评分行，兼容两种落盘布局并可混用：
+
+    * 平铺：``out_dir/scores.jsonl``（每行带 ``system`` 字段，CLI 直接落盘的布局）；
+    * 分目录：``out_dir/<Gx>/scores.jsonl``（全量跑批按系统归档的布局）。
+
+    分目录优先，再并入平铺文件；按 ``(system, id)`` 去重，先到先得。
+    """
+    out: dict[str, list[dict[str, Any]]] = {s: [] for s in systems}
+    seen: set[tuple[str, str]] = set()
+
+    def _take(sysname: str, path: Path) -> None:
+        if not path.exists():
+            return
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            s = sysname or str(row.get("system"))
+            if s not in out:
+                continue
+            key = (s, str(row.get("id")))
+            if key in seen:
+                continue
+            seen.add(key)
+            out[s].append(row)
+
+    for s in systems:
+        _take(s, out_dir / s / "scores.jsonl")
+    _take("", out_dir / "scores.jsonl")
+    return out
+
+
+def _bootstrap_ci95(diffs: list[float], n_boot: int, seed: int) -> list[float] | None:
+    """逐题差值均值的百分位 bootstrap 置信区间（固定 seed → 逐位可复现）。"""
+    if not diffs or n_boot <= 0:
+        return None
+    rng = random.Random(seed)
+    m = len(diffs)
+    means: list[float] = []
+    for _ in range(n_boot):
+        means.append(sum(diffs[rng.randrange(m)] for _ in range(m)) / m)
+    means.sort()
+    lo = means[int(0.025 * n_boot)]
+    hi = means[min(int(0.975 * n_boot), n_boot - 1)]
+    return [lo, hi]
+
+
+def _paired_cell(diffs: list[float], n_boot: int, seed: int, *, lower_is_better: bool = False) -> dict[str, Any]:
+    """单格配对统计。
+
+    ``mean_diff`` 恒为「系统 − 基线」的原值；``wins`` 恒表示「系统优于基线」的题数，
+    因此对 ``lower_is_better`` 的维度（HR）胜负按相反方向计数。
+    """
+    if not diffs:
+        return {"n": 0, "mean_diff": None, "ci95": None, "wins": 0, "losses": 0, "ties": 0}
+    pos = sum(1 for x in diffs if x > 0)
+    neg = sum(1 for x in diffs if x < 0)
+    wins, losses = (neg, pos) if lower_is_better else (pos, neg)
+    mean = sum(diffs) / len(diffs)
+    ci = _bootstrap_ci95(diffs, n_boot, seed)
+    return {"n": len(diffs), "mean_diff": mean, "ci95": ci, "wins": wins, "losses": losses,
+            "ties": len(diffs) - wins - losses}
+
+
+def paired_analysis(
+    scores: dict[str, list[dict[str, Any]]],
+    subsets: dict[str, Any] | None = None,
+    *,
+    baseline: str = "G0",
+    dims: tuple[str, ...] = DIMS,
+    n_boot: int = DEFAULT_N_BOOT,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """逐题配对：各系统 − 基线（默认 G0）的均值差、95% bootstrap CI 与胜负数。
+
+    Args:
+        scores: 系统名 → 评分行（需含 ``id`` 与各维度分）。
+        subsets: 题目 id → 题型子集（可选）；给出时追加 ``by_subset`` 分组均值差。
+        baseline: 对照系统名；基线自身不参与比较。
+        n_boot: bootstrap 重采样次数；``<= 0`` 时只给均值与胜负数（单测用）。
+        seed: 重采样随机种子，固定后结果逐位可复现。
+
+    只有两侧都有数值评分的题才计入；缺分题被静默跳过，``n`` 如实反映。
+    ``mean_diff`` 恒为「系统 − 基线」原值；``wins`` 恒为「系统优于基线」的题数
+    （HR 越低越好，其胜负按相反方向计数）。
+    """
+    base_rows = {str(r.get("id")): r for r in (scores.get(baseline) or []) if r.get("id") is not None}
+    n = len(base_rows)
+    paired: dict[str, dict[str, Any]] = {}
+    by_subset: dict[str, dict[str, Any]] = {}
+    for sysname in sorted(k for k in scores if k != baseline):
+        rows = {str(r.get("id")): r for r in (scores.get(sysname) or []) if r.get("id") is not None}
+        paired[sysname] = {}
+        for d in dims:
+            cell_d: dict[str, list[float]] = {}
+            diffs: list[float] = []
+            for qid, brow in base_rows.items():
+                srow = rows.get(qid)
+                if srow is None:
+                    continue
+                bv, sv = brow.get(d), srow.get(d)
+                if isinstance(bv, (int, float)) and isinstance(sv, (int, float)):
+                    diff = float(sv) - float(bv)
+                    diffs.append(diff)
+                    cell_d.setdefault(str((subsets or {}).get(qid)), []).append(diff)
+            paired[sysname][d] = _paired_cell(diffs, n_boot, seed, lower_is_better=d in LOWER_IS_BETTER)
+            for sub, sd in cell_d.items():
+                by_subset.setdefault(d, {}).setdefault(sysname, {})[sub] = {
+                    "n": len(sd), "mean_diff": sum(sd) / len(sd)}
+    return {
+        "meta": {"baseline": baseline, "n_questions": n,
+                 "method": "逐题配对均值差；95% CI 为百分位 bootstrap；wins 为系统优于基线的题数",
+                 "n_boot": n_boot if n_boot > 0 else 0, "seed": seed},
+        f"paired_vs_{baseline}": paired,
+        "by_subset": by_subset,
+    }
+
+
+def write_paired_analysis(result: dict[str, Any], out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / "paired_analysis.json"
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    return path

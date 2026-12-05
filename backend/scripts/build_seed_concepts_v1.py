@@ -1,8 +1,8 @@
 """Expand seed concepts to 500+ items and verify 100% corpus match."""
 import json
 import re
-from pathlib import Path
 from collections import Counter, defaultdict
+from pathlib import Path
 
 CHUNKS_PATH_V3 = Path("../graduation-design/netqa_corpus/_derived/netqa_v3/chunks.jsonl")
 CHUNKS_PATH_EXAM = Path("../graduation-design/netqa_corpus/_derived/netqa_exam_v1/chunks.jsonl")
@@ -464,20 +464,20 @@ for cid, name, ctype, aliases in new_candidates:
             continue
         if full_text.count(a) > 0:
             valid_aliases_for_concept.append(a)
-    
+
     if not valid_aliases_for_concept:
         dropped_hits_zero += 1
         continue
-    
+
     # Ensure name is in aliases or pick the best name
     primary_name = valid_aliases_for_concept[0] if name not in valid_aliases_for_concept else name
     other_aliases = [a for a in valid_aliases_for_concept if a != primary_name]
-    
+
     # Register aliases
     for a in [primary_name] + other_aliases:
         seen_aliases[a] = cid
     seen_ids.add(cid)
-    
+
     valid_new.append({
         "id": cid,
         "name": primary_name,

@@ -168,6 +168,14 @@ def test_cq_evaluation_reports_missing_relations():
     assert all(r["status"] == "fail" for r in empty)
     assert all(r["relations_found"] == 0 for r in empty)
 
+    # CQ-18 对合并后的 NET_CON_IP 等价概念与 ContrastsWith 双向对称均应判 pass
+    sym = evaluate_cqs(
+        ["NET_CON_IP", "NET_CON_IPv6"],
+        [{"source_id": "NET_CON_IPv6", "target_id": "NET_CON_IP", "relation_type": "ContrastsWith"}],
+    )
+    cq18 = next(r for r in sym if r["cq"] == "CQ-18")
+    assert cq18["status"] == "pass"
+
 def test_part_of_and_implemented_by_candidates():
     part_of = build_part_of_candidates()
     assert len(part_of) >= 20

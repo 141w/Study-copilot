@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import and_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import ExpNetqaActionLog, User
@@ -106,19 +106,33 @@ async def check_c1(  # SolvesProblem 的 range 必须是 State
 
 
 async def check_c3(  # 同一对概念不得同时 active ContrastsWith 与 PrerequisiteOf
-    db: AsyncSession, source_id: str, target_id: str
+    db: AsyncSession,
+    source_id: str,
+    target_id: str,
+    *,
+    candidate_type: str | None = None,
 ) -> str | None:
     rows = (
         await db.execute(
             select(ExpNetqaRelation.relation_type).where(
                 ExpNetqaRelation.status == "active",
-                ExpNetqaRelation.source_id.in_([source_id, target_id]),
-                ExpNetqaRelation.target_id.in_([source_id, target_id]),
+                or_(
+                    and_(
+                        ExpNetqaRelation.source_id == source_id,
+                        ExpNetqaRelation.target_id == target_id,
+                    ),
+                    and_(
+                        ExpNetqaRelation.source_id == target_id,
+                        ExpNetqaRelation.target_id == source_id,
+                    ),
+                ),
                 ExpNetqaRelation.relation_type.in_(["ContrastsWith", "PrerequisiteOf"]),
             )
         )
     ).scalars().all()
     types = set(rows)
+    if candidate_type in ("ContrastsWith", "PrerequisiteOf"):
+        types.add(candidate_type)
     if "ContrastsWith" in types and "PrerequisiteOf" in types:
         return "C3 违例：同一对概念不可同时存在 active 的 ContrastsWith 与 PrerequisiteOf"
     return None
@@ -176,7 +190,9 @@ async def review_relation_action(
     if action == "approve":
         err = await check_c1(db, rel.relation_type, rel.target_id)
         if err is None:
-            err = await check_c3(db, rel.source_id, rel.target_id)
+            err = await check_c3(
+                db, rel.source_id, rel.target_id, candidate_type=rel.relation_type
+            )
         if err is None and rel.strength == "strong" and rel.relation_type == "PrerequisiteOf":
             err = await check_c2_no_cycle(
                 db,
@@ -384,7 +400,7 @@ async def publish_ontology_action(db: AsyncSession, *, actor: User) -> dict[str,
     try:
         from app.experimental.netqa.router import ARTIFACT_DIR
 
-        out_dir = ARTIFACT_DIR / "netqa_owl_v1"
+        out_dir = ARTIFACT_DIR / "netqa_owl_v2"
         export_res = await netqa_service.export_ontology_files(db, out_dir, include_pending=False)
         sync_res = await netqa_service.sync_ontology_to_neo4j(db)
     except Exception as exc:  # 导出/同步失败不改变「校验已过」的事实，但审计留痕

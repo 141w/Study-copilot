@@ -6,6 +6,7 @@ CWD 无关：脚本自动把 backend/ 加入 sys.path，并从 __file__ 反推�
   python scripts/netqa_gen_eval.py --mock --limit 3              # 冒烟（不连库/不调模型）
   python scripts/netqa_gen_eval.py --user teacher01 --limit 30   # 校准 30 题
   python scripts/netqa_gen_eval.py --user teacher01              # 全量 100 题（断点续跑）
+  python scripts/netqa_gen_eval.py --paired --out <目录>        # 只重算配对统计（配对 CI 可复现）
 """
 
 from __future__ import annotations
@@ -51,6 +52,11 @@ async def main() -> None:
     ap.add_argument("--mock", action="store_true", help="不连库/不调模型，冒烟验证管线")
     ap.add_argument("--skip-judge", action="store_true")
     ap.add_argument("--calibrate", type=int, default=0, help="校准模式：跑 N 题(默认30)并输出 calibration 报告")
+    ap.add_argument("--paired", action="store_true",
+                    help="只做配对统计（不生成不打分）：读取 --out 下各系统 scores.jsonl，写 paired_analysis.json")
+    ap.add_argument("--baseline", default="G0", help="配对对照系统（默认 G0）")
+    ap.add_argument("--n-boot", type=int, default=gen_eval.DEFAULT_N_BOOT, help="bootstrap 重采样次数")
+    ap.add_argument("--paired-seed", type=int, default=0, help="bootstrap 随机种子")
     args = ap.parse_args()
     limit = args.limit or (args.calibrate or 0)
 
@@ -60,6 +66,21 @@ async def main() -> None:
     scores_path = out_dir / "scores.jsonl"
     questions = gen_eval.load_questions(Path(args.dataset), limit)
     print(f"loaded {len(questions)} questions; systems={args.systems}; mock={args.mock}")
+
+    if args.paired:
+        # 不限 --limit：统计应覆盖全量评分行，题型子集取自完整数据集
+        all_questions = gen_eval.load_questions(Path(args.dataset), 0)
+        subsets = {q.get("id"): q.get("subset") for q in all_questions}
+        scores = gen_eval.load_system_scores(out_dir, args.systems)
+        result = gen_eval.paired_analysis(scores, subsets, baseline=args.baseline,
+                                         n_boot=args.n_boot, seed=args.paired_seed)
+        path = gen_eval.write_paired_analysis(result, out_dir)
+        key = f"paired_vs_{args.baseline}"
+        for sysname, cells in result[key].items():
+            print(sysname, json.dumps({d: {"diff": c["mean_diff"], "ci95": c["ci95"]} for d, c in cells.items()},
+                                      ensure_ascii=False))
+        print("paired analysis ->", path)
+        return
 
     def _write_calibration() -> dict[str, Any]:
         srows = []
@@ -98,6 +119,18 @@ async def main() -> None:
     async def _search(query: str, mode: str, corpus_version: str | None) -> dict[str, Any]:
         # v1=slides；v2 采用「教材优先 + 不足回退全源」：既压噪声又保覆盖（v4）
         is_v2 = bool(corpus_version and "netqa_v2" in str(corpus_version))
+        if mode == "full_v2":
+            # G3+（支架解耦增强）：启用库内 959 active 概念索引 + 强先修优先/弱先修兜底 + 跨源先修切片补齐
+            return await retrieval_search(
+                query,
+                mode="full",
+                corpus_version=corpus_version,
+                source_type="textbook" if is_v2 else "slides",
+                top_k=3 if is_v2 else 5,
+                max_context_tokens=1200 if is_v2 else 1500,
+                concept_index_source="db",
+                include_weak_scaffold=True,
+            )
         # v2 检索策略可切换（环境变量 NETQA_GEN_RETRIEVAL）：
         #   v3(默认)=教材源 + top3 + 1200（当前最优）；v4=教材top5不足回退全源；v5=全源top5/1500
         if not is_v2:

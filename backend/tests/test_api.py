@@ -87,3 +87,46 @@ async def test_health_chunk_count_match_stays_healthy(client, db_session):
     data = response.json()
     assert data["status"] == "healthy"
     assert data["checks"]["chunk_count_sync"] == "ok"
+
+
+@pytest.mark.asyncio
+async def test_health_mirror_rows_verified_against_exp_chunks(client, db_session):
+    """镜像行（vectorstore_path='exp_netqa:<id>'）按 exp_netqa_chunks 校验，而非 document_chunks。
+
+    镜像行本身在 document_chunks 里没有行，不应被判为丢切片；但实验表行数对不上时仍须报警。
+    """
+    from sqlalchemy import text as sa_text
+
+    from app.db import Document, User
+    from app.experimental.netqa.models import ExpNetqaChunk
+
+    user = User(id="health-user-mirror", username="healthmirror", email="hm@t.com", password_hash="x" * 60)
+    doc = Document(
+        id="health-doc-mirror",
+        user_id=user.id,
+        filename="mirror.pdf",
+        file_path="exp_netqa://netqa_v2_ed8/exp-mirror",
+        status="ready",
+        chunk_count=2,
+        vectorstore_path="exp_netqa:exp-mirror",
+    )
+    chunks = [
+        ExpNetqaChunk(
+            id=f"mirror-c{i}", document_id="exp-mirror", unit_type="slide", unit_ordinal=i + 1, seq=0,
+            content="c", token_count=1, unit_char_start=0, unit_char_end=1,
+            content_hash=f"mirror-h{i}", chunking_policy="page_aware", metadata_={},
+        )
+        for i in range(2)
+    ]
+    db_session.add_all([user, doc, *chunks])
+    await db_session.commit()
+
+    data = (await client.get("/health")).json()
+    assert data["status"] == "healthy"
+    assert data["checks"]["chunk_count_sync"] == "ok"
+
+    await db_session.execute(sa_text("UPDATE documents SET chunk_count = 3 WHERE id = 'health-doc-mirror'"))
+    await db_session.commit()
+    data = (await client.get("/health")).json()
+    assert data["status"] == "degraded"
+    assert data["checks"]["chunk_count_sync"] == "mismatch:1 (mirror:1)"

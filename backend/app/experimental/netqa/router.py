@@ -709,10 +709,10 @@ async def export_ontology(
 ) -> dict[str, Any]:
     """Tab 3 一键导出 OWL/TTL（教师专属写操作），返回文件路径与 roundtrip 校验结果。
 
-    导出到 `graduation-design/netqa_corpus/_derived/netqa_owl_v1/`（与归档产物同目录），
-    这样论文里引用的文件路径与页面上下载到的永远是同一份。
+    导出到 `graduation-design/netqa_corpus/_derived/netqa_owl_v2/`（保护冻结的 v1 产物），
+    这样论文里引用的最新导出路径与页面下载保持一致。
     """
-    out_dir = ARTIFACT_DIR / "netqa_owl_v1"
+    out_dir = ARTIFACT_DIR / "netqa_owl_v2"
     async with AsyncSessionLocal() as s:
         res = await netqa_service.export_ontology_files(
             s, out_dir, include_pending=include_pending

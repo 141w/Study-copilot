@@ -170,6 +170,20 @@ async def test_review_relation_c1_block(db_session):
         await act.review_relation_action(db_session, actor=u, relation_id=rel.id, action="approve")
 
 
+@pytest.mark.asyncio
+async def test_review_relation_c3_block_on_candidate_approve(db_session):
+    """已有 active PrerequisiteOf 时，approve 同对概念的 ContrastsWith 必须被 C3 护栏拦截并留审计。"""
+    u = await _mk_user(db_session)
+    await _mk_concept(db_session, "MAC")
+    await _mk_concept(db_session, "ARP", "ALGORITHM")
+    await _mk_relation(db_session, "MAC", "ARP", "PrerequisiteOf", "strong", status="active")
+    cand = await _mk_relation(db_session, "ARP", "MAC", "ContrastsWith", "strong", status="pending")
+    with pytest.raises(act.ActionError, match="C3"):
+        await act.review_relation_action(db_session, actor=u, relation_id=cand.id, action="approve")
+    logs = await act.list_action_logs(db_session, action_type="ReviewRelationAction")
+    assert any(not x["validation_passed"] and "C3" in (x["error_msg"] or "") for x in logs["items"])
+
+
 # ── actions: CurateConceptAction ─────────────────────────────────────────
 
 @pytest.mark.asyncio

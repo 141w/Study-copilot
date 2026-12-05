@@ -129,6 +129,7 @@ async def search(
     concept_index_source: IndexSource = "file",
     session: AsyncSession | None = None,
     exact_search: bool = False,
+    include_weak_scaffold: bool = False,
 ) -> dict[str, Any]:
     """Adaptive retrieval over exp_netqa_chunks.
 
@@ -409,17 +410,23 @@ async def search(
                 active_target_concepts.update(rows_cc)
 
             if active_target_concepts:
-                # 1-hop predecessors
+                # 1-hop predecessors（默认仅强先修以锁定 v1 基线；开启 include_weak_scaffold 时强先修优先并兜底 active 弱先修）
+                strength_clause = "" if include_weak_scaffold else "AND strength = 'strong'"
+                strength_order = (
+                    "CASE WHEN strength = 'strong' THEN 0 ELSE 1 END, "
+                    if include_weak_scaffold
+                    else ""
+                )
                 hop1_rows = (await sess.execute(
                     text(
-                        """
+                        f"""
                         SELECT source_id, target_id, confidence
                         FROM exp_netqa_relations
                         WHERE target_id = ANY(:tids)
                           AND relation_type = 'PrerequisiteOf'
-                          AND strength = 'strong'
+                          {strength_clause}
                           AND status = 'active'
-                        ORDER BY confidence DESC, source_id, target_id
+                        ORDER BY {strength_order}confidence DESC, source_id, target_id
                         LIMIT 6
                         """
                     ),
@@ -433,14 +440,14 @@ async def search(
                 if scaffold_max_hops >= 2 and hop1_sources:
                     hop2_rows = (await sess.execute(
                         text(
-                            """
+                            f"""
                             SELECT source_id, target_id, confidence
                             FROM exp_netqa_relations
                             WHERE target_id = ANY(:tids)
                               AND relation_type = 'PrerequisiteOf'
-                              AND strength = 'strong'
+                              {strength_clause}
                               AND status = 'active'
-                            ORDER BY confidence DESC, source_id, target_id
+                            ORDER BY {strength_order}confidence DESC, source_id, target_id
                             LIMIT 4
                             """
                         ),
@@ -482,6 +489,34 @@ async def search(
                         if sc_d["id"] not in seen:
                             seen.add(sc_d["id"])
                             scaffold_chunks.append(sc_d)
+
+                    # 增强模式：单源（如仅 textbook）未取够先修切片时，跨源回退同版本其余语料补齐先修上下文
+                    if include_weak_scaffold and source_type is not None and len(scaffold_chunks) < 2:
+                        fb_rows = (await sess.execute(
+                            text(
+                                f"""
+                                SELECT c.id, c.document_id, c.unit_type, c.unit_ordinal, c.seq,
+                                       c.unit_title, c.section_path, c.locator, c.content, c.token_count, c.metadata,
+                                       cc.weight AS score, cc.concept_id
+                                FROM exp_netqa_chunk_concepts cc
+                                JOIN exp_netqa_chunks c ON c.id = cc.chunk_id
+                                JOIN exp_netqa_documents d ON d.id = c.document_id
+                                WHERE cc.concept_id = ANY(:scids)
+                                  AND c.low_text = FALSE
+                                  AND c.duplicate_of IS NULL
+                                  AND c.subsumed_by IS NULL
+                                  {version_clause}
+                                ORDER BY cc.weight DESC, cc.chunk_id
+                                LIMIT 4
+                                """
+                            ),
+                            {"scids": scaffold_concepts, **version_params},
+                        )).mappings().all()
+                        for scr in fb_rows:
+                            sc_d = dict(scr)
+                            if sc_d["id"] not in seen:
+                                seen.add(sc_d["id"])
+                                scaffold_chunks.append(sc_d)
 
         if mode == "graph":
             # M2 control: undirected 2-hop expansion over ALL active relation
@@ -679,6 +714,14 @@ async def search(
                 label = "、".join(scaffold_names) if scaffold_names else "前置机理"
                 scaffold_body = "\n\n".join(_context_text(c) for c in selected_scaffolds)
                 sections.append(f"### 【前置支架知识（先修依赖：{label}）】\n{scaffold_body}")
+        elif include_weak_scaffold and mode in ("scaffold", "full") and scaffold_concepts:
+            # 命中了本体先修关系但对应切片已并入核心命中段时，仍保留显式先修依赖提示头
+            scaffold_names = [c_index.concepts[cid].name for cid in scaffold_concepts if cid in c_index.concepts]
+            label = "、".join(scaffold_names) if scaffold_names else "前置机理"
+            sections.append(
+                f"### 【前置支架知识（先修依赖：{label}）】\n"
+                f"请先结合上述先修概念（{label}）梳理前置支撑机理，再展开核心机制讲解。"
+            )
 
         if selected_targets:
             target_body = "\n\n".join(_context_text(c) for c in selected_targets)
@@ -722,7 +765,9 @@ async def search(
             "graph_concepts": graph_concepts,
             "concept_names": concept_names,
             "contrast_pairs": contrast_pairs,
-            "has_scaffold": len(selected_scaffolds) > 0,
+            "has_scaffold": len(selected_scaffolds) > 0 or (
+                include_weak_scaffold and mode in ("scaffold", "full") and bool(scaffold_concepts)
+            ),
             "has_contrast": len(contrast_pairs) > 0,
         }
 

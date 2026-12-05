@@ -36,3 +36,12 @@ def test_qa_logs_shape():
     logs = phase3_sim.simulate_qa_logs(st, {"C1": "拥塞控制"}, "course1", seed=4)
     assert len(logs) >= 4 * 3
     assert all(lg["matched_concept_ids"] == ["C1"] for lg in logs)
+
+
+def test_qa_logs_unique_seq_even_with_repeated_questions():
+    """同一学生对同一概念的重复提问是合法数据，必须各有独立序号（落库主键依据）。"""
+    st = phase3_sim.make_students(20, seed=5)
+    logs = phase3_sim.simulate_qa_logs(st, {"C1": "拥塞控制"}, "course1", per_student=(3, 8), seed=5)
+    assert [lg["seq"] for lg in logs] == list(range(len(logs)))
+    keys = {(lg["student_index"], lg["seq"]) for lg in logs}
+    assert len(keys) == len(logs) >= 20 * 3

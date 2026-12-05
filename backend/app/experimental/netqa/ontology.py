@@ -300,12 +300,12 @@ CQ_CHECKS: tuple[dict[str, Any], ...] = (
         "title": "数据链路层与网络层寻址对比",
         "concepts": (
             "NET_CON_MACAddress",
-            "NET_CON_IPv4",
+            ("NET_CON_IP", "NET_CON_IPv4"),
             "NET_ALG_ARP",
         ),
         "relations": (
-            ({"NET_CON_MACAddress"}, {"NET_CON_IPv4"}, "ContrastsWith"),
-            ({"NET_CON_MACAddress"}, {"NET_ALG_ARP"}, "ContrastsWith"),
+            ({"NET_CON_MACAddress"}, {"NET_CON_IP", "NET_CON_IPv4"}, "ContrastsWith"),
+            ({"NET_CON_MACAddress"}, {"NET_ALG_ARP"}, "PrerequisiteOf"),
         ),
     },
     {
@@ -377,14 +377,14 @@ CQ_CHECKS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "CQ-11",
-        "title": "ContrastsWith 局域网寻址（MAC/ARP/转发表）",
+        "title": "局域网寻址与映射对比（MAC/ARP/转发表）",
         "concepts": (
             "NET_CON_MACAddress",
             "NET_ALG_ARP",
             "NET_DS_ForwardTable",
         ),
         "relations": (
-            ({"NET_CON_MACAddress"}, {"NET_ALG_ARP"}, "ContrastsWith"),
+            ({"NET_CON_MACAddress"}, {"NET_ALG_ARP"}, "PrerequisiteOf"),
             ({"NET_ALG_ARP"}, {"NET_DS_ForwardTable"}, "ContrastsWith"),
         ),
     },
@@ -466,11 +466,11 @@ CQ_CHECKS: tuple[dict[str, Any], ...] = (
         "id": "CQ-18",
         "title": "IPv4 与 IPv6 首部及演进对比",
         "concepts": (
-            "NET_CON_IPv4",
+            ("NET_CON_IP", "NET_CON_IPv4"),
             "NET_CON_IPv6",
         ),
         "relations": (
-            ({"NET_CON_IPv4"}, {"NET_CON_IPv6"}, "ContrastsWith"),
+            ({"NET_CON_IP", "NET_CON_IPv4"}, {"NET_CON_IPv6"}, "ContrastsWith"),
         ),
     },
     {
@@ -484,7 +484,7 @@ CQ_CHECKS: tuple[dict[str, Any], ...] = (
         ),
         "relations": (
             ({"NET_ALG_PING"}, {"NET_ALG_ICMP"}, "ImplementedBy"),
-            ({"NET_CON_MACAddress"}, {"NET_ALG_ARP"}, "ContrastsWith"),
+            ({"NET_CON_MACAddress"}, {"NET_ALG_ARP"}, "PrerequisiteOf"),
         ),
     },
     {
@@ -1075,14 +1075,28 @@ def evaluate_cqs(
     }
 
     def has_relation(sources: set[str], targets: set[str], rtype: str) -> bool:
-        return any(
-            src in sources and tgt in targets and kind == rtype
-            for src, tgt, kind in rel_keys
-        )
+        for src, tgt, kind in rel_keys:
+            if kind != rtype:
+                continue
+            if src in sources and tgt in targets:
+                return True
+            # ContrastsWith 在 OWL 2 DL 中是对称关系，双向等价
+            if rtype == "ContrastsWith" and tgt in sources and src in targets:
+                return True
+        return False
+
+    def has_concept(spec: str | tuple[str, ...] | set[str]) -> bool:
+        if isinstance(spec, str):
+            return spec in known
+        return any(cid in known for cid in spec)
 
     report: list[dict[str, Any]] = []
     for check in CQ_CHECKS:
-        missing_concepts = [c for c in check["concepts"] if c not in known]
+        missing_concepts = [
+            c if isinstance(c, str) else c[0]
+            for c in check["concepts"]
+            if not has_concept(c)
+        ]
         found = [
             [sorted(sources), sorted(targets), rtype]
             for sources, targets, rtype in check["relations"]

@@ -222,6 +222,9 @@ async def health_check(db=Depends(get_db)):
             checks["fts_config"] = "unknown"
         # 切片行数不变量：每篇 ready 文档的 document_chunks 实际行数
         # 必须等于 documents.chunk_count（重跑/清理事故的常驻哨兵）
+        # 例外——「镜像行」：vectorstore_path 形如 'exp_netqa:<exp_doc_id>'，
+        # 文档本体在实验通道，切片存放于 exp_netqa_chunks；同一不变量改按实验表校验
+        n = 0
         try:
             mismatch = await db.execute(
                 text(
@@ -229,6 +232,7 @@ async def health_check(db=Depends(get_db)):
                     SELECT COUNT(*) FROM documents d
                     WHERE d.deleted_at IS NULL
                       AND d.status = 'ready'
+                      AND (d.vectorstore_path IS NULL OR d.vectorstore_path NOT LIKE 'exp_netqa:%')
                       AND (
                         SELECT COUNT(*) FROM document_chunks c
                         WHERE c.document_id = d.id
@@ -237,10 +241,31 @@ async def health_check(db=Depends(get_db)):
                 )
             )
             n = int(mismatch.scalar() or 0)
-            checks["chunk_count_sync"] = "ok" if n == 0 else f"mismatch:{n}"
         except Exception as cc_exc:  # noqa: BLE001 - 不变量探测失败不拖垮健康态
             logger.debug("Health chunk_count probe skipped: %s", cc_exc)
             checks["chunk_count_sync"] = "unknown"
+        else:
+            try:
+                # substr(x, 11) 取 'exp_netqa:' 之后的部分；SQLite 同样支持
+                mirror = await db.execute(
+                    text(
+                        """
+                        SELECT COUNT(*) FROM documents d
+                        WHERE d.deleted_at IS NULL
+                          AND d.status = 'ready'
+                          AND d.vectorstore_path LIKE 'exp_netqa:%'
+                          AND COALESCE(d.chunk_count, 0) <> (
+                            SELECT COUNT(*) FROM exp_netqa_chunks c
+                            WHERE c.document_id = substr(d.vectorstore_path, 11)
+                          )
+                        """
+                    )
+                )
+                k = int(mirror.scalar() or 0)
+            except Exception as m_exc:  # noqa: BLE001 - 实验表不存在时跳过（如 SQLite 测试库）
+                logger.debug("Health mirror chunk probe skipped: %s", m_exc)
+                k = 0
+            checks["chunk_count_sync"] = "ok" if n == 0 and k == 0 else f"mismatch:{n + k}" + (f" (mirror:{k})" if k else "")
         checks["database"] = "ok"
     except Exception as e:  # noqa: BLE001 - health must never raise
         logger.warning("Health check DB failure: %s", e)

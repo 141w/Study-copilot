@@ -32,8 +32,11 @@ if str(_BACKEND_DIR) not in sys.path:
 
 from sqlalchemy import select  # noqa: E402
 
-from app.db.database import AsyncSessionLocal  # noqa: E402
-from app.db.database import CourseSpace, User  # noqa: E402
+from app.db.database import (  # noqa: E402
+    AsyncSessionLocal,  # noqa: E402
+    CourseSpace,
+    User,
+)
 
 NETQA_ENGINE = "netqa_v2_ed8"
 

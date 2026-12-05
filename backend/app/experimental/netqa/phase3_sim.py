@@ -66,6 +66,9 @@ def simulate_qa_logs(
         for _ in range(k):
             cid, name = rng.choice(weak)
             logs.append({
+                # seq：全局递增序号。同一学生会就同一概念重复提问，
+                # 落库主键必须含序号，否则重复提问会撞键被吞掉（曾致 105 条只入库 79 条）
+                "seq": len(logs),
                 "student_index": si,
                 "course_space_id": course_space_id,
                 "query": f"请解释一下{name}，以及它和相邻知识的区别",
