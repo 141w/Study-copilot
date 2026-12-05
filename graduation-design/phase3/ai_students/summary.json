@@ -1,0 +1,26 @@
+{
+  "origin": "synthetic_ai",
+  "students": 3,
+  "quiz_records": 54,
+  "qa_logs": 8,
+  "by_student": {
+    "ai_stu_01": {
+      "name": "AI-高能力",
+      "n": 18,
+      "correct": 12,
+      "accuracy": 0.6667
+    },
+    "ai_stu_02": {
+      "name": "AI-中等",
+      "n": 18,
+      "correct": 11,
+      "accuracy": 0.6111
+    },
+    "ai_stu_03": {
+      "name": "AI-薄弱",
+      "n": 18,
+      "correct": 6,
+      "accuracy": 0.3333
+    }
+  }
+}
