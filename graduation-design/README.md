@@ -69,7 +69,7 @@
 | 38 | [38-AI-ONLY-EXECUTION-PLAN-20261206.md](38-AI-ONLY-EXECUTION-PLAN-20261206.md) | **AI-only 执行方案**：AI-only T1/T2 替代、T4–T6 起草、红线与可执行顺序 | 现行（AI-only 执行） |
 | 39 | [39-T4-LITERATURE-EXPANSION-DRAFT-20261206.md](39-T4-LITERATURE-EXPANSION-DRAFT-20261206.md) | T4 最终补 4 条新文献：**[63] Li VGAE / [64] Qu GNN / [65] Zuev-Stavrinides / [66] Xu 多粒度**；均按 06 号核验 A 级，论文 66 条 | 已完成（A 级/已验证） |
 | 40 | [40-T5-DEFENSE-STRATEGY-DRAFT-20261206.md](40-T5-DEFENSE-STRATEGY-DRAFT-20261206.md) | T5 答辩策略 AI 草稿（20+ 质询、6 步演示、红线） | 草稿（待您确认口径） |
-| 41 | [41-T6-THESIS-SYNC-DRAFT-20261206.md](41-T6-THESIS-SYNC-DRAFT-20261206.md) | T6 论文初稿同步：**已落地到数据修订版 docx**（66 条文献、v2 数据/表格/摘要/局限） | 已落地修订版（原稿未覆盖） |
+| 41 | [41-T6-THESIS-SYNC-DRAFT-20261206.md](41-T6-THESIS-SYNC-DRAFT-20261206.md) | T6 论文初稿同步：**已落地到数据修订版 docx**（66 条文献、v2 数据/表格/T10 敏感性/摘要/局限） | 已落地修订版（原稿未覆盖） |
 
 ---
 
