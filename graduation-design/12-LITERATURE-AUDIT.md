@@ -341,3 +341,10 @@
 | [66] | A Multi-Granularity Retrieval Framework for Visually-Rich Documents | Mingjun Xu 等 | arXiv:2505.01457v2 | 3 |
 
 **最终**：论文参考文献 62 → **66 条**（中文 26 / 外文 40）。
+
+### 6.2 正式出版版核验（2026-12-06）
+
+- [63] Li 等：ACL-IJCNLP 2021 Short Papers, pp.1005–1011, DOI 10.18653/v1/2021.acl-short.127（Crossref 已核）；
+- [64] Qu 等：暂未检索到正式出版记录，保留 arXiv:2312.09802v2 预印本；
+- [65] Zuev & Stavrinides：Network Science, 2025, Vol.13, DOI 10.1017/nws.2025.10013（Crossref 已核）；
+- [66] Xu 等：暂未检索到正式出版记录，保留 arXiv:2505.01457v2 预印本。

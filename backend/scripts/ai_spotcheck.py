@@ -2,6 +2,7 @@
 
 只读 geneval-det/spotcheck/rating_sheet.csv，输出 ai_review_A/B、ai_adjudicated 与 AI-ONLY-T1-REPORT。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -61,7 +62,9 @@ def prompt(reviewer: str, question: str, answer: str, targets: str, prereq: str)
 
 
 async def score(llm, reviewer, row, targets, prereq):
-    raw = await llm.chat(prompt(reviewer, row["question"], row["answer"], targets, prereq), temperature=0.0)
+    raw = await llm.chat(
+        prompt(reviewer, row["question"], row["answer"], targets, prereq), temperature=0.0
+    )
     d = parse_json(raw) or {}
     out = {k: clamp(d.get(k)) for k in ("KR", "SC", "CA", "HR")}
     if any(v is None for v in out.values()):
@@ -72,7 +75,10 @@ async def score(llm, reviewer, row, targets, prereq):
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--user", default="admin")
-    ap.add_argument("--dir", default="/Users/wweiqi/Desktop/update plan/Study-copilot/graduation-design/geneval-det")
+    ap.add_argument(
+        "--dir",
+        default="/Users/wweiqi/Desktop/update plan/Study-copilot/graduation-design/geneval-det",
+    )
     args = ap.parse_args()
     root = Path(args.dir)
     spot = root / "spotcheck"
@@ -80,7 +86,10 @@ async def main():
         rows = list(csv.DictReader(f))
     async with AsyncSessionLocal() as db:
         user = (await db.execute(select(User).where(User.username == args.user))).scalar_one()
-        names = {r[0]: r[1] for r in (await db.execute(text("SELECT id,name FROM exp_netqa_concepts"))).all()}
+        names = {
+            r[0]: r[1]
+            for r in (await db.execute(text("SELECT id,name FROM exp_netqa_concepts"))).all()
+        }
         cfg = await get_llm_config_with_secret(db, user)
     llm = LLM.from_config(cfg)
     out_a, out_b, out_final = [], [], []
@@ -88,7 +97,9 @@ async def main():
     for r in rows:
         sid = r["sample_id"]
         targets = ";".join(names.get(x, x) for x in (r["target_concepts"] or "").split(";") if x)
-        prereq = ";".join(names.get(x, x) for x in (r["prerequisite_gold_concepts"] or "").split(";") if x)
+        prereq = ";".join(
+            names.get(x, x) for x in (r["prerequisite_gold_concepts"] or "").split(";") if x
+        )
         for slot in ("A", "B"):
             answer = r[f"answer_{slot}"]
             sa, ra = await score(llm, "A", {**r, "answer": answer}, targets, prereq)
@@ -99,9 +110,16 @@ async def main():
             else:
                 out_a.append({"sample_id": sid, "answer_slot": slot, **sa})
                 out_b.append({"sample_id": sid, "answer_slot": slot, **sb})
-                final = {k: (sa[k] if sa[k] == sb[k] else round((sa[k] + sb[k]) / 2, 2)) for k in ("KR", "SC", "CA", "HR")}
+                final = {
+                    k: (sa[k] if sa[k] == sb[k] else round((sa[k] + sb[k]) / 2, 2))
+                    for k in ("KR", "SC", "CA", "HR")
+                }
             out_final.append({"sample_id": sid, "answer_slot": slot, **final})
-    for name, data in [("ai_review_A.csv", out_a), ("ai_review_B.csv", out_b), ("ai_adjudicated.csv", out_final)]:
+    for name, data in [
+        ("ai_review_A.csv", out_a),
+        ("ai_review_B.csv", out_b),
+        ("ai_adjudicated.csv", out_final),
+    ]:
         with open(spot / name, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=["sample_id", "answer_slot", "KR", "SC", "CA", "HR"])
             w.writeheader()
@@ -110,16 +128,41 @@ async def main():
     for a, b in zip(out_a, out_b):
         if any(a[k] != b[k] for k in ("KR", "SC", "CA", "HR")):
             diffs += 1
-    lines = ["# AI-only T1 抽检报告（生成层 SC 校准）", "", f"- 输入：spotcheck/rating_sheet.csv（{len(rows)} 题，A/B 匿名）；评审：AI A/B 双评审；输出：AI 仲裁合并；",
-             f"- 评分：KR/SC/CA/HR 均为 0/0.5/1；评审 A/B 有差异的答案数：{diffs}；解析失败：{errors}。",
-             "- 口径：这是 AI 评审，不是人工 kappa；只能写 AI 抽检校准，不能写人工盲评。", "",
-             "## AI 最终分（按答案槽）", "", "| sample | slot | KR | SC | CA | HR |", "|---|---|---:|---:|---:|---:|"]
+    lines = [
+        "# AI-only T1 抽检报告（生成层 SC 校准）",
+        "",
+        f"- 输入：spotcheck/rating_sheet.csv（{len(rows)} 题，A/B 匿名）；评审：AI A/B 双评审；输出：AI 仲裁合并；",
+        f"- 评分：KR/SC/CA/HR 均为 0/0.5/1；评审 A/B 有差异的答案数：{diffs}；解析失败：{errors}。",
+        "- 口径：这是 AI 评审，不是人工 kappa；只能写 AI 抽检校准，不能写人工盲评。",
+        "",
+        "## AI 最终分（按答案槽）",
+        "",
+        "| sample | slot | KR | SC | CA | HR |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
     for x in out_final:
-        lines.append(f"| {x['sample_id']} | {x['answer_slot']} | {x['KR']} | {x['SC']} | {x['CA']} | {x['HR']} |")
-    lines += ["", "## 说明", "- 本报告仅用于 AI-only 口径的抽检校准，不替代人工签字/人工 kappa；",
-              "- 原始确定性判据与报告见 geneval-det/out/compare.md；AI 评审结果见 ai_review_A/B.csv。"]
+        lines.append(
+            f"| {x['sample_id']} | {x['answer_slot']} | {x['KR']} | {x['SC']} | {x['CA']} | {x['HR']} |"
+        )
+    lines += [
+        "",
+        "## 说明",
+        "- 本报告仅用于 AI-only 口径的抽检校准，不替代人工签字/人工 kappa；",
+        "- 原始确定性判据与报告见 geneval-det/out/compare.md；AI 评审结果见 ai_review_A/B.csv。",
+    ]
     (root / "AI-ONLY-T1-REPORT.md").write_text("\n".join(lines), encoding="utf-8")
-    print(json.dumps({"rows": len(rows), "reviewed": len(out_final), "disagreements": diffs, "errors": errors, "report": str(root / "AI-ONLY-T1-REPORT.md")}, ensure_ascii=False))
+    print(
+        json.dumps(
+            {
+                "rows": len(rows),
+                "reviewed": len(out_final),
+                "disagreements": diffs,
+                "errors": errors,
+                "report": str(root / "AI-ONLY-T1-REPORT.md"),
+            },
+            ensure_ascii=False,
+        )
+    )
 
 
 if __name__ == "__main__":

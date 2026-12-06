@@ -71,6 +71,9 @@
 | 40 | [40-T5-DEFENSE-STRATEGY-DRAFT-20261206.md](40-T5-DEFENSE-STRATEGY-DRAFT-20261206.md) | T5 答辩策略 AI 草稿（20+ 质询、6 步演示、红线） | 草稿（待您确认口径） |
 | 41 | [41-T6-THESIS-SYNC-DRAFT-20261206.md](41-T6-THESIS-SYNC-DRAFT-20261206.md) | T6 论文初稿同步：**已落地到数据修订版 docx**（66 条文献、v2 数据/表格/T10 敏感性/摘要/局限） | 已落地修订版（原稿未覆盖） |
 | 42 | [42-THESIS-DATA-CONSISTENCY-REVIEW-20261206.md](42-THESIS-DATA-CONSISTENCY-REVIEW-20261206.md) | **全文数据一致性复核**：关键指标/表格/旧值/占位逐项核对，结论通过 | 现行复核报告 |
+| 43 | [43-THESIS-POLISH-PDF-REPORT-20261206.md](43-THESIS-POLISH-PDF-REPORT-20261206.md) | 论文润色候选与 PDF 导出记录（55 页） | 交付候选（人工终审后提交） |
+| 44 | [44-DEFENSE-QA-REHEARSAL-20261206.md](44-DEFENSE-QA-REHEARSAL-20261206.md) | 答辩 20+ 质询与追问链演练 | 现行（答辩准备） |
+| 45 | [45-GATE-REPORT-20261206.md](45-GATE-REPORT-20261206.md) | 全量质量门禁报告（pytest/ruff/mypy/vitest/vue-tsc/build） | 现行（实测） |
 
 ---
 
