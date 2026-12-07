@@ -75,6 +75,7 @@
 | 44 | [44-DEFENSE-QA-REHEARSAL-20261206.md](44-DEFENSE-QA-REHEARSAL-20261206.md) | 答辩 20+ 质询与追问链演练 | 现行（答辩准备） |
 | 45 | [45-GATE-REPORT-20261206.md](45-GATE-REPORT-20261206.md) | 全量质量门禁报告（pytest/ruff/mypy/vitest/vue-tsc/build） | 现行（实测） |
 | 46 | [46-KAITI-ANNOTATION-ANALYSIS-20261207.md](46-KAITI-ANNOTATION-ANALYSIS-20261207.md) | 开题报告 v2 导师批注分析与修订：引号字体、去 [1]–[10]、蓝色转黑 | 修订版已生成 |
+| 47 | [47-THESIS-QUOTE-FONT-FIX-20261207.md](47-THESIS-QUOTE-FONT-FIX-20261207.md) | 论文正文引号字体修复记录（4 runs/8 pairs；PDF 55页） | 已完成 |
 
 ---
 
