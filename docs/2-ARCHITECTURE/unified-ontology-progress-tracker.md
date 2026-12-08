@@ -9,7 +9,7 @@
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
 | **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**4 / 10**（40%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
+| **总体进度** | Wave 1 核心必做：**5 / 10**（50%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -36,7 +36,7 @@
 |---|---:|---:|---|---|---|
 | **准备期** | 3 | 3 | ✅ | 独立分支就绪、PG 5432 与后端 8000 可达、Alembic 单头确认 | 分支从 `6bcc252` 创建；PG OPEN；`alembic heads/current` 均仅 `c2d3e4f5a6b7`；`/health` 为 `healthy / fts_config=zh / database=ok` |
 | **Wave 1 · Phase 0**（基线与观测） | 3 | 3 | ✅ | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 标准图 succeeded、双组基线落盘、Gate 0 全量通过 |
-| **Wave 1 · Phase 1**（最小元模型内核） | 3 | 1 | 🔄 | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 待执行 |
+| **Wave 1 · Phase 1**（最小元模型内核） | 3 | 3 | ✅ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 双 Profile 真库冒烟通过，Gate 1 全量通过 |
 | **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 0 | ⏸️ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 待执行 |
 | **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | ⏸️ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
 | **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 0 | ⏸️ | 8 节点表达式 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环被静态拦截且运行时 `cascade_depth <= 2` 熔断 | 远期可选 |
@@ -109,9 +109,9 @@
 
 | 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
 |---|---|---|---|---|
-| **Step 1.1** | 新建 `backend/app/ontology/{__init__,metamodel,identity,constraints,profiles}.py` | 🔄 | 完整定义 `SemanticRegime`、`EntityURN`、`Namespace(DomainKind.APPLICATION)`、`RelationImplementationSpec`、`Provenance`、`ConstraintSpec`；提供同构双 Profile 读接口 `ProductCourseProfileReader` 与只读 `NetqaReadOnlyProfileReader`（绝不写 `exp_` 表） | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 1.1** | 新建 `backend/app/ontology/{__init__,metamodel,identity,constraints,profiles}.py` | ✅ | 完整定义 `SemanticRegime`、`EntityURN`、`Namespace(DomainKind.APPLICATION)`、`RelationImplementationSpec`、`Provenance`、`ConstraintSpec`；提供同构双 Profile 读接口 `ProductCourseProfileReader` 与只读 `NetqaReadOnlyProfileReader`（绝不写 `exp_` 表） | `commit: aa834b1744f56db5294098f33a27c0f6d148ebc0`<br>`files: metamodel.py / identity.py / constraints.py / profiles.py`<br>`evidence: 9 个 Profile 测试通过；真库只读冒烟 std=503 concepts / pub=494 concepts；NetQA 读取延迟 concepts=51.69ms / relations=48.33ms / chunks=16.32ms，均 <80ms；pending 概念已从 chunk 实体链接过滤。` |
 | **Step 1.2** | C1–C3 唯一真源收敛（`reasoning.py` & `actions.py` 委托） | ✅ | 消除两处重复手写的 C1–C3 逻辑；`ExpNetqaActionLog.payload` 开始记录 `constraint_versions`；`test_netqa_owl_reasoning.py` 与 `test_dual_role_backend.py` 行为 100% 一致 | `commit: 46ce4de21735af1e72c04745c2b0c3e4a128a466`<br>`files: app/ontology/constraints.py + reasoning.py/actions.py 委托`<br>`evidence: 定向 96 passed；grep 确认 reasoning/actions 无 C1–C3 规则函数或错误分支；审计 payload 回归断言 constraint_versions=C1/C2/C3 1.0.0；ruff/mypy 0。` |
-| **Step 1.3** | 补单测 `test_ontology_metamodel.py` + **Gate 1** | ⏸️ | 覆盖 `EntityURN`、多域 `Namespace`（含 `APPLICATION`）、`RelationImplementationSpec` 序列化与 C1–C3 对拍；`ruff=0` / `mypy=0` / 全量 `pytest` 通过 | `commit:` <br>`tests:` <br>`gate1:` |
+| **Step 1.3** | 补单测 `test_ontology_metamodel.py` + **Gate 1** | ✅ | 覆盖 `EntityURN`、多域 `Namespace`（含 `APPLICATION`）、`RelationImplementationSpec` 序列化与 C1–C3 对拍；`ruff=0` / `mypy=0` / 全量 `pytest` 通过 | `commit: aa834b1744f56db5294098f33a27c0f6d148ebc0`<br>`tests: test_ontology_metamodel.py + test_ontology_profiles.py + 既有 reasoning/actions 对拍`<br>`gate1: ruff=0 / mypy=0 / pytest=1285 passed,1 skipped,cov=78.36%` |
 
 ---
 
@@ -153,7 +153,7 @@
 |---|---|---|---|---:|---:|---|---|---|---|
 | **起点基线** | 2026-12-06 | `6bcc252` | 单头 `c2d3e4f5a6b7` | 0 | 0 | `1218 passed` (SQLite 4 PG-only) | `519 / 0 / OK` | 全绿 | — |
 | **Gate 0** | 2026-12-08 | `a2a725b` | 单头 `d3e4f5a6b7c8` | 0 | 0 | `1276 passed / 1 skipped / 78.32%` | `exit 0 / 0 / OK` | R4 冻结计数 `959/1001` 零漂移；R1/R2/R3/R5 无新增行为 | 开关保持 false，纠错插件关闭门控已验证 |
-| **Gate 1** | _待填_ | | | | | | | | |
+| **Gate 1** | 2026-12-08 | `aa834b1` | 单头 `e4f5a6b7c8d9`（M2 文件已入链，尚未应用） | 0 | 0 | `1285 passed / 1 skipped / 78.36%` | Gate 0 通过，Phase 1 无前端改动 | R4 冻结计数 `959/1001` 零漂移；R1/R2/R3/R5 无新增运行时行为 | 所有 ontology 开关仍默认 false |
 | **Gate 2** | _待填_ | | | | | | | | |
 | **Gate 3** | _待填_ | | | | | | | | |
 | **Gate 4** | _待填_ | | | | | | | | |
@@ -188,6 +188,7 @@
 | D2 | 2026-12-08 | Step 0.3 | 实测发现 Group-Pub 的 8 个 `exp_netqa:*` 镜像文档在产品 `document_chunks` 中为 0 行，现有 `run_retrieval_eval` 只查产品切片，直接执行得到空结果；与方案“主产品可直接复用公共课基线”的假设不符。 | Phase 0 同时固化 product_eval（当前真实主产品结果）与 experimental_baseline（公共课现有 NetQA 检索路径）两组数据；Phase 2 增加受开关控制的镜像检索桥接后再做同路径 A/B。 | 待审阅 |
 | D3 | 2026-12-08 | Step 0.3 | 全量 pytest 启动时的中断任务恢复逻辑误判了真库正在执行的课程建图任务，导致任务 failed、构建行 pending。 | 已停止等待脚本、修正构建行，串行重跑建图成功；后续真库任务与全量 pytest 串行执行。 | 已处置 |
 | D4 | 2026-12-08 | Step 0.3 | 标准课首次 active C1 校验发现 2 条违例：种子 `NET_CON_BitError` 类型为 CONCEPT，而实验库同概念为 STATE。 | 修正种子为 STATE，补回归测试并重建标准图；active C1–C3 现为 0。 | 已处置 |
+| D5 | 2026-12-08 | Step 1.1 | NetQA Profile 初版把约 7,500 个切片 ID 拉回 Python 拼 IN，真库概念读取约 5s。 | 改为 SQL 子查询 + active join；真库 concepts 51.69ms / relations 48.33ms / chunks 16.32ms。 | 已处置 |
 
 ---
 
@@ -197,6 +198,7 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
+| 2026-12-08 | Step 1.1 / 1.3 | 完成双 Profile 与 Gate 1（commit `aa834b1`）：标准课/公共课真库只读冒烟通过，NetQA 读取均 <80ms；`1285 passed / 1 skipped / cov 78.36%`，ruff/mypy 0。下一步 Phase 2 M2 + 支架/增量失效。 |
 | 2026-12-08 | Step 1.2 | 完成 C1–C3 唯一真源收敛（commit `46ce4de`）：reasoning/actions 仅保留委托与 DB 编排，审计写入 constraint_versions；96 个相关回归通过，ruff/mypy 0。双 Profile 与 Gate 1 继续。 |
 | 2026-12-08 | Step 0.3 | 完成双组基线采集与 Gate 0（commit `a2a725b`）：标准图 succeeded（503 概念 / 569 关系 / 覆盖率 96.83% / CQ 20/20 / active C1–C3=0）；40+20 题问题集与 JSON/MD 基线落盘；`1276 passed / 1 skipped / cov 78.32%`，ruff/mypy/前端门禁全绿。下一步 Phase 1 元模型与 C1–C3 收敛。 |
 | 2026-12-08 | Step 0.2 | 完成主产品 QA 埋点、6 个本体计数器零值暴露与纠错插件开关门控（commit `1fc0204`）：定向 49+11 passed、ruff 0、mypy 0；真库非流式/流式 2/2 落库，真实 `/api/metrics` 返回 6 个 `ontology_*`。D1 记录遥测提交与 hit 口径权衡。下一步 Step 0.3 双组基线。 |
