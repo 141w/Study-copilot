@@ -773,6 +773,11 @@ class ExpNetqaQaLog(Base):
     user_id: Mapped[str] = mapped_column(String(36), index=True)
     course_space_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     class_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    entry_channel: Mapped[str | None] = mapped_column(
+        String(32), nullable=True, server_default="netqa_ask"
+    )
+    ontology_profile: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    hit_chunk_count: Mapped[int | None] = mapped_column(Integer, nullable=True, server_default="0")
     query: Mapped[str] = mapped_column(Text)
     mode: Mapped[str] = mapped_column(String(16), default="full")
     llm_only: Mapped[bool] = mapped_column(Boolean, default=False)

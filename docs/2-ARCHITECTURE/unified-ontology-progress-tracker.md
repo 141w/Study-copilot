@@ -1,0 +1,196 @@
+# 三类本体融合与主链路闭环 · 实际进度与验收跟踪表
+
+> **本文是活文档**：每完成一个 Step / Gate 就回填对应行，并在文末「执行更新日志」追加一条记录。
+> 与 [unified-ontology-optimization-plan.md](unified-ontology-optimization-plan.md)（`Approved v1.1`）配套——**方案讲「做什么、怎么判」；本文讲「做到哪、跑出什么数、是否达预期」**，供后续逐阶段审阅使用。
+
+| 属性 | 内容 |
+|---|---|
+| **跟踪方案** | [unified-ontology-optimization-plan.md](unified-ontology-optimization-plan.md)（`Approved v1.1`，方案 A + 双组对照） |
+| **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
+| **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
+| **最后更新** | 2026-12-08 |
+| **总体进度** | Wave 1 核心必做：**0 / 10**（0%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
+| **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
+
+---
+
+## 状态图例与填写规范（方便后续审阅）
+
+| 标记 | 含义 |
+|---|---|
+| ⏸️ | 未开始 |
+| 🔄 | 进行中 |
+| 🔶 | 代码已写完，待实测/补单测/跑门禁 |
+| ✅ | 已完成且通过本步验收标准（需附证据） |
+| ⚠️ | 已完成但相对方案有偏差（须在 §6 偏差表说明） |
+| 🚫 | 被外部依赖阻塞 |
+| ➖ | 经评估主动跳过/延后 |
+
+> **每次回填建议包含 4 要素（审阅最快）**：① `commit SHA`（或未提交说明）；② 实际改动的文件/迁移 revision；③ 关键实测命令输出或数字（如单测数、覆盖率、延迟、A/B 指标）；④ 若有未达预期或偏离方案处，记入 **§6 偏差与待审阅清单**。
+
+---
+
+## 1. 总览进度与预期效果仪表盘
+
+| 波次 / 阶段 | 任务数 | 已完成 | 状态 | 本阶段核心预期效果 | 当前实测状态 |
+|---|---:|---:|---|---|---|
+| **准备期** | 3 | 3 | ✅ | 独立分支就绪、PG 5432 与后端 8000 可达、Alembic 单头确认 | 分支从 `6bcc252` 创建；PG OPEN；`alembic heads/current` 均仅 `c2d3e4f5a6b7`；`/health` 为 `healthy / fts_config=zh / database=ok` |
+| **Wave 1 · Phase 0**（基线与观测） | 3 | 0 | ⏸️ | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 待执行 |
+| **Wave 1 · Phase 1**（最小元模型内核） | 3 | 0 | ⏸️ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 待执行 |
+| **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 0 | ⏸️ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 待执行 |
+| **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | ⏸️ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
+| **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 0 | ⏸️ | 8 节点表达式 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环被静态拦截且运行时 `cascade_depth <= 2` 熔断 | 远期可选 |
+
+---
+
+## 2. 预期效果 vs 实测效果对照看板（核心审阅区）
+
+### 2.1 四组系统快照对比（2026-12-08 起点 vs 阶段实测）
+
+| 观测维度 | 2026-12-08 基线实测 | Phase 0 后实测 | Phase 2 后实测 | 预期达成效果 |
+|---|---|---|---|---|
+| 标准课产品四表 `ontology_builds / concepts / relations / chunk_concepts` | `0 / 0 / 0 / 0` | _待填（建图后非零）_ | _待填_ | 至少 1 门标准课 `succeeded`，四表均有真实数据且 `C1–C3 = 0` |
+| 实验侧冻结保护 `exp_netqa_concepts(active) / relations(active) / CQ / C1–C3` | `959 / 1,001 / 20-20 / 0` | _待核对（应零变化）_ | _待核对（应零变化）_ | **严格零漂移**（红线 4） |
+| 主产品 `qa_logs` (`entry_channel='product_chat'`) | `0` 行（未埋点） | _待填（>0，写入率 100%）_ | _待填（含 `scaffold_concept_ids`）_ | 主路径每次问答 100% 落库，失败不阻断回答 |
+| 主产品先修支架命中率 (`rag_scaffold_hit_rate`) | `0%`（未接线） | `0%`（开关关） | _待填_ | **≥ 30%**（在计网课程问题集上） |
+| 推理边增量失效耗时（单边 A1/A2 变更） | 无（仅全图 `doc_set_hash`） | 无 | _待填（ms）_ | **< 500 ms**，且受影响下游推导边 100% 撤销/重算 |
+| Neo4j 同步滞后 (`ontology_neo4j_lag`，Phase 3) | 无观测 | — | — | 正常为 `0`，断连恢复后 Outbox 自动追平至 `0` |
+
+### 2.2 双组 A/B 检索评测对照表（Phase 0 基线 vs Phase 2 接通后）
+
+> 采样铁律：同问题集、同语料 `doc_set_hash`、同 `embedding_model`、同 `fts_config=zh (zhparser)`、同 `top_k=5`、同温度 `0.0`。
+
+#### A. 主对照实验组 `Group-Pub`（公共课《计算机网络（第8版）》· `netqa_v2_ed8`）
+
+| 实验组 | `hit@1` | `hit@5` | `Recall@5` | `MRR@5` | `scaffold_hit_rate` | B/D 机理子集 `Recall@5` | C 辨析子集配对同框率 | P95 检索延迟 (ms) | 相对 `P-Base` 结论 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **预期目标（`P-Full` vs `P-Base`）** | 不劣化 | **Δ ≥ −0.01** | 不劣化 | **Δ ≥ −0.01** | **≥ 30%** | **Δ > 0（正向提升）** | **显著提升** | **Δ ≤ +120ms** | 先保不劣化，再拿先修/辨析增益 |
+| `P-Base`（Phase 0 采集，`off`） | _待填_ | _待填_ | _待填_ | _待填_ | `0%` | _待填_ | _待填_ | _待填_ | 基线 |
+| `P-Scaffold`（Phase 2，`scaffold`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
+| `P-Contrast`（Phase 2，`contrast`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
+| `P-Full`（Phase 2，`full`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
+
+* `scaffold_gain_hit@5`（命中支架子集 − 未命中支架子集）：_待填（预期 ≥ 0）_
+* 评测产物文件：`backend/evaluation/results/ontology-ab-<YYYYMMDD>.md`（_完成后填真实路径_）
+
+#### B. 标准课验真组 `Group-Std`（标准课 `ontology_engine='standard'`，20 题）
+
+| 实验组 | `course_space_id` / `doc_set_hash` | `hit@5` | `Recall@5` | `MRR@5` | `scaffold_hit_rate` | P95 延迟 (ms) | 结论 |
+|---|---|---:|---:|---:|---:|---:|---|
+| `P-Base`（Phase 0 采集） | _待填_ | _待填_ | _待填_ | _待填_ | `0%` | _待填_ | 基线 |
+| `P-Full`（Phase 2 实测） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填（预期产品四表端到端可用、不劣化）_ |
+
+---
+
+## 3. 逐步骤执行跟踪明细
+
+### 准备期（施工前环境确认）
+
+| 步骤 | 事项 | 状态 | 预期结果 | 实际执行记录（日期 / 输出 / 备注） |
+|---|---|---|---|---|
+| **Prep-1** | 从 `master @ 6bcc252` 切出 `feat/unified-ontology-wave1` | ✅ | 独立分支干净无冲突 | 2026-12-08：`git switch -c feat/unified-ontology-wave1` 成功；HEAD=`6bcc252d65954d2c25ea8f14202741be5cf12bbc`；用户已有未跟踪文档/草稿保持原位。 |
+| **Prep-2** | 确认 PG 5432 在线、`alembic heads` 唯一 head `c2d3e4f5a6b7` | ✅ | `PG OK`，仅 1 个 head | 2026-12-08：`nc -z 127.0.0.1 5432` 成功；后端目录执行 `conda run -n study-c alembic heads/current` 均仅输出 `c2d3e4f5a6b7 (head)`。 |
+| **Prep-3** | 启动后端 `8000` 并校验 `GET /health` | ✅ | `status=healthy`、`fts_config=zh` | 2026-12-08：现有 `python run.py` 后台启动（job `bash-23eeef58b2a0414c`）；`GET /health` → `{"status":"healthy","checks":{"fts_config":"zh","chunk_count_sync":"ok","database":"ok"}}`。 |
+
+---
+
+### Wave 1 · Phase 0：基线固化与主链路观测先行（核心必做）
+
+| 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
+|---|---|---|---|---|
+| **Step 0.1** | 迁移 M1：`exp_netqa_qa_logs` 增可空列 `entry_channel`、`ontology_profile`、`hit_chunk_count` | ⏸️ | `alembic upgrade head` 与 `downgrade -1` 均可逆；`alembic heads` 仅 1 头；既有 105 行历史日志保持 `entry_channel='netqa_ask'` 零丢失 | `commit:` <br>`revision:` <br>`evidence:` |
+| **Step 0.2** | 主链路埋点 + `CorrectiveGradePlugin` 开关止血 | ⏸️ | ① `ask_question` / `ask_question_stream` 每次问答自动写 1 行 `entry_channel='product_chat'`（失败仅 warning 不阻断回答）；② `GET /api/metrics` 返回新增 `ontology_*` 计数器；③ `CORRECTIVE_RETRIEVAL_ENABLED=false` 时 `CorrectiveGradePlugin` 直接跳过 `retrieval_grader.grade` 仅关闭检索窗口 | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 0.3** | 双组基线建图与快照采集脚本 + **Gate 0** | ⏸️ | ① 1 门标准课完成 `course_ontology_build`（`ontology_builds.status='succeeded'`，记录概念/关系/覆盖率/CQ）；② `backend/scripts/snapshot_ontology_baseline.py` 产出 `Group-Pub` & `Group-Std` 的 `P-Base` JSON 快照并回填 §2.2；③ `ruff=0` / `mypy=0` / `pytest` 回归全绿 | `commit:` <br>`snapshot:` <br>`gate0:` |
+
+---
+
+### Wave 1 · Phase 1：最小统一核心元模型 + 应用本体扩展位（核心必做）
+
+| 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
+|---|---|---|---|---|
+| **Step 1.1** | 新建 `backend/app/ontology/{__init__,metamodel,identity,constraints,profiles}.py` | ⏸️ | 完整定义 `SemanticRegime`、`EntityURN`、`Namespace(DomainKind.APPLICATION)`、`RelationImplementationSpec`、`Provenance`、`ConstraintSpec`；提供同构双 Profile 读接口 `ProductCourseProfileReader` 与只读 `NetqaReadOnlyProfileReader`（绝不写 `exp_` 表） | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 1.2** | C1–C3 唯一真源收敛（`reasoning.py` & `actions.py` 委托） | ⏸️ | 消除两处重复手写的 C1–C3 逻辑；`ExpNetqaActionLog.payload` 开始记录 `constraint_versions`；`test_netqa_owl_reasoning.py` 与 `test_dual_role_backend.py` 行为 100% 一致 | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 1.3** | 补单测 `test_ontology_metamodel.py` + **Gate 1** | ⏸️ | 覆盖 `EntityURN`、多域 `Namespace`（含 `APPLICATION`）、`RelationImplementationSpec` 序列化与 C1–C3 对拍；`ruff=0` / `mypy=0` / 全量 `pytest` 通过 | `commit:` <br>`tests:` <br>`gate1:` |
+
+---
+
+### Wave 1 · Phase 2：主检索闭环 + 增量失效 + 双组 A/B（核心必做，最高 ROI）
+
+| 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
+|---|---|---|---|---|
+| **Step 2.1** | 迁移 M2：新建 `ontology_inferred_relations`（GIN 索引 `depends_on_edge_keys`）与 `ontology_entity_links`；`ontology_concepts/relations` 补状态机与审核可空列 | ⏸️ | 单头可逆；不破坏既有 `ontology_*` 与 `exp_netqa_*` 查询；新增开关 `ONTOLOGY_RAG_ENABLED` / `ONTOLOGY_INFERRED_STORAGE_ENABLED` / `ONTOLOGY_UNIFIED_READ_ENABLED` 默认全 `False` | `commit:` <br>`revision:` <br>`evidence:` |
+| **Step 2.2** | `scaffold_engine.py` + `invalidation.py` 同批实现与接线 | ⏸️ | ① 70/30 Token 预算分配且**不顶掉 Top-3 核心命中**；`pending/rejected` 严格不入支架；② A1/A2 事实变更触发依赖图毫秒级增量撤销 + 2-hop 局部重算（**< 500ms**），审计日志记录 `invalidated_inferred / recomputed_inferred / elapsed_ms`；③ `_swap_graph` 单事务内同步刷新推理边，失败绝不清空既有图谱 | `commit:` <br>`files:` <br>`elapsed_ms:` |
+| **Step 2.3** | `OntologyEnrichPlugin` 接入洋葱管线 + `eval_service` A/B + `ChatView.vue` 透传 + `entity_links` | ⏸️ | ① `AskRequest` / `PipelineState` / `ChatView.vue` 透传 `course_space_id` 与 `ontology_mode`；② SSE 事件顺序（`session → thinking → sources → token/answer → done`）与 `<source index>` 100% 向后兼容；③ `AnswerReflectPlugin` 接入确定性辨析/先修约束清单；④ `POST /api/evaluation/run` 支持同套逻辑 A/B；⑤ 测验/笔记写路径同步落 `ontology_entity_links` | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 2.4** | 4 组专项单测 + 双组 A/B 实测报告 + 回滚验证 + **Gate 2** | ⏸️ | ① 4 个新测试文件全绿（`test_ontology_scaffold_engine` / `test_pipeline_ontology_contract` / `test_ontology_invalidation` / `test_ontology_dual_read_parity`）；② `Group-Pub` & `Group-Std` A/B 达 §2.2 预期门槛并落盘报告；③ 关闭 3 个开关验证主路径瞬间恢复 `P-Base`；④ 五条红线 100% 通过 + 前后端全量门禁全绿 | `commit:` <br>`ab_report:` <br>`rollback_ok:` <br>`gate2:` |
+
+---
+
+### Wave 2 · Phase 3：最小指标语义层 + A1 权限下沉 + Neo4j Outbox（推荐衔接）
+
+| 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
+|---|---|---|---|---|
+| **Step 3.1** | `metrics_registry.py` + `GET /api/metrics/catalog` + 改造 3 处服务 | ⏸️ | 6 个核心指标显式声明 `grain / fanout_policy / freshness_sla`；`weak_alerts` 消除 `Quiz.concept_ids` 扇出虚高且输出 `quiz_distinct_count`；`MetricResult` 携带 `data_as_of` / `freshness_ok` / `visibility_scope` | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 3.2** | `policy.py` + A1 关系审核对象级权限单点试点 | ⏸️ | 开关 `ONTOLOGY_OBJECT_POLICY_ENABLED`（默认 `False`）；新增产品审核端点 `PATCH /api/courses/{id}/ontology/relations/review`；同一关系对象经实验/教师/产品 3 入口调用权限判定 100% 一致，拦截均落 `validation_passed=False` 审计 | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 3.3** | 迁移 M3 `ontology_sync_state` + Neo4j Outbox 补偿 | ⏸️ | 开关 `ONTOLOGY_NEO4J_OUTBOX_ENABLED`（默认 `False`）；Neo4j 断连时自动入队 `ontology_neo4j_sync`（最多重试 5 次），恢复后 `ontology_neo4j_lag == 0`；未配 `NEO4J_URI` 仍优雅降级不报错 | `commit:` <br>`revision:` <br>`evidence:` |
+| **Step 3.4** | 补 2 组单测 + **Gate 3** | ⏸️ | `test_metrics_registry.py` + `test_ontology_policy_pilot.py` 全绿；全量门禁通过 | `commit:` <br>`gate3:` |
+
+---
+
+### Wave 3 · Phase 4：薄 IR + 跨引擎防环（远期可选）
+
+| 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
+|---|---|---|---|---|
+| **Step 4.1** | `backend/app/ontology/ir/{ast,evaluator,impact}.py` + T-Box 影响预检 + `EngineCycleGuard` | ⏸️ | 8 节点 AST 在 Python 与 SQLAlchemy 双后端求值等价；`POST /api/teacher/tbox-extensions/impact-preview` 返回准确受影响边/规则/指标/Action；静态防环 + 运行时 `cascade_depth <= 2` 熔断 | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 4.2** | （可选）ReAct Agent 第 7 只读工具 `OntologyLookupTool` | ⏸️ | 深度研究模式可查询概念先修链与辨析对，保持全部 Agent 工具严格只读 | `commit:` <br>`evidence:` |
+| **Step 4.3** | `test_ontology_ir_and_cycles.py` + **Gate 4** | ⏸️ | AST 双后端对拍、影响分析与防环/熔断单测全绿；全量门禁通过 | `commit:` <br>`gate4:` |
+
+---
+
+## 4. 质量门禁与五条红线核验台账（每次过 Gate 填一行）
+
+| Gate | 日期 | Commit | `alembic heads` | `ruff` | `mypy` | `pytest` (passed / cov) | 前端 (`vitest` / `vue-tsc` / `build`) | 红线 1–5 核验 | 回滚开关验证 |
+|---|---|---|---|---:|---:|---|---|---|---|
+| **起点基线** | 2026-12-06 | `6bcc252` | 单头 `c2d3e4f5a6b7` | 0 | 0 | `1218 passed` (SQLite 4 PG-only) | `519 / 0 / OK` | 全绿 | — |
+| **Gate 0** | _待填_ | | | | | | | | |
+| **Gate 1** | _待填_ | | | | | | | | |
+| **Gate 2** | _待填_ | | | | | | | | |
+| **Gate 3** | _待填_ | | | | | | | | |
+| **Gate 4** | _待填_ | | | | | | | | |
+
+> **五条红线速查（审阅必查）**：
+> 1. **R1 来源引用不丢**：答案仍带完整 `sources` 且 `<source index>` 编号连续；
+> 2. **R2 SSE 协议不变**：事件集合、顺序、`done` 收尾与前端完全兼容；
+> 3. **R3 单事务换图不清空**：建图失败/超时绝不清空既有图谱；
+> 4. **R4 论文冻结数据零漂移**：`exp_netqa_*` 冻结行与 `_derived/` 评测产物零改动；
+> 5. **R5 Pending 严隔离**：`pending / rejected` 与未放行 `inferred` 绝不进入检索与 Prompt。
+
+---
+
+## 5. 交付物五件套验收进度（对应对比文档 §9.5）
+
+- [x] **交付物 1 · 现状快照表**：基础四组快照已完成（见方案 §1.1），主产品 `POST /api/evaluation/run` 基线待 Step 0.3 回填。
+- [x] **交付物 2 · 改动清单**：已定稿（见方案 §4）。
+- [ ] **交付物 3 · 观测埋点落地**：Step 0.2 完成后勾选（需附主路径 `qa_logs` 查询截图/SQL 结果与 `/api/metrics` 输出）。
+- [ ] **交付物 4 · 回归红线与新增用例**：Gate 2 / Gate 3 全部专项测试通过后勾选。
+- [ ] **交付物 5 · 接通前后双组 A/B 报告**：Step 2.4 跑完 `Group-Pub` & `Group-Std` 后勾选并附文件路径。
+
+---
+
+## 6. 偏差、踩坑与待审阅问题登记表
+
+> 执行中如果遇到「方案假设与代码不符」「指标未达预期」「临时权衡取舍」或「希望审阅重点关注的模块」，请记在此表，后续审阅直接从这里切入。
+
+| # | 日期 | 涉及步骤 | 偏差 / 问题描述 | 临时处置或待决选项 | 审阅结论 |
+|---|---|---|---|---|---|
+| D0 | 2026-12-08 | 方案初始化 | （示例行，开始执行后可替换）真库 `ontology_*` 起始为 0 行，已通过双组对照 `Group-Pub + Group-Std` 化解 | 按方案 §0 拍板 2 执行 | 已确认 |
+
+---
+
+## 7. 执行更新日志（倒序追加）
+
+> **模板**：`| YYYY-MM-DD | Step X.Y | 完成了什么（改动文件/迁移/测试数/实测指标），下一步是什么，是否请求审阅 |`
+
+| 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
+|---|---|---|
+| 2026-12-08 | 准备期 | 完成 Prep-1～3：从 `6bcc252` 创建 `feat/unified-ontology-wave1`；PG 5432 在线；`alembic heads/current` 单头 `c2d3e4f5a6b7`；后端 8000 健康检查 `healthy / fts_config=zh / database=ok`。下一步 Step 0.1。 |
+| 2026-12-08 | 初始化 | 方案定稿 `Approved v1.1`（锁定方案 A + 双组对照 `Group-Pub/Group-Std`），建立本实际进度跟踪表并录入 2026-12-08 本地 PG 起点快照，待开始 Prep-1 与 Step 0.1。 |
