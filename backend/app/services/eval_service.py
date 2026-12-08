@@ -83,6 +83,8 @@ async def run_retrieval_eval(
     expected: list[list[str]] | None = None,
     top_k: int = TOP_K,
     retrieval_config: dict[str, Any] | None = None,
+    course_space_id: str | None = None,
+    ontology_mode: str = "off",
 ) -> dict[str, Any]:
     """对给定问题跑生产检索，产出与期望集求交的 hit@k / Recall@k / MRR。
 
@@ -124,6 +126,38 @@ async def run_retrieval_eval(
     from app.core.rag_engine import rag_engine as engine
 
     fingerprint = await _load_retrieval_fingerprint(retrieval_config)
+    profile = None
+    inferred_relations: list[dict[str, Any]] = []
+    if ontology_mode != "off":
+        from sqlalchemy import select
+
+        from app.db.database import OntologyInferredRelation
+        from app.ontology.profiles import resolve_for_chat
+
+        profile = await resolve_for_chat(db, user, course_space_id, set(owned_ids))
+        if profile is not None:
+            domain = "product_course" if profile.profile == "product_course" else "netqa_exp"
+            inferred_relations = [
+                {
+                    "source_id": row.source_id,
+                    "target_id": row.target_id,
+                    "relation_type": row.relation_type,
+                    "strength": "strong",
+                    "status": row.status,
+                    "confidence": row.confidence,
+                }
+                for row in (
+                    await db.execute(
+                        select(OntologyInferredRelation).where(
+                            OntologyInferredRelation.domain == domain,
+                            OntologyInferredRelation.scope_id == profile.scope_id,
+                            OntologyInferredRelation.status.in_(["inferred", "active"]),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            ]
 
     results: list[dict[str, Any]] = []
     hit1 = hitk = 0
@@ -131,6 +165,8 @@ async def run_retrieval_eval(
     mrr_sum = 0.0
     scored = 0
     latencies: list[float] = []
+    scaffold_flags: list[bool] = []
+    coverage_values: list[float] = []
 
     for q, exp in zip(questions, expected, strict=True):
         q = (q or "").strip()
@@ -156,10 +192,27 @@ async def run_retrieval_eval(
         hits = await engine.retrieve(owned_ids, q, top_k=top_k, retrieval_config=retrieval_config)
         latency_ms = (perf_counter() - retrieval_started) * 1000
         latencies.append(latency_ms)
+        ontology_meta: dict[str, Any] = {}
+        ranked = hits
+        if profile is not None:
+            from app.ontology.scaffold_engine import enrich_context
+
+            scaffold = await enrich_context(
+                query=q,
+                target_chunks=hits,
+                profile_reader=profile,
+                mode=ontology_mode,
+                max_context_tokens=12000,
+                inferred_relations=inferred_relations,
+            )
+            ranked = scaffold.ordered_chunks
+            ontology_meta = scaffold.meta
+        scaffold_flags.append(bool(ontology_meta.get("scaffold_hit")))
+        coverage_values.append(float(ontology_meta.get("matched_concept_coverage") or 0.0))
         top = []
         ranked_ids: list[str] = []
         seen_keys: set[str] = set()
-        for h in hits:
+        for h in ranked:
             chunk = h.get("chunk", {})
             did = chunk.get("document_id", "")
             cid = chunk.get("chunk_id") or chunk.get("id") or ""
@@ -195,6 +248,8 @@ async def run_retrieval_eval(
                 f"recall@{top_k}": round(row_scores["recall@top_k"], 4),
                 f"mrr@{top_k}": round(row_scores["mrr@top_k"], 4),
                 "latency_ms": round(latency_ms, 2),
+                "scaffold_concepts": ontology_meta.get("scaffold_concepts", []),
+                "scaffold_hit": bool(ontology_meta.get("scaffold_hit")),
                 "top": top,
             }
         )
@@ -210,7 +265,25 @@ async def run_retrieval_eval(
         f"recall@{top_k}": round(recall_sum / n, 4),
         f"mrr@{top_k}": round(mrr_sum / n, 4),
         "document_ids": list(owned_ids),
+        "course_space_id": course_space_id,
+        "ontology_mode": ontology_mode,
+        "scaffold_hit_rate": round(sum(scaffold_flags) / max(len(scaffold_flags), 1), 4),
+        "matched_concept_coverage": round(sum(coverage_values) / max(len(coverage_values), 1), 4),
     }
+    if ontology_mode != "off" and any(scaffold_flags) and not all(scaffold_flags):
+        hit_group = [
+            result[f"hit@{top_k}"]
+            for result, flag in zip(results, scaffold_flags, strict=True)
+            if flag
+        ]
+        miss_group = [
+            result[f"hit@{top_k}"]
+            for result, flag in zip(results, scaffold_flags, strict=True)
+            if not flag
+        ]
+        meta["scaffold_gain_hit@k"] = round(
+            sum(hit_group) / len(hit_group) - sum(miss_group) / len(miss_group), 4
+        )
     meta.update(fingerprint)
     if latencies:
         ordered = sorted(latencies)

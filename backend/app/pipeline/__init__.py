@@ -18,6 +18,7 @@ from app.pipeline.plugins.corrective_grade import CorrectiveGradePlugin
 from app.pipeline.plugins.generate import GeneratePlugin
 from app.pipeline.plugins.load_history import LoadHistoryPlugin
 from app.pipeline.plugins.memory_recall import MemoryRecallPlugin
+from app.pipeline.plugins.ontology_enrich import OntologyEnrichPlugin
 from app.pipeline.plugins.query_understand import QueryUnderstandPlugin
 
 _PIPELINE_DONE = "__pipeline_done__"
@@ -33,6 +34,7 @@ def create_default_event_manager() -> EventManager:
     mgr.register(QueryUnderstandPlugin())
     mgr.register(AdaptiveRetrievePlugin())
     mgr.register(CorrectiveGradePlugin())
+    mgr.register(OntologyEnrichPlugin())
     mgr.register(BuildContextPlugin())
     mgr.register(GeneratePlugin())
     mgr.register(AnswerReflectPlugin())
@@ -49,6 +51,10 @@ async def execute_chat_pipeline(
     history: list[dict[str, Any]] | None = None,
     user_config: dict[str, Any] | None = None,
     user_id: str | None = None,
+    course_space_id: str | None = None,
+    ontology_mode: str = "off",
+    db: Any | None = None,
+    user: Any | None = None,
     event_manager: EventManager | None = None,
 ) -> dict[str, Any]:
     """Execute the onion chat pipeline for non-streaming question answering."""
@@ -59,6 +65,10 @@ async def execute_chat_pipeline(
         history=history or [],
         user_config=user_config or {},
         user_id=user_id or (user_config.get("user_id") if user_config else None),
+        course_space_id=course_space_id,
+        ontology_mode=ontology_mode,
+        db_session=db,
+        user=user,
     )
 
     # Declaratively build pipeline stages
@@ -68,6 +78,7 @@ async def execute_chat_pipeline(
     builder.add(EventType.QUERY_UNDERSTAND)
     builder.add(EventType.ADAPTIVE_RETRIEVE)
     builder.add(EventType.CORRECTIVE_GRADE)
+    builder.add(EventType.ONTOLOGY_ENRICH)
     builder.add(EventType.BUILD_CONTEXT)
     builder.add(EventType.GENERATE)
     builder.add(EventType.ANSWER_REFLECT)
@@ -101,6 +112,7 @@ async def execute_chat_pipeline(
         "context_used": True,
         "intent": state.intent,
         "thinking_events": state.thinking_events,
+        "ontology_meta": state.ontology_meta,
     }
 
 
@@ -123,6 +135,10 @@ async def execute_chat_pipeline_stream(
     history: list[dict[str, Any]] | None = None,
     user_config: dict[str, Any] | None = None,
     user_id: str | None = None,
+    course_space_id: str | None = None,
+    ontology_mode: str = "off",
+    db: Any | None = None,
+    user: Any | None = None,
     event_manager: EventManager | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """Execute the onion pipeline in streaming mode, yielding SSE-compatible events.
@@ -138,6 +154,10 @@ async def execute_chat_pipeline_stream(
         history=history or [],
         user_config=user_config or {},
         user_id=user_id or (user_config.get("user_id") if user_config else None),
+        course_space_id=course_space_id,
+        ontology_mode=ontology_mode,
+        db_session=db,
+        user=user,
         stream_mode=True,
         event_queue=queue,
     )
@@ -148,6 +168,7 @@ async def execute_chat_pipeline_stream(
     builder.add(EventType.QUERY_UNDERSTAND)
     builder.add(EventType.ADAPTIVE_RETRIEVE)
     builder.add(EventType.CORRECTIVE_GRADE)
+    builder.add(EventType.ONTOLOGY_ENRICH)
     builder.add(EventType.BUILD_CONTEXT)
     builder.add(EventType.GENERATE)
     builder.add(EventType.ANSWER_REFLECT)

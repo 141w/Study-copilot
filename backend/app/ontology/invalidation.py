@@ -20,6 +20,7 @@ from app.experimental.netqa.reasoning import (
     infer_all,
     relation_edge_key,
 )
+from app.ontology.profiles import invalidate_profile_concept_cache
 
 RULE_CODES = {
     "r1_contrast_symmetry": "R1",
@@ -49,13 +50,17 @@ async def _load_active_relations(
 ) -> list[dict[str, Any]]:
     if domain == "product_course":
         product_rows = (
-            await db.execute(
-                select(OntologyRelation).where(
-                    OntologyRelation.course_space_id == scope_id,
-                    OntologyRelation.status == "active",
+            (
+                await db.execute(
+                    select(OntologyRelation).where(
+                        OntologyRelation.course_space_id == scope_id,
+                        OntologyRelation.status == "active",
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [
             {
                 "source_id": row.source_id,
@@ -70,10 +75,10 @@ async def _load_active_relations(
         ]
     if domain == "netqa_exp":
         netqa_rows = (
-            await db.execute(
-                select(ExpNetqaRelation).where(ExpNetqaRelation.status == "active")
-            )
-        ).scalars().all()
+            (await db.execute(select(ExpNetqaRelation).where(ExpNetqaRelation.status == "active")))
+            .scalars()
+            .all()
+        )
         return [
             {
                 "source_id": row.source_id,
@@ -200,7 +205,6 @@ async def _upsert_inferred(
     return count
 
 
-
 async def rebuild_inferred_relations(
     db: AsyncSession,
     *,
@@ -226,6 +230,10 @@ async def rebuild_inferred_relations(
         scope_id=scope_id,
         source_build_id=source_build_id,
         inferred=infer_all(relations),
+    )
+    invalidate_profile_concept_cache(
+        "product_course" if domain == "product_course" else "netqa_readonly",
+        scope_id if domain == "product_course" else None,
     )
     return _finish(started, 0, recomputed)
 
@@ -279,6 +287,10 @@ async def invalidate_relation_change(
             source_build_id=source_build_id,
             inferred=infer_all(neighborhood),
         )
+    invalidate_profile_concept_cache(
+        "product_course" if domain == "product_course" else "netqa_readonly",
+        scope_id if domain == "product_course" else None,
+    )
     return _finish(started, len(rows), recomputed)
 
 

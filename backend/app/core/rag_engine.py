@@ -473,15 +473,80 @@ class RAGEngine:
         vector_threshold = float(cfg.get("vector_threshold") or 0.0)
         keyword_threshold = float(cfg.get("keyword_threshold") or 0.0)
         store = self._get_pg_vector_store()
-        all_results = await store.search(
-            query,
-            doc_ids,
-            effective_top * 2,
-            rrf_k=cfg.get("rrf_k"),
-            vector_weight=cfg.get("rrf_vector_weight"),
-            keyword_weight=cfg.get("rrf_keyword_weight"),
-            keyword_threshold=keyword_threshold,
+        from sqlalchemy import select
+
+        from app.db import Document
+        from app.db.database import AsyncSessionLocal
+
+        async with AsyncSessionLocal() as db:
+            doc_rows = (
+                await db.execute(
+                    select(Document.id, Document.filename, Document.vectorstore_path).where(
+                        Document.id.in_(doc_ids), Document.deleted_at.is_(None)
+                    )
+                )
+            ).all()
+        product_ids = (
+            [row[0] for row in doc_rows if not (row[2] or "").startswith("exp_netqa:")]
+            if doc_rows
+            else list(doc_ids)
         )
+        mirror_to_product = {
+            row[2].removeprefix("exp_netqa:"): (row[0], row[1])
+            for row in doc_rows
+            if (row[2] or "").startswith("exp_netqa:")
+        }
+        all_results: list[dict] = []
+        if product_ids:
+            all_results.extend(
+                await store.search(
+                    query,
+                    product_ids,
+                    effective_top * 2,
+                    rrf_k=cfg.get("rrf_k"),
+                    vector_weight=cfg.get("rrf_vector_weight"),
+                    keyword_weight=cfg.get("rrf_keyword_weight"),
+                    keyword_threshold=keyword_threshold,
+                )
+            )
+        if mirror_to_product:
+            try:
+                from app.experimental.netqa.retrieval import search as netqa_search
+
+                mirror_result = await netqa_search(
+                    query,
+                    mode="hybrid",
+                    top_k=effective_top * 2,
+                    source_type=None,
+                    corpus_version="netqa_v2_ed8",
+                    concept_index_source="db",
+                    document_ids=list(mirror_to_product),
+                )
+                for hit in mirror_result.get("hits", []):
+                    product_doc_id, filename = mirror_to_product[hit["document_id"]]
+                    locator = hit.get("locator") or {}
+                    page = locator.get("page", "") if isinstance(locator, dict) else str(locator)
+                    all_results.append(
+                        {
+                            "chunk": {
+                                "id": hit["id"],
+                                "document_id": product_doc_id,
+                                "text": hit.get("content") or "",
+                                "source": filename,
+                                "page": page,
+                                "metadata": {
+                                    "unit_title": hit.get("unit_title"),
+                                    "section_path": hit.get("section_path"),
+                                    "locator": locator,
+                                    "netqa_document_id": hit["document_id"],
+                                },
+                            },
+                            "relevance": float(hit.get("score") or 0.0),
+                            "retrieval_type": "netqa_mirror",
+                        }
+                    )
+            except Exception as exc:
+                logger.warning("NetQA mirror retrieval failed: %s", exc)
 
         if not all_results:
             return []

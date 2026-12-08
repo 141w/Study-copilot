@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -21,6 +22,8 @@ class EvalRunRequest(BaseModel):
     # F3：必填期望答案（与 questions 等长），缺省拒绝出百分比
     expected: list[list[str]] | None = None
     top_k: int = Field(5, ge=1, le=20)
+    course_space_id: str | None = None
+    ontology_mode: Literal["off", "scaffold", "contrast", "full"] = "off"
 
 
 @router.post("/run")
@@ -48,4 +51,6 @@ async def run_eval(
         expected=body.expected,
         top_k=body.top_k,
         retrieval_config=retrieval_config,
+        course_space_id=body.course_space_id,
+        ontology_mode=body.ontology_mode,
     )

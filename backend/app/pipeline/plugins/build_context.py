@@ -32,9 +32,12 @@ class BuildContextPlugin(Plugin):
         if user_config and user_config.get("context_window"):
             ctx_budget = max(4000, min(120000, user_config["context_window"] // 2))
 
-        state.context_text = rag_engine.build_context(
-            state.retrieved_chunks, max_context_tokens=ctx_budget
-        )
+        if state.ontology_meta.get("context_text"):
+            state.context_text = state.ontology_meta["context_text"]
+        else:
+            state.context_text = rag_engine.build_context(
+                state.retrieved_chunks, max_context_tokens=ctx_budget
+            )
         state.sources_text = rag_engine.build_sources_text(state.retrieved_chunks)
 
         if state.stream_mode:

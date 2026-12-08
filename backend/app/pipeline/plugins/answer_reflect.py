@@ -28,11 +28,21 @@ class AnswerReflectPlugin(Plugin):
             return
 
         target_query = state.standalone_query or state.query
+        ontology_checklist = ""
+        if state.ontology_meta.get("scaffold_concepts") or state.ontology_meta.get("contrast_pairs"):
+            ontology_checklist = (
+                "\n\n【本体确定性检查清单】\n"
+                f"- 先修概念：{state.ontology_meta.get('scaffold_concepts', [])}\n"
+                f"- 先修链路：{state.ontology_meta.get('scaffold_paths', [])}\n"
+                f"- 辨析对：{state.ontology_meta.get('contrast_pairs', [])}\n"
+                "请检查回答是否覆盖上述先修关系、是否混淆辨析对，并保持来源引用。"
+            )
+        reflection_context = state.context_text + ontology_checklist
         llm = LLM.from_config(state.user_config)
 
         try:
             evaluation = await answer_reflector.evaluate(
-                target_query, state.context_text, state.answer, llm
+                target_query, reflection_context, state.answer, llm
             )
             score = evaluation.get("score", 90)
             reason = evaluation.get("reason", "")
@@ -51,7 +61,7 @@ class AnswerReflectPlugin(Plugin):
                 await emit_event(state, fail_event)
                 refined = await answer_reflector.refine(
                     target_query,
-                    state.context_text,
+                    reflection_context,
                     state.answer,
                     evaluation.get("suggestions", ""),
                     llm,

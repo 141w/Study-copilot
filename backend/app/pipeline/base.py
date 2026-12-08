@@ -18,6 +18,7 @@ class EventType(str, Enum):
     QUERY_UNDERSTAND = "query_understand"
     ADAPTIVE_RETRIEVE = "adaptive_retrieve"
     CORRECTIVE_GRADE = "corrective_grade"
+    ONTOLOGY_ENRICH = "ontology_enrich"
     BUILD_CONTEXT = "build_context"
     ANSWER_REFLECT = "answer_reflect"
     GENERATE = "generate"
@@ -32,6 +33,11 @@ class PipelineState:
     history: list[dict[str, Any]] = field(default_factory=list)
     user_config: dict[str, Any] = field(default_factory=dict)
     user_id: str | None = None
+    course_space_id: str | None = None
+    ontology_mode: str = "off"
+    ontology_meta: dict[str, Any] = field(default_factory=dict)
+    db_session: Any | None = None
+    user: Any | None = None
 
     # Step outputs
     standalone_query: str = ""

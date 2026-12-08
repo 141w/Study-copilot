@@ -296,6 +296,7 @@ async def enrich_context(
     max_hops: int = 2,
     include_weak_scaffold: bool = False,
     inferred_relations: Sequence[Mapping[str, Any]] | None = None,
+    scaffold_chunk_limit: int = 12,
 ) -> ScaffoldResult:
     """Enrich ranked target chunks with active prerequisite and contrast context."""
 
@@ -307,6 +308,8 @@ async def enrich_context(
         raise ValueError("scaffold_budget_ratio must be between 0 and 1")
     if max_hops < 0:
         raise ValueError("max_hops must be non-negative")
+    if scaffold_chunk_limit < 0:
+        raise ValueError("scaffold_chunk_limit must be non-negative")
     if mode == "off" or profile_reader is None or not target_chunks:
         return _base_result(target_chunks, mode=mode)
 
@@ -385,7 +388,9 @@ async def enrich_context(
 
     scaffold_candidates = (
         _dedup_enrichment(
-            await profile_reader.get_chunks_for_concepts(scaffold_concepts),
+            await profile_reader.get_chunks_for_concepts(
+                scaffold_concepts, limit=scaffold_chunk_limit
+            ),
             core_ids,
         )
         if scaffold_concepts

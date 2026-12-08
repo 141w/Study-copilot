@@ -130,6 +130,7 @@ async def search(
     session: AsyncSession | None = None,
     exact_search: bool = False,
     include_weak_scaffold: bool = False,
+    document_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """Adaptive retrieval over exp_netqa_chunks.
 
@@ -173,6 +174,8 @@ async def search(
         # 2. Base Retrieval (Dense or Hybrid RRF)
         qvec = _vec_literal(await embedder.embed_query(query))
         source_filter = "AND (CAST(:source_type AS text) IS NULL OR d.source_type = CAST(:source_type AS text))"
+        if document_ids:
+            source_filter += " AND c.document_id = ANY(:document_ids)"
         version_clause, version_params = _version_clause(corpus_versions)
         source_filter = source_filter + version_clause
 
@@ -192,7 +195,7 @@ async def search(
             LIMIT :k
             """
             rows = (await sess.execute(text(sql), {
-                "qvec": qvec, "k": top_k, "source_type": source_type, **version_params,
+                "qvec": qvec, "k": top_k, "source_type": source_type, "document_ids": document_ids, **version_params,
             })).mappings().all()
             hits = [dict(r) for r in rows]
         else:
@@ -245,7 +248,7 @@ async def search(
                     text(sql),
                     {
                         "qvec": qvec, "tsq": or_tsquery, "k": top_k,
-                        "source_type": source_type, **version_params,
+                        "source_type": source_type, "document_ids": document_ids, **version_params,
                     }
                 )).mappings().all()
                 hits = [dict(r) for r in rows]
@@ -264,7 +267,7 @@ async def search(
                 LIMIT :k
                 """
                 rows = (await sess.execute(text(fallback_sql), {
-                    "qvec": qvec, "k": top_k, "source_type": source_type, **version_params,
+                    "qvec": qvec, "k": top_k, "source_type": source_type, "document_ids": document_ids, **version_params,
                 })).mappings().all()
                 hits = [dict(r) for r in rows]
 
@@ -285,6 +288,7 @@ async def search(
                     "lo": lo,
                     "hi": hi,
                     "source_type": source_type,
+                    "document_ids": document_ids,
                     **version_params,
                 }
                 section_clause = ""
@@ -663,6 +667,7 @@ async def search(
                     {
                         "ccids": contrast_cids,
                         "source_type": source_type,
+                        "document_ids": document_ids,
                         **version_params,
                     }
                 )).mappings().all()

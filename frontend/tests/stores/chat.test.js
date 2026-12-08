@@ -70,6 +70,34 @@ describe('Chat Store', () => {
     expect(result).toEqual(mockResponse.data)
   })
 
+  it('askQuestion sends the selected course and defaults ontology mode to off', async () => {
+    api.post.mockResolvedValue({
+      data: { session_id: 'sess-course', answer: 'answer', sources: [] }
+    })
+
+    await store.askQuestion('question', ['doc-1'], null, { courseSpaceId: 'course-1' })
+
+    expect(api.post).toHaveBeenCalledWith(
+      '/chat/ask',
+      expect.objectContaining({
+        course_space_id: 'course-1',
+        ontology_mode: 'off'
+      })
+    )
+  })
+
+  it('askQuestion omits course_space_id when no course is selected', async () => {
+    api.post.mockResolvedValue({
+      data: { session_id: 'sess-no-course', answer: 'answer', sources: [] }
+    })
+
+    await store.askQuestion('question', ['doc-1'])
+
+    const body = api.post.mock.calls[0][1]
+    expect(body).not.toHaveProperty('course_space_id')
+    expect(body.ontology_mode).toBe('off')
+  })
+
   it('clearMessages resets messages array', () => {
     store.messages.value = [
       { id: 1, role: 'user', content: 'hello' },
@@ -173,7 +201,13 @@ describe('Chat Store', () => {
     })
     localStorage.setItem('token', 'tok')
 
-    await store.askQuestionStream('你好', [])
+    await store.askQuestionStream('你好', [], null, 'fast', [], undefined, {
+      courseSpaceId: 'course-1'
+    })
+
+    const requestBody = JSON.parse(global.fetch.mock.calls[0][1].body)
+    expect(requestBody.course_space_id).toBe('course-1')
+    expect(requestBody.ontology_mode).toBe('off')
 
     const assistant = store.messages.find(m => m.role === 'assistant')
     expect(assistant).toBeTruthy()

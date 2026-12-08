@@ -195,6 +195,22 @@ async def _do_generate_quiz(
         )
 
     await db.commit()
+    from app.ontology.entity_links import link_asset
+
+    course_space_id = (
+        await db.execute(
+            select(Document.course_space_id).where(Document.id == document_ids[0])
+        )
+    ).scalar_one_or_none()
+    for item in saved:
+        await link_asset(
+            db,
+            user=user,
+            course_space_id=course_space_id,
+            asset_type="quiz",
+            asset_id=item["id"],
+            text=item["question"],
+        )
     return saved
 
 

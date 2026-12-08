@@ -379,22 +379,36 @@ const documentStore = useDocumentStore()
 const courseStore = useCourseStore()
 const authStore = useAuthStore()
 const selectedDocs = ref<string[]>([])
+const selectedCourseId = ref<string | null>(null)
 
-const scopeChips = computed(() =>
-  selectedDocs.value.map(id => {
-    const doc = documentStore.documents?.find(d => d.id === id)
-    return {
+const scopeChips = computed(() => {
+  const chips: { key: string; kind: 'course' | 'doc'; id: string; label: string }[] = []
+  if (selectedCourseId.value) {
+    const course = courseStore.courses?.find(item => item.id === selectedCourseId.value)
+    chips.push({
+      key: `course:${selectedCourseId.value}`,
+      kind: 'course',
+      id: selectedCourseId.value,
+      label: course?.name || selectedCourseId.value,
+    })
+  }
+  for (const id of selectedDocs.value) {
+    const doc = documentStore.documents?.find(item => item.id === id)
+    chips.push({
       key: `doc:${id}`,
-      kind: 'doc' as const,
+      kind: 'doc',
       id,
       label: doc?.filename || id,
-    }
-  })
-)
+    })
+  }
+  return chips
+})
 
 function removeScope(chip: { kind: string; id: string }): void {
   if (chip.kind === 'doc') {
     selectedDocs.value = selectedDocs.value.filter(x => x !== chip.id)
+  } else if (chip.kind === 'course') {
+    selectedCourseId.value = null
   }
 }
 
@@ -404,6 +418,7 @@ async function addScope(chip: { kind: string; id: string }): Promise<void> {
   }
   // 课程维度：选中课程下 ready 文档一并纳入范围
   if (chip.kind === 'course') {
+    selectedCourseId.value = chip.id
     try {
       const docs = await courseStore.fetchCourseDocuments(chip.id)
       const courseDocs = (docs || []).filter(d => d.status === 'ready').map(d => d.id)
@@ -795,7 +810,13 @@ async function handleSend(content: string, modelOverride?: string): Promise<void
   const attachmentIds = collectReadyAttachmentIds()
   // 启动流式但不等结束：立刻让「刚发出的 user + 占位回答」进入可视区
   const streamPromise = chatStore.askQuestionStream(
-    content, selectedDocs.value, null, researchMode.value, attachmentIds, modelOverride
+    content,
+    selectedDocs.value,
+    null,
+    researchMode.value,
+    attachmentIds,
+    modelOverride,
+    { courseSpaceId: selectedCourseId.value, ontologyMode: 'off' }
   )
   void nextTick().then(() => {
     forceScrollToBottom()
