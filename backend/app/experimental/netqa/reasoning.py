@@ -38,200 +38,15 @@ from collections import defaultdict, deque
 from collections.abc import Iterable
 from typing import Any
 
+from app.ontology.constraints import (
+    SOLVES_PROBLEM_RANGE_TYPE,
+    check_acyclic_and_asymmetric,
+    check_property_disjointness,
+    check_value_range_constraint,
+    validate_all_constraints,
+)
+
 logger = logging.getLogger(__name__)
-
-#: C1：solvesProblem 的合法目标类型。
-SOLVES_PROBLEM_RANGE_TYPE = "STATE"
-
-
-def _norm_type(value: Any) -> str:
-    return str(value or "").strip().upper()
-
-
-# ── C1 值域类型约束 ────────────────────────────────────────────────
-
-
-def check_value_range_constraint(
-    relations: Iterable[dict[str, Any]],
-    concepts_by_id: dict[str, dict[str, Any]],
-) -> dict[str, Any]:
-    """C1：solvesProblem 的目标必须是 State 类型个体。
-
-    违反即建模错误——把协议/算法误当成异常状态挂上去，
-    会让 R3 推理产出无意义的排障边。
-    """
-    violations: list[dict[str, Any]] = []
-    checked = 0
-    for r in relations:
-        if r.get("relation_type") != "SolvesProblem":
-            continue
-        checked += 1
-        target = concepts_by_id.get(r.get("target_id") or "")
-        if target is None:
-            violations.append({**r, "reason": "target_concept_missing"})
-            continue
-        t = _norm_type(target.get("type"))
-        if t != SOLVES_PROBLEM_RANGE_TYPE:
-            violations.append({**r, "reason": "target_not_state", "target_type": t})
-    return {
-        "rule": "C1",
-        "checked": checked,
-        "violations": violations,
-        "passed": not violations,
-    }
-
-
-# ── C2 强先修反对称 + 无环 ────────────────────────────────────────
-
-
-def _build_directed_graph(
-    relations: Iterable[dict[str, Any]],
-    relation_type: str = "PrerequisiteOf",
-    strong_only: bool = True,
-) -> dict[str, set[str]]:
-    """建有向图：source -> {targets}。
-
-    strong_only=True 只收 strength=strong 的边——C2 管的是强先修，
-    （弱边本就允许成环，它们在 adjudicate 阶段会被处置）。
-    """
-    graph: dict[str, set[str]] = defaultdict(set)
-    for r in relations:
-        if r.get("relation_type") != relation_type:
-            continue
-        if strong_only and (r.get("strength") or "") != "strong":
-            continue
-        src = r.get("source_id") or ""
-        tgt = r.get("target_id") or ""
-        if src and tgt and src != tgt:
-            graph[src].add(tgt)
-            graph.setdefault(tgt, set())
-    return dict(graph)
-
-
-def find_cycles_kahn(graph: dict[str, set[str]]) -> list[list[str]]:
-    """Kahn 拓扑排序找环。返回环上节点列表（可能多个）。
-
-    与 ontology.py 的 find_cycles 同算法，但这里独立实现，
-    因为约束校验要能对「任意关系子集」跑（不只全量）。
-    """
-    indeg: dict[str, int] = {n: 0 for n in graph}
-    for src, tgts in graph.items():
-        for t in tgts:
-            indeg[t] = indeg.get(t, 0) + 1
-
-    queue = deque(sorted(n for n, d in indeg.items() if d == 0))
-    visited = 0
-    while queue:
-        n = queue.popleft()
-        visited += 1
-        for t in sorted(graph.get(n, ())):
-            indeg[t] -= 1
-            if indeg[t] == 0:
-                queue.append(t)
-
-    if visited == len(indeg):
-        return []
-    remaining = sorted(n for n, d in indeg.items() if d > 0)
-    return [remaining] if remaining else []
-
-
-def check_acyclic_and_asymmetric(
-    relations: Iterable[dict[str, Any]],
-) -> dict[str, Any]:
-    """C2：强先修必须反对称且无环。
-
-    两项都查：
-    * 反对称——存在 (x,y) 又存在 (y,x) 即违反（这是 2-环，Kahn 也会抓到，
-      但单独报出来更利于人工定位「到底哪一对写反了」）；
-    * 无环——Kahn 检出所有无法消解的节点。
-    """
-    rels = list(relations)
-    strong = [r for r in rels if (r.get("strength") or "") == "strong"]
-
-    asymmetric_violations: list[dict[str, Any]] = []
-    seen: set[tuple[str, str]] = set()
-    for r in strong:
-        if r.get("relation_type") != "PrerequisiteOf":
-            continue
-        pair = (r.get("source_id") or "", r.get("target_id") or "")
-        if (pair[1], pair[0]) in seen:
-            asymmetric_violations.append({**r, "reason": "asymmetric_violation"})
-        seen.add(pair)
-
-    graph = _build_directed_graph(strong, "PrerequisiteOf", strong_only=True)
-    cycles = find_cycles_kahn(graph)
-
-    violations = asymmetric_violations + [
-        {"reason": "cycle", "nodes": c} for c in cycles
-    ]
-    return {
-        "rule": "C2",
-        "checked": len(strong),
-        "asymmetric_violations": asymmetric_violations,
-        "cycles": cycles,
-        "violations": violations,
-        "passed": not violations,
-    }
-
-
-# ── C3 先修与对比不相交 ───────────────────────────────────────────
-
-
-def check_property_disjointness(
-    relations: Iterable[dict[str, Any]],
-) -> dict[str, Any]:
-    """C3：同一概念对不能既是强先修又是易混对比。
-
-    逻辑冲突——纵向的「必须先学」与横向的「容易混淆」互斥，
-    同时挂上说明抽取阶段把关系类型判错了。
-    """
-    prereq: set[tuple[str, str]] = set()
-    contrast: set[tuple[str, str]] = set()
-    for r in relations:
-        rt = r.get("relation_type")
-        pair = (r.get("source_id") or "", r.get("target_id") or "")
-        if rt == "PrerequisiteOf" and (r.get("strength") or "") == "strong":
-            prereq.add(pair)
-        elif rt == "ContrastsWith":
-            # 对比是对称的，两个方向都算冲突
-            contrast.add(pair)
-            contrast.add((pair[1], pair[0]))
-
-    conflicts = sorted(prereq & contrast)
-    violations = [
-        {"source_id": s, "target_id": t, "reason": "prereq_and_contrast"}
-        for s, t in conflicts
-    ]
-    return {
-        "rule": "C3",
-        "checked": len(prereq) + len(contrast),
-        "conflicts": conflicts,
-        "violations": violations,
-        "passed": not violations,
-    }
-
-
-def validate_all_constraints(
-    relations: Iterable[dict[str, Any]],
-    concepts_by_id: dict[str, dict[str, Any]],
-) -> dict[str, Any]:
-    """跑齐 C1-C3，返回汇总。
-
-    这是 Stage 2 验收门禁「C1-C3 违例数为 0」的入口。
-    """
-    rels = list(relations)
-    results = [
-        check_value_range_constraint(rels, concepts_by_id),
-        check_acyclic_and_asymmetric(rels),
-        check_property_disjointness(rels),
-    ]
-    total_violations = sum(len(r["violations"]) for r in results)
-    return {
-        "rules": results,
-        "total_violations": total_violations,
-        "passed": total_violations == 0,
-    }
-
 
 # ── R1 易混对比对称补全 ───────────────────────────────────────────
 
@@ -268,17 +83,19 @@ def infer_contrast_symmetry(
         if rev in existing or rev in seen:
             continue
         seen.add(rev)
-        inferred.append({
-            "source_id": t,
-            "target_id": s,
-            "relation_type": "ContrastsWith",
-            "strength": r.get("strength") or "weak",
-            "status": "inferred",
-            "confidence": float(r.get("confidence") or 0.0),
-            "signal": "r1_symmetry",
-            "evidence_chunk_ids": list(r.get("evidence_chunk_ids") or []),
-            "derived_from": r.get("id") or f"{s}->{t}",
-        })
+        inferred.append(
+            {
+                "source_id": t,
+                "target_id": s,
+                "relation_type": "ContrastsWith",
+                "strength": r.get("strength") or "weak",
+                "status": "inferred",
+                "confidence": float(r.get("confidence") or 0.0),
+                "signal": "r1_symmetry",
+                "evidence_chunk_ids": list(r.get("evidence_chunk_ids") or []),
+                "derived_from": r.get("id") or f"{s}->{t}",
+            }
+        )
     return inferred
 
 
@@ -344,20 +161,20 @@ def infer_prerequisite_transitivity(
                     continue
                 seen.add(pair)
                 src_edge = edge_meta.get((node, nxt), {})
-                inferred.append({
-                    "source_id": start,
-                    "target_id": nxt,
-                    "relation_type": "ancestralPrerequisiteOf",
-                    "strength": "weak",
-                    "status": "inferred",
-                    "confidence": round(
-                        float(src_edge.get("confidence") or 0.0) * 0.9, 4
-                    ),
-                    "signal": "r2_transitivity",
-                    "hops": nd,
-                    "evidence_chunk_ids": list(src_edge.get("evidence_chunk_ids") or []),
-                    "derived_from": f"{node}->{nxt}",
-                })
+                inferred.append(
+                    {
+                        "source_id": start,
+                        "target_id": nxt,
+                        "relation_type": "ancestralPrerequisiteOf",
+                        "strength": "weak",
+                        "status": "inferred",
+                        "confidence": round(float(src_edge.get("confidence") or 0.0) * 0.9, 4),
+                        "signal": "r2_transitivity",
+                        "hops": nd,
+                        "evidence_chunk_ids": list(src_edge.get("evidence_chunk_ids") or []),
+                        "derived_from": f"{node}->{nxt}",
+                    }
+                )
     return inferred
 
 
@@ -412,17 +229,19 @@ def infer_mitigation_chain(
                 evidence = list(e1.get("evidence_chunk_ids") or []) + list(
                     e2.get("evidence_chunk_ids") or []
                 )
-                inferred.append({
-                    "source_id": mechanism,
-                    "target_id": state,
-                    "relation_type": "mitigatesState",
-                    "strength": "weak",
-                    "status": "inferred",
-                    "confidence": round(conf, 4),
-                    "signal": "r3_mitigation_chain",
-                    "evidence_chunk_ids": evidence[:10],
-                    "derived_from": f"{mechanism}->{algo}->{state}",
-                })
+                inferred.append(
+                    {
+                        "source_id": mechanism,
+                        "target_id": state,
+                        "relation_type": "mitigatesState",
+                        "strength": "weak",
+                        "status": "inferred",
+                        "confidence": round(conf, 4),
+                        "signal": "r3_mitigation_chain",
+                        "evidence_chunk_ids": evidence[:10],
+                        "derived_from": f"{mechanism}->{algo}->{state}",
+                    }
+                )
     return inferred
 
 
@@ -464,4 +283,3 @@ def reasoning_report(
         "inferred_counts": inferred_counts,
         "inferred_total": sum(inferred_counts.values()),
     }
-

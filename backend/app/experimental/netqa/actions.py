@@ -22,7 +22,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import ExpNetqaActionLog, User
 from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
-from app.experimental.netqa.ontology import find_cycles
+from app.ontology.constraints import (
+    RULE_VERSIONS,
+    validate_c1,
+    validate_c2,
+    validate_c3,
+    validate_concept_type_change,
+)
 
 
 class ActionError(Exception):
@@ -51,7 +57,7 @@ async def write_audit(
         action_type=action_type,
         target_type=target_type,
         target_id=target_id,
-        payload=payload or {},
+        payload={**(payload or {}), "constraint_versions": dict(RULE_VERSIONS)},
         validation_passed=validation_passed,
         error_msg=error_msg,
     )
@@ -78,34 +84,36 @@ async def _concept_type_map(db: AsyncSession, ids: list[str]) -> dict[str, str]:
 
 async def _active_prereq_relations(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(
-            select(
-                ExpNetqaRelation.source_id,
-                ExpNetqaRelation.target_id,
-                ExpNetqaRelation.relation_type,
-                ExpNetqaRelation.strength,
-                ExpNetqaRelation.confidence,
-            ).where(
-                ExpNetqaRelation.status == "active",
-                ExpNetqaRelation.relation_type == "PrerequisiteOf",
+        (
+            await db.execute(
+                select(
+                    ExpNetqaRelation.source_id,
+                    ExpNetqaRelation.target_id,
+                    ExpNetqaRelation.relation_type,
+                    ExpNetqaRelation.strength,
+                    ExpNetqaRelation.confidence,
+                ).where(
+                    ExpNetqaRelation.status == "active",
+                    ExpNetqaRelation.relation_type == "PrerequisiteOf",
+                )
             )
         )
-    ).mappings().all()
+        .mappings()
+        .all()
+    )
     return [dict(r) for r in rows]
 
 
-async def check_c1(  # SolvesProblem 的 range 必须是 State
-    db: AsyncSession, relation_type: str, target_id: str
-) -> str | None:
+async def check_c1(db: AsyncSession, relation_type: str, target_id: str) -> str | None:
     if relation_type != "SolvesProblem":
         return None
-    target_type = (await _concept_type_map(db, [target_id])).get(target_id)
-    if target_type != "STATE":
-        return f"C1 违例：SolvesProblem 的目标必须是 State 概念（当前 {target_id}={target_type}）"
-    return None
+    return validate_c1(
+        {"relation_type": relation_type, "target_id": target_id},
+        await _concept_type_map(db, [target_id]),
+    )
 
 
-async def check_c3(  # 同一对概念不得同时 active ContrastsWith 与 PrerequisiteOf
+async def check_c3(
     db: AsyncSession,
     source_id: str,
     target_id: str,
@@ -113,29 +121,37 @@ async def check_c3(  # 同一对概念不得同时 active ContrastsWith 与 Prer
     candidate_type: str | None = None,
 ) -> str | None:
     rows = (
-        await db.execute(
-            select(ExpNetqaRelation.relation_type).where(
-                ExpNetqaRelation.status == "active",
-                or_(
-                    and_(
-                        ExpNetqaRelation.source_id == source_id,
-                        ExpNetqaRelation.target_id == target_id,
+        (
+            await db.execute(
+                select(
+                    ExpNetqaRelation.source_id,
+                    ExpNetqaRelation.target_id,
+                    ExpNetqaRelation.relation_type,
+                ).where(
+                    ExpNetqaRelation.status == "active",
+                    or_(
+                        and_(
+                            ExpNetqaRelation.source_id == source_id,
+                            ExpNetqaRelation.target_id == target_id,
+                        ),
+                        and_(
+                            ExpNetqaRelation.source_id == target_id,
+                            ExpNetqaRelation.target_id == source_id,
+                        ),
                     ),
-                    and_(
-                        ExpNetqaRelation.source_id == target_id,
-                        ExpNetqaRelation.target_id == source_id,
-                    ),
-                ),
-                ExpNetqaRelation.relation_type.in_(["ContrastsWith", "PrerequisiteOf"]),
+                    ExpNetqaRelation.relation_type.in_(["ContrastsWith", "PrerequisiteOf"]),
+                )
             )
         )
-    ).scalars().all()
-    types = set(rows)
-    if candidate_type in ("ContrastsWith", "PrerequisiteOf"):
-        types.add(candidate_type)
-    if "ContrastsWith" in types and "PrerequisiteOf" in types:
-        return "C3 违例：同一对概念不可同时存在 active 的 ContrastsWith 与 PrerequisiteOf"
-    return None
+        .mappings()
+        .all()
+    )
+    candidate = {
+        "source_id": source_id,
+        "target_id": target_id,
+        "relation_type": candidate_type,
+    }
+    return validate_c3([dict(row) for row in rows], candidate)
 
 
 async def check_c2_no_cycle(
@@ -143,18 +159,7 @@ async def check_c2_no_cycle(
     *,
     candidate: dict[str, Any] | None = None,
 ) -> str | None:
-    """C2：强先修关系必须无环。candidate 为拟新增/激活的强先修边。
-
-    注意：find_cycles 只把 strength=='strong' 且 relation_type=='PrerequisiteOf'
-    的边纳入图，weak 先修或无 strength 的边不参与。
-    """
-    rels = await _active_prereq_relations(db)
-    if candidate:
-        rels.append(candidate)
-    cycles = find_cycles(rels)
-    if cycles:
-        return f"C2 违例：强先修关系成环 {cycles[0]}"
-    return None
+    return validate_c2(await _active_prereq_relations(db), candidate)
 
 
 # ── A1 · ReviewRelationAction ─────────────────────────────────────────────
@@ -170,9 +175,13 @@ async def review_relation_action(
 ) -> dict[str, Any]:
     if action not in ("approve", "reject", "defer"):
         await write_audit(
-            db, actor=actor, action_type="ReviewRelationAction",
-            target_type="relation", target_id=relation_id,
-            payload={"action": action}, validation_passed=False,
+            db,
+            actor=actor,
+            action_type="ReviewRelationAction",
+            target_type="relation",
+            target_id=relation_id,
+            payload={"action": action},
+            validation_passed=False,
             error_msg="非法审核动作",
         )
         raise ActionError("非法审核动作（approve/reject/defer）")
@@ -180,9 +189,14 @@ async def review_relation_action(
     rel = await db.get(ExpNetqaRelation, relation_id)
     if rel is None:
         await write_audit(
-            db, actor=actor, action_type="ReviewRelationAction",
-            target_type="relation", target_id=relation_id,
-            payload={"action": action}, validation_passed=False, error_msg="关系不存在",
+            db,
+            actor=actor,
+            action_type="ReviewRelationAction",
+            target_type="relation",
+            target_id=relation_id,
+            payload={"action": action},
+            validation_passed=False,
+            error_msg="关系不存在",
         )
         return {"ok": False, "reason": "not_found"}
 
@@ -190,9 +204,7 @@ async def review_relation_action(
     if action == "approve":
         err = await check_c1(db, rel.relation_type, rel.target_id)
         if err is None:
-            err = await check_c3(
-                db, rel.source_id, rel.target_id, candidate_type=rel.relation_type
-            )
+            err = await check_c3(db, rel.source_id, rel.target_id, candidate_type=rel.relation_type)
         if err is None and rel.strength == "strong" and rel.relation_type == "PrerequisiteOf":
             err = await check_c2_no_cycle(
                 db,
@@ -206,9 +218,14 @@ async def review_relation_action(
             )
         if err is not None:
             await write_audit(
-                db, actor=actor, action_type="ReviewRelationAction",
-                target_type="relation", target_id=relation_id,
-                payload={"action": action}, validation_passed=False, error_msg=err,
+                db,
+                actor=actor,
+                action_type="ReviewRelationAction",
+                target_type="relation",
+                target_id=relation_id,
+                payload={"action": action},
+                validation_passed=False,
+                error_msg=err,
             )
             raise ActionError(err)
 
@@ -227,9 +244,13 @@ async def review_relation_action(
     invalidate_concept_index("db")
 
     await write_audit(
-        db, actor=actor, action_type="ReviewRelationAction",
-        target_type="relation", target_id=relation_id,
-        payload={"action": action, "new_status": new_status}, validation_passed=True,
+        db,
+        actor=actor,
+        action_type="ReviewRelationAction",
+        target_type="relation",
+        target_id=relation_id,
+        payload={"action": action, "new_status": new_status},
+        validation_passed=True,
     )
     return {"ok": True, "id": relation_id, "action": action, "new_status": new_status}
 
@@ -249,10 +270,14 @@ async def curate_concept_action(
     concept = await db.get(ExpNetqaConcept, concept_id)
     if concept is None:
         await write_audit(
-            db, actor=actor, action_type="CurateConceptAction",
-            target_type="concept", target_id=concept_id,
+            db,
+            actor=actor,
+            action_type="CurateConceptAction",
+            target_type="concept",
+            target_id=concept_id,
             payload={"concept_type": concept_type, "status": status},
-            validation_passed=False, error_msg="概念不存在",
+            validation_passed=False,
+            error_msg="概念不存在",
         )
         return {"ok": False, "reason": "not_found"}
 
@@ -261,32 +286,51 @@ async def curate_concept_action(
         valid_types = {"CONCEPT", "ALGORITHM", "HARDWARE", "DATASTRUCTURE", "STATE"}
         if concept_type not in valid_types:
             await write_audit(
-                db, actor=actor, action_type="CurateConceptAction",
-                target_type="concept", target_id=concept_id,
-                payload={"concept_type": concept_type}, validation_passed=False,
+                db,
+                actor=actor,
+                action_type="CurateConceptAction",
+                target_type="concept",
+                target_id=concept_id,
+                payload={"concept_type": concept_type},
+                validation_passed=False,
                 error_msg=f"非法概念类型：{concept_type}",
             )
             raise ActionError(f"非法概念类型：{concept_type}")
         # C1 前置护栏：先校验再改（避免「先改后回滚」导致 ORM 对象过期 / 异步 IO 失效）
-        if concept_type != "STATE":
-            bad = (
+        incoming = (
+            (
                 await db.execute(
-                    select(ExpNetqaRelation.id).where(
+                    select(
+                        ExpNetqaRelation.source_id,
+                        ExpNetqaRelation.target_id,
+                        ExpNetqaRelation.relation_type,
+                        ExpNetqaRelation.status,
+                    ).where(
                         ExpNetqaRelation.status == "active",
                         ExpNetqaRelation.relation_type == "SolvesProblem",
                         ExpNetqaRelation.target_id == concept_id,
                     )
                 )
-            ).scalars().all()
-            if bad:
-                msg = "C1 违例：该概念被 active SolvesProblem 指向，必须保持 State 类型"
-                await write_audit(
-                    db, actor=actor, action_type="CurateConceptAction",
-                    target_type="concept", target_id=concept_id,
-                    payload={"concept_type": concept_type}, validation_passed=False,
-                    error_msg=msg,
-                )
-                raise ActionError(msg)
+            )
+            .mappings()
+            .all()
+        )
+        msg = validate_concept_type_change(
+            [dict(row) for row in incoming], concept_id, concept_type
+        )
+        if msg is not None:
+            await write_audit(
+                db,
+                actor=actor,
+                action_type="CurateConceptAction",
+                target_type="concept",
+                target_id=concept_id,
+                payload={"concept_type": concept_type},
+                validation_passed=False,
+                error_msg=msg,
+            )
+            raise ActionError(msg)
+
         concept.concept_type = concept_type
         payload["concept_type"] = concept_type
 
@@ -296,9 +340,13 @@ async def curate_concept_action(
     if status is not None:
         if status not in ("active", "pending", "rejected"):
             await write_audit(
-                db, actor=actor, action_type="CurateConceptAction",
-                target_type="concept", target_id=concept_id,
-                payload={"status": status}, validation_passed=False,
+                db,
+                actor=actor,
+                action_type="CurateConceptAction",
+                target_type="concept",
+                target_id=concept_id,
+                payload={"status": status},
+                validation_passed=False,
                 error_msg="非法概念状态",
             )
             raise ActionError("非法概念状态（active/pending/rejected）")
@@ -312,9 +360,13 @@ async def curate_concept_action(
     invalidate_concept_index("db")
 
     await write_audit(
-        db, actor=actor, action_type="CurateConceptAction",
-        target_type="concept", target_id=concept_id,
-        payload=payload, validation_passed=True,
+        db,
+        actor=actor,
+        action_type="CurateConceptAction",
+        target_type="concept",
+        target_id=concept_id,
+        payload=payload,
+        validation_passed=True,
     )
     return {"ok": True, "id": concept_id, "curated": payload}
 
@@ -353,21 +405,26 @@ async def propose_and_approve_tbox_action(
         )
     except tbox_service.TboxValidationError as exc:
         await write_audit(
-            db, actor=actor, action_type="ProposeAndApproveTBoxAction",
-            target_type="tbox_extension", target_id=code_name,
-            payload={"kind": kind, "code_name": code_name}, validation_passed=False,
+            db,
+            actor=actor,
+            action_type="ProposeAndApproveTBoxAction",
+            target_type="tbox_extension",
+            target_id=code_name,
+            payload={"kind": kind, "code_name": code_name},
+            validation_passed=False,
             error_msg=str(exc),
         )
         raise ActionError(str(exc)) from exc
 
     if auto_approve:
-        await tbox_service.review_extension(
-            db, ext.id, action="approve", reviewer_id=actor.id
-        )
+        await tbox_service.review_extension(db, ext.id, action="approve", reviewer_id=actor.id)
 
     await write_audit(
-        db, actor=actor, action_type="ProposeAndApproveTBoxAction",
-        target_type="tbox_extension", target_id=ext.id,
+        db,
+        actor=actor,
+        action_type="ProposeAndApproveTBoxAction",
+        target_type="tbox_extension",
+        target_id=ext.id,
         payload={"kind": kind, "code_name": code_name, "auto_approve": auto_approve},
         validation_passed=True,
     )
@@ -388,9 +445,13 @@ async def publish_ontology_action(db: AsyncSession, *, actor: User) -> dict[str,
     violations = _extract_violations(report)
     if violations:
         await write_audit(
-            db, actor=actor, action_type="PublishOntologyAction",
-            target_type="ontology", target_id=None,
-            payload={"violations": violations[:10]}, validation_passed=False,
+            db,
+            actor=actor,
+            action_type="PublishOntologyAction",
+            target_type="ontology",
+            target_id=None,
+            payload={"violations": violations[:10]},
+            validation_passed=False,
             error_msg="本体约束未通过，已阻止发布",
         )
         raise ActionError("本体存在 C1-C3 违例，已阻止发布：" + "；".join(violations[:3]))
@@ -405,16 +466,23 @@ async def publish_ontology_action(db: AsyncSession, *, actor: User) -> dict[str,
         sync_res = await netqa_service.sync_ontology_to_neo4j(db)
     except Exception as exc:  # 导出/同步失败不改变「校验已过」的事实，但审计留痕
         await write_audit(
-            db, actor=actor, action_type="PublishOntologyAction",
-            target_type="ontology", target_id=None,
-            payload={"export": export_res}, validation_passed=False,
+            db,
+            actor=actor,
+            action_type="PublishOntologyAction",
+            target_type="ontology",
+            target_id=None,
+            payload={"export": export_res},
+            validation_passed=False,
             error_msg=f"发布导出/同步失败：{exc}",
         )
         raise ActionError(f"本体发布导出/同步失败：{exc}") from exc
 
     await write_audit(
-        db, actor=actor, action_type="PublishOntologyAction",
-        target_type="ontology", target_id=None,
+        db,
+        actor=actor,
+        action_type="PublishOntologyAction",
+        target_type="ontology",
+        target_id=None,
         payload={
             "export_ok": bool(export_res.get("ok")),
             "neo4j": sync_res.get("status") or sync_res.get("reason"),
@@ -485,8 +553,11 @@ async def ask_and_log_qa_action(
         latency_ms=latency_ms,
     )
     await write_audit(
-        db, actor=actor, action_type="AskAndLogQAAction",
-        target_type="qa_log", target_id=row.id,
+        db,
+        actor=actor,
+        action_type="AskAndLogQAAction",
+        target_type="qa_log",
+        target_id=row.id,
         payload={"mode": mode, "llm_only": llm_only, "query": query[:200]},
         validation_passed=True,
     )
@@ -510,17 +581,25 @@ async def submit_quiz_and_track_action(
         res = await quiz_service.submit_answer(db, actor, quiz_id, user_answer)
     except Exception as exc:
         await write_audit(
-            db, actor=actor, action_type="SubmitQuizAndTrackAction",
-            target_type="quiz", target_id=quiz_id,
-            payload={"user_answer": user_answer[:200]}, validation_passed=False,
+            db,
+            actor=actor,
+            action_type="SubmitQuizAndTrackAction",
+            target_type="quiz",
+            target_id=quiz_id,
+            payload={"user_answer": user_answer[:200]},
+            validation_passed=False,
             error_msg=str(exc),
         )
         raise
 
     await write_audit(
-        db, actor=actor, action_type="SubmitQuizAndTrackAction",
-        target_type="quiz", target_id=quiz_id,
-        payload={"is_correct": res.get("is_correct")}, validation_passed=True,
+        db,
+        actor=actor,
+        action_type="SubmitQuizAndTrackAction",
+        target_type="quiz",
+        target_id=quiz_id,
+        payload={"is_correct": res.get("is_correct")},
+        validation_passed=True,
     )
     return res
 
