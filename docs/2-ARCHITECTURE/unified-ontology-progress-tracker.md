@@ -9,7 +9,7 @@
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
 | **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**10 / 10**（100%）｜Wave 2 推荐衔接：**0 / 4**（0%，进行中）｜Wave 3 远期可选：**0 / 3**（0%，延后） |
+| **总体进度** | Wave 1 核心必做：**10 / 10**（100%）｜Wave 2 推荐衔接：**2 / 4**（50%，进行中）｜Wave 3 远期可选：**0 / 3**（0%，延后） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -38,7 +38,7 @@
 | **Wave 1 · Phase 0**（基线与观测） | 3 | 3 | ✅ | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 标准图 succeeded、双组基线落盘、Gate 0 全量通过 |
 | **Wave 1 · Phase 1**（最小元模型内核） | 3 | 3 | ✅ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 双 Profile 真库冒烟通过，Gate 1 全量通过 |
 | **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 4 | ✅ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 通过；A/B 与五红线证据见 §2.2 / §4 |
-| **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | 🔄 | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
+| **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 2 | 🔄 | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
 | **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 0 | ⏸️ | 8 节点表达式 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环被静态拦截且运行时 `cascade_depth <= 2` 熔断 | 远期可选 |
 
 ---
@@ -130,8 +130,8 @@
 
 | 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
 |---|---|---|---|---|
-| **Step 3.1** | `metrics_registry.py` + `GET /api/metrics/catalog` + 改造 3 处服务 | ⏸️ | 6 个核心指标显式声明 `grain / fanout_policy / freshness_sla`；`weak_alerts` 消除 `Quiz.concept_ids` 扇出虚高且输出 `quiz_distinct_count`；`MetricResult` 携带 `data_as_of` / `freshness_ok` / `visibility_scope` | `commit:` <br>`files:` <br>`evidence:` |
-| **Step 3.2** | `policy.py` + A1 关系审核对象级权限单点试点 | ⏸️ | 开关 `ONTOLOGY_OBJECT_POLICY_ENABLED`（默认 `False`）；新增产品审核端点 `PATCH /api/courses/{id}/ontology/relations/review`；同一关系对象经实验/教师/产品 3 入口调用权限判定 100% 一致，拦截均落 `validation_passed=False` 审计 | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 3.1** | `metrics_registry.py` + `GET /api/metrics/catalog` + 改造 3 处服务 | ✅ | 6 个核心指标显式声明 `grain / fanout_policy / freshness_sla`；`weak_alerts` 消除 `Quiz.concept_ids` 扇出虚高且输出 `quiz_distinct_count`；`MetricResult` 携带 `data_as_of` / `freshness_ok` / `visibility_scope` | `commit: cd8adb2007137571806707095516330754019d57`<br>`files: metrics_registry.py + api/metrics.py + analysis/dual_role/course_ontology services`<br>`evidence: 6 个指标注册/catalog/freshness/JSON/三处消费测试 6 passed；Quiz 概念 distinct 后按 1/k 分摊；ruff/mypy 0。` |
+| **Step 3.2** | `policy.py` + A1 关系审核对象级权限单点试点 | ✅ | 开关 `ONTOLOGY_OBJECT_POLICY_ENABLED`（默认 `False`）；新增产品审核端点 `PATCH /api/courses/{id}/ontology/relations/review`；同一关系对象经实验/教师/产品 3 入口调用权限判定 100% 一致，拦截均落 `validation_passed=False` 审计 | `commit: 23fba7120f0e2a86f03794e139a864aa26aa419f`<br>`files: policy.py + actions.py + experimental/router.py + teacher.py + course_ontology.py`<br>`evidence: 8 个专项用例通过，覆盖三入口一致/学生越权审计/owner-teacher 放行/public teacher-only/flag off 兼容/复合键隔离。` |
 | **Step 3.3** | 迁移 M3 `ontology_sync_state` + Neo4j Outbox 补偿 | ⏸️ | 开关 `ONTOLOGY_NEO4J_OUTBOX_ENABLED`（默认 `False`）；Neo4j 断连时自动入队 `ontology_neo4j_sync`（最多重试 5 次），恢复后 `ontology_neo4j_lag == 0`；未配 `NEO4J_URI` 仍优雅降级不报错 | `commit:` <br>`revision:` <br>`evidence:` |
 | **Step 3.4** | 补 2 组单测 + **Gate 3** | ⏸️ | `test_metrics_registry.py` + `test_ontology_policy_pilot.py` 全绿；全量门禁通过 | `commit:` <br>`gate3:` |
 
@@ -203,6 +203,7 @@
 |---|---|---|
 | 2026-12-08 | Step 2.3 | 完成管线/A/B API/前端/实体链接接线（commit `be03fae`）：标准课与公共课真库均产出支架上下文并保留 Top3；后端 1315 passed、前端 523 passed，静态门禁全绿。D2 镜像桥接已处置，D6 延迟待 Step 2.4 正式 A/B 验收。 |
 | 2026-12-08 | Step 2.4 | 完成双组四模式 A/B 与 Gate 2（commit `5b75782`）：修复扁平 enrichment DTO 计分、完整先修/辨析金标、按概念最高 weight 代表切片、Top3 核心优先与配对 scaffold 增益口径。最终 full 指标与 B/D/C 子集均达 Gate 2；后端 1315 passed/1 skipped/cov 78.56%，前端 523 passed，ruff/mypy 0；冻结实验计数 959/1001 不变。 |
+| 2026-12-08 | Step 3.1 / 3.2 | 完成指标语义层（commit `cd8adb2`，6 tests passed）与 A1 对象级权限试点（commit `23fba71`，8 tests passed）；6 指标 catalog 上线，Quiz 扇出去重，三审核入口权限一致。 |
 | 2026-12-08 | Step 2.2 | 完成支架引擎与增量失效（commit `faaa581`）：70/30 预算/Top3 保护、R1–R3 物化、A1/A2/A3 触发与审计指标接线；真库 std/pub 增量失效 29.88/30.04ms，均 <50ms。下一步 Step 2.3 管线与 A/B。 |
 | 2026-12-08 | Step 2.1 | 完成 M2 迁移与 ORM/开关（commit `f3817db`）：推理边与实体链接分表，概念状态/章节路径及关系审核列补齐；真库 downgrade/upgrade 往返后基础图 503/569/6707 零变化，GIN 索引存在，schema tests 4 passed。下一步 Step 2.2 支架与增量失效。 |
 | 2026-12-08 | Step 1.1 / 1.3 | 完成双 Profile 与 Gate 1（commit `aa834b1`）：标准课/公共课真库只读冒烟通过，NetQA 读取均 <80ms；`1285 passed / 1 skipped / cov 78.36%`，ruff/mypy 0。下一步 Phase 2 M2 + 支架/增量失效。 |
