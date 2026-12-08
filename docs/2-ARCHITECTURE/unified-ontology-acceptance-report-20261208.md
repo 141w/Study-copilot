@@ -36,7 +36,7 @@
 | B+D Context Recall | Pub `0.0825 → 0.3342`；Std `0.1517 → 0.1683` |
 | C 辨析配对同框率 | Pub `pair@5=0%`、`pair@context=70%` |
 | ontology P95 | Pub `64.59ms` / Std `28.42ms`，均 ≤120ms |
-| 后端测试 | `1360 passed / 1 skipped`，覆盖率 `79.10%` |
+| 后端测试 | `1362 passed / 1 skipped`，覆盖率 `79.11%` |
 | 前端测试 | `523 passed`，vue-tsc / build 通过 |
 | 静态门禁 | Ruff 0 / mypy 0 |
 | Alembic | 单头 `a6b7c8d9e0f1` |
@@ -113,7 +113,7 @@ Full 相对 Off：
 
 | 门禁 | 结果 |
 |---|---|
-| 后端全量 | `1360 passed / 1 skipped`，覆盖率 `79.10%` |
+| 后端全量 | `1362 passed / 1 skipped`，覆盖率 `79.11%` |
 | 前端全量 | `523 passed` |
 | vue-tsc | 0 errors |
 | 前端 build | 成功 |
@@ -229,3 +229,29 @@ conda run -n study-c alembic heads
 - [ ] Wave 3 延后决策确认。
 
 **当前状态：已提交验收，等待审阅确认。**
+
+---
+
+## 10. 原计划逐项复核（2026-12-08）
+
+| 原计划项 | 复核状态 | 证据 / 说明 |
+|---|---|---|
+| Step 0.1 M1 迁移 | ✅ 完成 | `d3e4f5a6b7c8`，真库升级/回滚验证 |
+| Step 0.2 主路径埋点 + 止血 | ✅ 完成 | `qa_logs`、6 个本体计数器、纠错开关门控 |
+| Step 0.3 双组基线 + Gate 0 | ✅ 完成 | 标准课 succeeded；40+20 题；基线 JSON/MD |
+| Step 1.1 最小元模型内核 | ✅ 完成 | 双 Profile、EntityURN、RelationImplementationSpec、APPLICATION 域 |
+| Step 1.2 C1–C3 唯一真源 | ✅ 完成 | reasoning/actions 委托；审计 constraint_versions |
+| Step 1.3 Gate 1 | ✅ 完成 |  metamodel/reasoning/dual-role 回归通过 |
+| Step 2.1 M2 迁移 | ✅ 完成 | inferred/entity links、状态/审核列、GIN |
+| Step 2.2 支架 + 增量失效 | ✅ 完成 | 70/30、Top-3 保护、R1–R3、A1/A2/A3、2-hop 重算 |
+| Step 2.3 管线 + 评测 + 前端 | ✅ 完成 | OntologyEnrichPlugin、A/B API、ChatView 开关、entity links |
+| Step 2.4 Gate 2 + 双组 A/B | ✅ 完成 | 四模式 A/B、严格/context 双口径、五红线、回滚 |
+| Step 3.1 指标语义层 | ✅ 完成 | 6 指标、catalog、三服务接入、freshness/fanout |
+| Step 3.2 A1 对象级权限 | ✅ 完成 | 三入口一致、学生越权审计、owner/teacher 放行 |
+| Step 3.3 Neo4j Outbox | ✅ 代码完成 | M3、worker、lag、原子游标、删边；真实 Neo4j 未配置 |
+| Step 3.4 Gate 3 | ✅ 完成 | `1362 passed / 1 skipped / 79.11%` |
+| Step 4.1 薄 IR + 影响预览 + 防环 | ⏸️ 按设计延后 | Wave 3 远期可选 |
+| Step 4.2 OntologyLookupTool | ⏸️ 按设计延后 | Wave 3 可选增强 |
+| Step 4.3 Gate 4 | ⏸️ 按设计延后 | 随 Wave 3 启动 |
+
+复核补充：原计划 §6.2 指定的 `test_ontology_dual_read_parity.py` 已补齐并通过 2 个同构/只读/开关契约用例。当前范围的 7 组专项测试文件全部存在；第 8 组 IR 测试随 Wave 3 延后。

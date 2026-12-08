@@ -143,7 +143,7 @@
 | **Step 3.1** | `metrics_registry.py` + `GET /api/metrics/catalog` + 改造 3 处服务 | ✅ | 6 个核心指标显式声明 `grain / fanout_policy / freshness_sla`；`weak_alerts` 消除 `Quiz.concept_ids` 扇出虚高且输出 `quiz_distinct_count`；`MetricResult` 携带 `data_as_of` / `freshness_ok` / `visibility_scope` | `commit: cd8adb2007137571806707095516330754019d57`<br>`files: metrics_registry.py + api/metrics.py + analysis/dual_role/course_ontology services`<br>`evidence: 6 个指标注册/catalog/freshness/JSON/三处消费测试 6 passed；Quiz 概念 distinct 后按 1/k 分摊；ruff/mypy 0。` |
 | **Step 3.2** | `policy.py` + A1 关系审核对象级权限单点试点 | ✅ | 开关 `ONTOLOGY_OBJECT_POLICY_ENABLED`（默认 `False`）；新增产品审核端点 `PATCH /api/courses/{id}/ontology/relations/review`；同一关系对象经实验/教师/产品 3 入口调用权限判定 100% 一致，拦截均落 `validation_passed=False` 审计 | `commit: 23fba7120f0e2a86f03794e139a864aa26aa419f`<br>`files: policy.py + actions.py + experimental/router.py + teacher.py + course_ontology.py`<br>`evidence: 8 个专项用例通过，覆盖三入口一致/学生越权审计/owner-teacher 放行/public teacher-only/flag off 兼容/复合键隔离。` |
 | **Step 3.3** | 迁移 M3 `ontology_sync_state` + Neo4j Outbox 补偿 | ✅ | 开关 `ONTOLOGY_NEO4J_OUTBOX_ENABLED`（默认 `False`）；Neo4j 断连时自动入队 `ontology_neo4j_sync`（最多重试 5 次），恢复后 `ontology_neo4j_lag == 0`；未配 `NEO4J_URI` 仍优雅降级不报错 | `commit: 2092f56cdd0373bdbb56e42cfe4881c50e2a102a`<br>`revision: f5a6b7c8d9e0 → e4f5a6b7c8d9`<br>`evidence: 真库 downgrade 后表不存在、upgrade 后单头 f5a6b7c8d9e0；A1/A2/A4 hooks + worker 补偿 + metrics lag；Outbox/权限/指标/动作回归 42 passed，ruff/mypy 0。` |
-| **Step 3.4** | 补 2 组单测 + **Gate 3** | ✅ | `test_metrics_registry.py` + `test_ontology_policy_pilot.py` 全绿；全量门禁通过 | `commit: 2a08f8d6842ab3cad7a12ac4cd53c6c42509aa93`<br>`gate3: 1360 passed / 1 skipped / cov 79.10%；前端 523 passed / vue-tsc 0 / build OK；ruff/mypy 0；M3+唯一约束+缓存 epoch 真库可逆。` |
+| **Step 3.4** | 补 2 组单测 + **Gate 3** | ✅ | `test_metrics_registry.py` + `test_ontology_policy_pilot.py` 全绿；全量门禁通过 | `commit: 2a08f8d6842ab3cad7a12ac4cd53c6c42509aa93`<br>`gate3: 1362 passed / 1 skipped / cov 79.11%；前端 523 passed / vue-tsc 0 / build OK；ruff/mypy 0；M3+唯一约束+缓存 epoch 真库可逆。` |
 
 ---
 
@@ -165,8 +165,8 @@
 | **Gate 0** | 2026-12-08 | `a2a725b` | 单头 `d3e4f5a6b7c8` | 0 | 0 | `1276 passed / 1 skipped / 78.32%` | `exit 0 / 0 / OK` | R4 冻结计数 `959/1001` 零漂移；R1/R2/R3/R5 无新增行为 | 开关保持 false，纠错插件关闭门控已验证 |
 | **Gate 1** | 2026-12-08 | `aa834b1` | 单头 `e4f5a6b7c8d9`（M2 文件已入链，尚未应用） | 0 | 0 | `1285 passed / 1 skipped / 78.36%` | Gate 0 通过，Phase 1 无前端改动 | R4 冻结计数 `959/1001` 零漂移；R1/R2/R3/R5 无新增运行时行为 | 所有 ontology 开关仍默认 false |
 | **Gate 2** | 2026-12-08 | `5b75782` | 单头 `e4f5a6b7c8d9` | 0 | 0 | `1315 passed / 1 skipped / 78.56%` | `523 / 0 / OK` | R1/R2 契约测试通过；R3 原子换图测试通过；R4 `959/1001` 零漂移；R5 pending/rejected 隔离测试通过 | off 回滚基线一致；6 开关默认 false |
-| **Gate 2 复审** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1360 passed / 1 skipped / 79.10%` | `523 / 0 / OK` | 严格 Top-5 四模式一致；Full context Recall Pub/Std=0.4733/0.2050；冻结 `959/1001` 零漂移 | off 回滚一致；6 开关默认 false |
-| **Gate 3** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1360 passed / 1 skipped / 79.10%` | `523 / 0 / OK` | R1–R5 全量回归通过；冻结 `959/1001` 零漂移 | 6 开关默认 false；M3/唯一约束/缓存 epoch 可逆；Outbox 未配 Neo4j 零报错 |
+| **Gate 2 复审** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1362 passed / 1 skipped / 79.11%` | `523 / 0 / OK` | 严格 Top-5 四模式一致；Full context Recall Pub/Std=0.4733/0.2050；冻结 `959/1001` 零漂移 | off 回滚一致；6 开关默认 false |
+| **Gate 3** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1362 passed / 1 skipped / 79.11%` | `523 / 0 / OK` | R1–R5 全量回归通过；冻结 `959/1001` 零漂移 | 6 开关默认 false；M3/唯一约束/缓存 epoch 可逆；Outbox 未配 Neo4j 零报错 |
 | **Gate 4** | _待填_ | | | | | | | | |
 
 > **五条红线速查（审阅必查）**：
@@ -230,7 +230,8 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
-| 2026-12-08 | 外部审阅修复 | 完成 P0–P2 整改并提交 `2a08f8d`：严格 Top-5 四模式一致，Pub Full context hit/Recall/MRR=0.850/0.4733/0.2827，Std Full context=0.550/0.2050/0.2850；ontology P95=64.59/28.42ms；后端 1360 passed/1 skipped/cov 79.10%，前端 523 passed，ruff/mypy 0；冻结 959/1001 零漂移。 |
+| 2026-12-08 | 外部审阅修复 | 完成 P0–P2 整改并提交 `2a08f8d`：严格 Top-5 四模式一致，Pub Full context hit/Recall/MRR=0.850/0.4733/0.2827，Std Full context=0.550/0.2050/0.2850；ontology P95=64.59/28.42ms；前端 523 passed，ruff/mypy 0；冻结 959/1001 零漂移。 |
+| 2026-12-08 | 原计划复核 | 补齐计划指定的 `test_ontology_dual_read_parity.py`（2 passed）；Wave 1/2 全部 Step 完成，Wave 3 按设计延后；后端全量更新为 1362 passed/1 skipped/cov 79.11%。 |
 | 2026-12-08 | Step 2.3 | 完成管线/A/B API/前端/实体链接接线（commit `be03fae`）：标准课与公共课真库均产出支架上下文并保留 Top3；后端 1315 passed、前端 523 passed，静态门禁全绿。D2 镜像桥接已处置，D6 延迟待 Step 2.4 正式 A/B 验收。 |
 | 2026-12-08 | Step 2.4 | 完成双组四模式 A/B 与 Gate 2（commit `5b75782`）：修复扁平 enrichment DTO 计分、完整先修/辨析金标、按概念最高 weight 代表切片、Top3 核心优先与配对 scaffold 增益口径。最终 full 指标与 B/D/C 子集均达 Gate 2；后端 1315 passed/1 skipped/cov 78.56%，前端 523 passed，ruff/mypy 0；冻结实验计数 959/1001 不变。 |
 | 2026-12-08 | Step 3.1 / 3.2 | 完成指标语义层（commit `cd8adb2`，6 tests passed）与 A1 对象级权限试点（commit `23fba71`，8 tests passed）；6 指标 catalog 上线，Quiz 扇出去重，三审核入口权限一致。 |

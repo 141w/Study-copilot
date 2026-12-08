@@ -533,11 +533,13 @@ cd ../frontend && npx vitest run && npx vue-tsc --noEmit && npm run build
 - [x] **交付物 2（改动清单）**：本文 **§4** 已落到文件、表、迁移、Feature Flag、验收指标与回滚方式。
 - [x] **交付物 3（观测埋点设计）**：本文 **§3 Phase 0 & §5.2** 已明确主产品检索路径写 `exp_netqa_qa_logs` 与 `metrics_counters` 字段口径。
 - [x] **交付物 4（回归红线与新增用例）**：本文 **§6.2 & §6.3** 已明确 8 组新增专项单测/契约测试与 5 条合并红线。
-- [ ] **交付物 5（接通前后 A/B 结果）**：待 Phase 0–2 编码完成后，以同问题集、同温度、同 `top_k` 在本地 PostgreSQL 实测生成 `backend/evaluation/results/ontology-ab-<YYYYMMDD>.md` 并回链至本文档。
+- [x] **交付物 5（接通前后 A/B 结果）**：已以同问题集、同温度、同 `top_k` 在本地 PostgreSQL 实测生成 `backend/evaluation/results/ontology-ab-20261208.md`，并回链至实际进度台账与验收报告。
 
 ---
 
 ## 8. 执行手册（按波次顺序施工清单）
+
+> 截至 2026-12-08：Wave 1 与 Wave 2 已全部完成并通过 Gate 2 / Gate 3；Wave 3 为远期可选，经评估延后。
 
 本节供直接落地执行使用。**每完成一个 Phase 必须先过门禁再进入下一 Phase**，且每个开关默认 `False`，确保随时可安全停下或回滚。
 
@@ -557,36 +559,36 @@ cd backend && conda run -n study-c alembic heads   # 期望仅输出 c2d3e4f5a6b
 
 ### Wave 1（核心必做：Phase 0 → Phase 1 → Phase 2）
 
-- [ ] **Step 0.1（迁移 M1）**：为 `exp_netqa_qa_logs` 增可空列 `entry_channel` / `ontology_profile` / `hit_chunk_count`，跑 `alembic upgrade head` 并验单头。
-- [ ] **Step 0.2（主路径埋点 + 止血）**：
+- [x] **Step 0.1（迁移 M1）**：为 `exp_netqa_qa_logs` 增可空列 `entry_channel` / `ontology_profile` / `hit_chunk_count`，跑 `alembic upgrade head` 并验单头。
+- [x] **Step 0.2（主路径埋点 + 止血）**：
   - `chat_service.py`（`ask_question` & `ask_question_stream`）非阻塞写 `qa_logs`（`entry_channel='product_chat'`）；
   - `metrics_counters.py` 增加本体计数器，验证 `GET /api/metrics` 返回；
   - `corrective_grade.py` 补 `if not settings.corrective_retrieval_enabled:` 门控。
-- [ ] **Step 0.3（双组基线快照落盘）**：
+- [x] **Step 0.3（双组基线快照落盘）**：
   - 选定/新建 1 门 `standard` 课程上传计网课件并触发 `POST /api/courses/{id}/ontology/build`，确认 `ontology_builds` 为 `succeeded`；
   - 编写并运行 `backend/scripts/snapshot_ontology_baseline.py`，对 `Group-Pub` 与 `Group-Std` 采集 `P-Base`（`ONTOLOGY_RAG_ENABLED=false`）基线，落盘 `backend/evaluation/results/ontology-baseline-<YYYYMMDD>.json`；
   - **Gate 0**：`ruff` 0 / `mypy` 0 / 既有 `pytest` 回归全绿，提交 `feat(ontology): phase 0 baseline snapshot and product qa telemetry`。
-- [ ] **Step 1.1（最小元模型内核）**：新建 `backend/app/ontology/{__init__,metamodel,identity,constraints,profiles}.py`，显式包含 `SemanticRegime`、`EntityURN`、`RelationImplementationSpec`、`DomainKind.APPLICATION` 与双 Profile 读接口（`ProductCourseProfileReader` + 只读 `NetqaReadOnlyProfileReader`）。
-- [ ] **Step 1.2（C1–C3 唯一真源收敛）**：将 `reasoning.py` 与 `actions.py` 中的 C1–C3 委托至 `app.ontology.constraints`，并在审计 payload 记录 `constraint_versions`。
-- [ ] **Step 1.3（Gate 1）**：补齐 `test_ontology_metamodel.py`，确认 `test_netqa_owl_reasoning.py` 与 `test_dual_role_backend.py` 零行为变化，提交 `feat(ontology): phase 1 unified metamodel core and constraint consolidation`。
-- [ ] **Step 2.1（迁移 M2）**：新增 `ontology_inferred_relations`（含 `depends_on_edge_keys` GIN 索引）、`ontology_entity_links`，并为 `ontology_concepts/relations` 补状态机与审核可空列；验单头。
-- [ ] **Step 2.2（支架引擎 + 增量失效同批实现）**：
+- [x] **Step 1.1（最小元模型内核）**：新建 `backend/app/ontology/{__init__,metamodel,identity,constraints,profiles}.py`，显式包含 `SemanticRegime`、`EntityURN`、`RelationImplementationSpec`、`DomainKind.APPLICATION` 与双 Profile 读接口（`ProductCourseProfileReader` + 只读 `NetqaReadOnlyProfileReader`）。
+- [x] **Step 1.2（C1–C3 唯一真源收敛）**：将 `reasoning.py` 与 `actions.py` 中的 C1–C3 委托至 `app.ontology.constraints`，并在审计 payload 记录 `constraint_versions`。
+- [x] **Step 1.3（Gate 1）**：补齐 `test_ontology_metamodel.py`，确认 `test_netqa_owl_reasoning.py` 与 `test_dual_role_backend.py` 零行为变化，提交 `feat(ontology): phase 1 unified metamodel core and constraint consolidation`。
+- [x] **Step 2.1（迁移 M2）**：新增 `ontology_inferred_relations`（含 `depends_on_edge_keys` GIN 索引）、`ontology_entity_links`，并为 `ontology_concepts/relations` 补状态机与审核可空列；验单头。
+- [x] **Step 2.2（支架引擎 + 增量失效同批实现）**：
   - 实现 `backend/app/ontology/scaffold_engine.py`（70/30 预算且**不顶掉 Top-3 核心命中**）与 `invalidation.py`（A1/A2/A3 事实级毫秒级增量撤销与 2-hop 局部重算）；
   - 在 `course_ontology_service._swap_graph` 同事务内刷新 `ontology_inferred_relations`；在 `actions.py`（A1/A2）提交后调用增量失效并写耗时到审计日志。
-- [ ] **Step 2.3（洋葱管线 + 评测台 + 前端透传）**：
+- [x] **Step 2.3（洋葱管线 + 评测台 + 前端透传）**：
   - 新增 `OntologyEnrichPlugin`（受 `ONTOLOGY_RAG_ENABLED` 默认 `False` 门控），接入 `pipeline/`、`BuildContextPlugin`、`AnswerReflectPlugin`、`api/chat.py`（`course_space_id` / `ontology_mode`）、`eval_service.py`（同套支架逻辑支持 A/B）与 `ChatView.vue`；
   - 同步在测验/笔记写路径接入 `ontology_entity_links`。
-- [ ] **Step 2.4（Gate 2 + 双组 A/B 闭环）**：
+- [x] **Step 2.4（Gate 2 + 双组 A/B 闭环）**：
   - 补齐 4 组专项测试（`test_ontology_scaffold_engine.py`、`test_pipeline_ontology_contract.py`、`test_ontology_invalidation.py`、`test_ontology_dual_read_parity.py`）；
   - 运行 `Group-Pub` 与 `Group-Std` 四组 A/B（`P-Base / P-Scaffold / P-Contrast / P-Full`），生成 `backend/evaluation/results/ontology-ab-<YYYYMMDD>.md`，核验 **§5.3 验收门槛** 与 **§6.3 五条红线**；
   - 跑全量门禁（后端 `ruff/mypy/pytest ≥65%` + 前端 `vitest/vue-tsc/build`），验证关开关 `ONTOLOGY_RAG_ENABLED=false` 回滚恢复。
 
 ### Wave 2（推荐衔接：Phase 3，在 Wave 1 A/B 通过后执行）
 
-- [ ] **Step 3.1（最小指标语义层）**：实现 `backend/app/ontology/metrics_registry.py`（6 个核心指标 + `grain/fanout_policy/freshness_sla`），接入 `analysis_service.py` / `dual_role_service.py` / `course_ontology_service.py`，新增 `GET /api/metrics/catalog`。
-- [ ] **Step 3.2（A1 对象级权限试点）**：实现 `backend/app/ontology/policy.py`（`ONTOLOGY_OBJECT_POLICY_ENABLED` 默认 `False`），接入 `review_relation_action` 并开放 `PATCH /api/courses/{course_id}/ontology/relations/review`，验证三入口权限一致。
-- [ ] **Step 3.3（Neo4j Outbox 补偿）**：迁移 M3 建 `ontology_sync_state`，`task_worker.py` 增 `ontology_neo4j_sync` 补偿任务并在 `/api/metrics` 暴露 `ontology_neo4j_lag`。
-- [ ] **Step 3.4（Gate 3）**：补 `test_metrics_registry.py` + `test_ontology_policy_pilot.py`，跑全量门禁后提交。
+- [x] **Step 3.1（最小指标语义层）**：实现 `backend/app/ontology/metrics_registry.py`（6 个核心指标 + `grain/fanout_policy/freshness_sla`），接入 `analysis_service.py` / `dual_role_service.py` / `course_ontology_service.py`，新增 `GET /api/metrics/catalog`。
+- [x] **Step 3.2（A1 对象级权限试点）**：实现 `backend/app/ontology/policy.py`（`ONTOLOGY_OBJECT_POLICY_ENABLED` 默认 `False`），接入 `review_relation_action` 并开放 `PATCH /api/courses/{course_id}/ontology/relations/review`，验证三入口权限一致。
+- [x] **Step 3.3（Neo4j Outbox 补偿）**：迁移 M3 建 `ontology_sync_state`，`task_worker.py` 增 `ontology_neo4j_sync` 补偿任务并在 `/api/metrics` 暴露 `ontology_neo4j_lag`。
+- [x] **Step 3.4（Gate 3）**：补 `test_metrics_registry.py` + `test_ontology_policy_pilot.py`，跑全量门禁后提交。
 
 ### Wave 3（远期可选：Phase 4，按需启动）
 
