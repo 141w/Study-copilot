@@ -7,7 +7,9 @@ F3：判定改为与期望集求交（禁止「检索返回了就算命中」的
 from __future__ import annotations
 
 import logging
+import math
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -120,6 +122,7 @@ async def run_retrieval_eval(
 
     # 生产同一条检索入口（RRF/阈值/去重/rerank 都在 retrieve 里）
     from app.core.rag_engine import rag_engine as engine
+
     fingerprint = await _load_retrieval_fingerprint(retrieval_config)
 
     results: list[dict[str, Any]] = []
@@ -127,6 +130,7 @@ async def run_retrieval_eval(
     recall_sum = 0.0
     mrr_sum = 0.0
     scored = 0
+    latencies: list[float] = []
 
     for q, exp in zip(questions, expected, strict=True):
         q = (q or "").strip()
@@ -148,9 +152,10 @@ async def run_retrieval_eval(
             )
             continue
 
-        hits = await engine.retrieve(
-            owned_ids, q, top_k=top_k, retrieval_config=retrieval_config
-        )
+        retrieval_started = perf_counter()
+        hits = await engine.retrieve(owned_ids, q, top_k=top_k, retrieval_config=retrieval_config)
+        latency_ms = (perf_counter() - retrieval_started) * 1000
+        latencies.append(latency_ms)
         top = []
         ranked_ids: list[str] = []
         seen_keys: set[str] = set()
@@ -189,6 +194,7 @@ async def run_retrieval_eval(
                 f"hit@{top_k}": okk,
                 f"recall@{top_k}": round(row_scores["recall@top_k"], 4),
                 f"mrr@{top_k}": round(row_scores["mrr@top_k"], 4),
+                "latency_ms": round(latency_ms, 2),
                 "top": top,
             }
         )
@@ -206,4 +212,8 @@ async def run_retrieval_eval(
         "document_ids": list(owned_ids),
     }
     meta.update(fingerprint)
+    if latencies:
+        ordered = sorted(latencies)
+        meta["avg_latency_ms"] = round(sum(latencies) / len(latencies), 2)
+        meta["p95_latency_ms"] = round(ordered[max(0, math.ceil(len(ordered) * 0.95) - 1)], 2)
     return {"meta": meta, "results": results}

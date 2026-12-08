@@ -55,6 +55,12 @@ def test_seed_dictionary_is_loadable_and_consistent():
     assert not ambiguous, f"ambiguous aliases: {ambiguous}"
 
 
+def test_seed_solves_problem_targets_are_states():
+    concepts = {c.id: c for c in load_seed_concepts()}
+    for relation in build_problem_solution_candidates():
+        assert concepts[relation["target_id"]].type == "STATE", relation
+
+
 def test_longest_match_and_overlap_handling():
     index = _index()
     counts = index.match("TCP/IP 协议使用 IPv4 地址，三次握手与拥塞控制")
@@ -158,9 +164,8 @@ def test_cycle_detection_and_transitive_reduction():
 def test_cq_evaluation_reports_missing_relations():
     concepts = load_seed_concepts()
     ids = [c.id for c in concepts]
-    rels = (
-        build_curated_prerequisite_candidates()
-        + build_contrast_candidates([], ConceptIndex.from_concepts(concepts))
+    rels = build_curated_prerequisite_candidates() + build_contrast_candidates(
+        [], ConceptIndex.from_concepts(concepts)
     )
     report = evaluate_cqs(ids, rels)
     assert {r["cq"] for r in report} == {f"CQ-{i:02d}" for i in range(1, 21)}
@@ -171,10 +176,17 @@ def test_cq_evaluation_reports_missing_relations():
     # CQ-18 对合并后的 NET_CON_IP 等价概念与 ContrastsWith 双向对称均应判 pass
     sym = evaluate_cqs(
         ["NET_CON_IP", "NET_CON_IPv6"],
-        [{"source_id": "NET_CON_IPv6", "target_id": "NET_CON_IP", "relation_type": "ContrastsWith"}],
+        [
+            {
+                "source_id": "NET_CON_IPv6",
+                "target_id": "NET_CON_IP",
+                "relation_type": "ContrastsWith",
+            }
+        ],
     )
     cq18 = next(r for r in sym if r["cq"] == "CQ-18")
     assert cq18["status"] == "pass"
+
 
 def test_part_of_and_implemented_by_candidates():
     part_of = build_part_of_candidates()
@@ -190,11 +202,24 @@ def test_part_of_and_implemented_by_candidates():
 
 def test_adjudicate_relations_promotes_authoritative_signals():
     sample = [
-        {"source_id": "A", "target_id": "B", "relation_type": "PrerequisiteOf", "strength": "strong", "confidence": 0.8, "signal": "layer_stack"},
-        {"source_id": "C", "target_id": "D", "relation_type": "PrerequisiteOf", "strength": "weak", "confidence": 0.4, "signal": "chapter_order_jaccard"},
+        {
+            "source_id": "A",
+            "target_id": "B",
+            "relation_type": "PrerequisiteOf",
+            "strength": "strong",
+            "confidence": 0.8,
+            "signal": "layer_stack",
+        },
+        {
+            "source_id": "C",
+            "target_id": "D",
+            "relation_type": "PrerequisiteOf",
+            "strength": "weak",
+            "confidence": 0.4,
+            "signal": "chapter_order_jaccard",
+        },
     ]
     adjudicated = adjudicate_relations(sample)
     by_id = {r["source_id"]: r for r in adjudicated}
     assert by_id["A"]["status"] == "active"
     assert by_id["C"]["status"] == "pending"
-

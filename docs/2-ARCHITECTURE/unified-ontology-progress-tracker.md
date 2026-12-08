@@ -49,8 +49,8 @@
 
 | 观测维度 | 2026-12-08 基线实测 | Phase 0 后实测 | Phase 2 后实测 | 预期达成效果 |
 |---|---|---|---|---|
-| 标准课产品四表 `ontology_builds / concepts / relations / chunk_concepts` | `0 / 0 / 0 / 0` | _待填（建图后非零）_ | _待填_ | 至少 1 门标准课 `succeeded`，四表均有真实数据且 `C1–C3 = 0` |
-| 实验侧冻结保护 `exp_netqa_concepts(active) / relations(active) / CQ / C1–C3` | `959 / 1,001 / 20-20 / 0` | _待核对（应零变化）_ | _待核对（应零变化）_ | **严格零漂移**（红线 4） |
+| 标准课产品四表 `ontology_builds / concepts / relations / chunk_concepts` | `0 / 0 / 0 / 0` | `3（2 succeeded）/ 503 / 569 / 6,707`；active 图 `C1–C3=0`，CQ `20/20` | _待填_ | 至少 1 门标准课 `succeeded`，四表均有真实数据且 `C1–C3 = 0` |
+| 实验侧冻结保护 `exp_netqa_concepts(active) / relations(active) / CQ / C1–C3` | `959 / 1,001 / 20-20 / 0` | `959 / 1,001 / 20-20 / 0`（零变化） | _待核对（应零变化）_ | **严格零漂移**（红线 4） |
 | 主产品 `qa_logs` (`entry_channel='product_chat'`) | `0` 行（未埋点） | 真库冒烟非流式/流式各 1 行（2/2 写入，`hit_chunk_count=1`，测试用户与日志已清理） | _待填（含 `scaffold_concept_ids`）_ | 主路径每次问答 100% 落库，失败不阻断回答 |
 | 主产品先修支架命中率 (`rag_scaffold_hit_rate`) | `0%`（未接线） | `0%`（开关关） | _待填_ | **≥ 30%**（在计网课程问题集上） |
 | 推理边增量失效耗时（单边 A1/A2 变更） | 无（仅全图 `doc_set_hash`） | 无 | _待填（ms）_ | **< 500 ms**，且受影响下游推导边 100% 撤销/重算 |
@@ -65,19 +65,20 @@
 | 实验组 | `hit@1` | `hit@5` | `Recall@5` | `MRR@5` | `scaffold_hit_rate` | B/D 机理子集 `Recall@5` | C 辨析子集配对同框率 | P95 检索延迟 (ms) | 相对 `P-Base` 结论 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | **预期目标（`P-Full` vs `P-Base`）** | 不劣化 | **Δ ≥ −0.01** | 不劣化 | **Δ ≥ −0.01** | **≥ 30%** | **Δ > 0（正向提升）** | **显著提升** | **Δ ≤ +120ms** | 先保不劣化，再拿先修/辨析增益 |
-| `P-Base`（Phase 0 采集，`off`） | _待填_ | _待填_ | _待填_ | _待填_ | `0%` | _待填_ | _待填_ | _待填_ | 基线 |
+| `P-Base`（Phase 0 采集，`off`） | unavailable | unavailable | unavailable | unavailable | `0%` | _待填_ | _待填_ | _待填_ | 产品镜像切片为 0；补充实验基线 `hit@5=0.325 / Recall@5=0.1196 / MRR@5=0.1954 / P95=1488.46ms` |
 | `P-Scaffold`（Phase 2，`scaffold`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
 | `P-Contrast`（Phase 2，`contrast`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
 | `P-Full`（Phase 2，`full`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
 
 * `scaffold_gain_hit@5`（命中支架子集 − 未命中支架子集）：_待填（预期 ≥ 0）_
-* 评测产物文件：`backend/evaluation/results/ontology-ab-<YYYYMMDD>.md`（_完成后填真实路径_）
+* Phase 0 基线产物：`backend/evaluation/results/ontology-baseline-20261208.json` / `.md`；问题集 `backend/evaluation/datasets/ontology_pub_40.jsonl`（40 题）与 `ontology_std_20.jsonl`（20 题）。
+* A/B 产物文件：`backend/evaluation/results/ontology-ab-<YYYYMMDD>.md`（_完成后填真实路径_）
 
 #### B. 标准课验真组 `Group-Std`（标准课 `ontology_engine='standard'`，20 题）
 
 | 实验组 | `course_space_id` / `doc_set_hash` | `hit@5` | `Recall@5` | `MRR@5` | `scaffold_hit_rate` | P95 延迟 (ms) | 结论 |
 |---|---|---:|---:|---:|---:|---:|---|
-| `P-Base`（Phase 0 采集） | _待填_ | _待填_ | _待填_ | _待填_ | `0%` | _待填_ | 基线 |
+| `P-Base`（Phase 0 采集） | `0acef422… / 2db4bd1d…` | `0.15` | `0.2683` | `0.3000` | `0%` | `131.19ms` | 基线（20 题，avg 30.92ms） |
 | `P-Full`（Phase 2 实测） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填（预期产品四表端到端可用、不劣化）_ |
 
 ---
@@ -100,7 +101,7 @@
 |---|---|---|---|---|
 | **Step 0.1** | 迁移 M1：`exp_netqa_qa_logs` 增可空列 `entry_channel`、`ontology_profile`、`hit_chunk_count` | ✅ | `alembic upgrade head` 与 `downgrade -1` 均可逆；`alembic heads` 仅 1 头；既有 105 行历史日志保持 `entry_channel='netqa_ask'` 零丢失 | `commit: d0f379f2fece1dabef964f45448d2c17189694cd`<br>`revision: d3e4f5a6b7c8 → c2d3e4f5a6b7`<br>`evidence: 2026-12-08 真库 downgrade 后 total=105/新增列=0；upgrade 后 total=105、entry_channel=netqa_ask 105 行、hit_chunk_count=0 105 行、新增列=3；alembic heads 仅 d3e4f5a6b7c8。pytest 8 passed，ruff 0。` |
 | **Step 0.2** | 主链路埋点 + `CorrectiveGradePlugin` 开关止血 | ✅ | ① `ask_question` / `ask_question_stream` 每次问答自动写 1 行 `entry_channel='product_chat'`（失败仅 warning 不阻断回答）；② `GET /api/metrics` 返回新增 `ontology_*` 计数器；③ `CORRECTIVE_RETRIEVAL_ENABLED=false` 时 `CorrectiveGradePlugin` 直接跳过 `retrieval_grader.grade` 仅关闭检索窗口 | `commit: 1fc02048e00851b2164def579954ca5cf3cedb89`<br>`files: chat_service.py / qa_log.py / metrics_counters.py / corrective_grade.py + 3 个测试文件`<br>`evidence: 定向回归 49 passed，metrics/observability 11 passed；全仓 ruff 0，mypy 145 files 0。真库 PostgreSQL 非流式+流式冒烟 2/2 落库（entry_channel=product_chat、hit_chunk_count=1、latency_ms=72/7），测试数据已清理；重启后真实 GET /api/metrics 返回 6 个 ontology_* 计数器且均为 0。` |
-| **Step 0.3** | 双组基线建图与快照采集脚本 + **Gate 0** | ⏸️ | ① 1 门标准课完成 `course_ontology_build`（`ontology_builds.status='succeeded'`，记录概念/关系/覆盖率/CQ）；② `backend/scripts/snapshot_ontology_baseline.py` 产出 `Group-Pub` & `Group-Std` 的 `P-Base` JSON 快照并回填 §2.2；③ `ruff=0` / `mypy=0` / `pytest` 回归全绿 | `commit:` <br>`snapshot:` <br>`gate0:` |
+| **Step 0.3** | 双组基线建图与快照采集脚本 + **Gate 0** | 🔶 | ① 1 门标准课完成 `course_ontology_build`（`ontology_builds.status='succeeded'`，记录概念/关系/覆盖率/CQ）；② `backend/scripts/snapshot_ontology_baseline.py` 产出 `Group-Pub` & `Group-Std` 的 `P-Base` JSON 快照并回填 §2.2；③ `ruff=0` / `mypy=0` / `pytest` 回归全绿 | `snapshot: backend/evaluation/results/ontology-baseline-20261208.{json,md}`<br>`std: course=0acef422… / build=ec3cd271… / 503 concepts / 569 relations(201 active) / 1575 chunks / coverage=96.83% / CQ=20/20 / active C1–C3=0`<br>`pub: product_eval=unavailable（镜像产品切片0）；experimental hit@5=.325 / Recall@5=.1196 / MRR@5=.1954 / P95=1488.46ms`<br>`gate0: ruff/mypy 已通过；全量 pytest 运行中（job bash-29407deda41d4457）` |
 
 ---
 
@@ -184,6 +185,9 @@
 |---|---|---|---|---|---|
 | D0 | 2026-12-08 | 方案初始化 | （示例行，开始执行后可替换）真库 `ontology_*` 起始为 0 行，已通过双组对照 `Group-Pub + Group-Std` 化解 | 按方案 §0 拍板 2 执行 | 已确认 |
 | D1 | 2026-12-08 | Step 0.2 | 为保证“100% 落库”，主产品 QA 日志采用请求 session 收尾处 await 提交，而非 fire-and-forget `create_task`；失败仍只 warning。`hit_chunk_count` 当前记录暴露给前端的 sources 数（最多 10），不是原始召回总数。 | Phase 0 先建立可证观测基线；Phase 2 接管线时透传原始检索计数并评估是否迁入独立 session/持久队列。 | 待审阅 |
+| D2 | 2026-12-08 | Step 0.3 | 实测发现 Group-Pub 的 8 个 `exp_netqa:*` 镜像文档在产品 `document_chunks` 中为 0 行，现有 `run_retrieval_eval` 只查产品切片，直接执行得到空结果；与方案“主产品可直接复用公共课基线”的假设不符。 | Phase 0 同时固化 product_eval（当前真实主产品结果）与 experimental_baseline（公共课现有 NetQA 检索路径）两组数据；Phase 2 增加受开关控制的镜像检索桥接后再做同路径 A/B。 | 待审阅 |
+| D3 | 2026-12-08 | Step 0.3 | 全量 pytest 启动时的中断任务恢复逻辑误判了真库正在执行的课程建图任务，导致任务 failed、构建行 pending。 | 已停止等待脚本、修正构建行，串行重跑建图成功；后续真库任务与全量 pytest 串行执行。 | 已处置 |
+| D4 | 2026-12-08 | Step 0.3 | 标准课首次 active C1 校验发现 2 条违例：种子 `NET_CON_BitError` 类型为 CONCEPT，而实验库同概念为 STATE。 | 修正种子为 STATE，补回归测试并重建标准图；active C1–C3 现为 0。 | 已处置 |
 
 ---
 
@@ -193,6 +197,7 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
+| 2026-12-08 | Step 0.3 | 完成双组基线采集：标准课 9 章课件建图 succeeded（503 概念 / 569 关系 / 覆盖率 96.83% / CQ 20/20 / active C1–C3=0）；固化 40+20 题问题集与 JSON/MD 基线。Group-Pub 产品切片为 0，按 D2 同时记录实验路径基线。全量 Gate 0 pytest 运行中。 |
 | 2026-12-08 | Step 0.2 | 完成主产品 QA 埋点、6 个本体计数器零值暴露与纠错插件开关门控（commit `1fc0204`）：定向 49+11 passed、ruff 0、mypy 0；真库非流式/流式 2/2 落库，真实 `/api/metrics` 返回 6 个 `ontology_*`。D1 记录遥测提交与 hit 口径权衡。下一步 Step 0.3 双组基线。 |
 | 2026-12-08 | Step 0.1 | 完成 M1 可逆迁移 `d3e4f5a6b7c8`（commit `d0f379f`）：真库 downgrade/upgrade 往返后 105 行历史日志完整保留，升级后全部为 `entry_channel=netqa_ask`；新增 ORM 字段与迁移回归测试，`8 passed / ruff 0`。下一步 Step 0.2。 |
 | 2026-12-08 | 准备期 | 完成 Prep-1～3：从 `6bcc252` 创建 `feat/unified-ontology-wave1`；PG 5432 在线；`alembic heads/current` 单头 `c2d3e4f5a6b7`；后端 8000 健康检查 `healthy / fts_config=zh / database=ok`。下一步 Step 0.1。 |

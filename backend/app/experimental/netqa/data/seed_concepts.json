@@ -629,7 +629,7 @@
  {
   "id": "NET_CON_BitError",
   "name": "比特差错",
-  "type": "CONCEPT",
+  "type": "STATE",
   "aliases": [
    "比特差错"
   ]
