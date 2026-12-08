@@ -9,7 +9,7 @@
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
 | **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**2 / 10**（20%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
+| **总体进度** | Wave 1 核心必做：**3 / 10**（30%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -35,7 +35,7 @@
 | 波次 / 阶段 | 任务数 | 已完成 | 状态 | 本阶段核心预期效果 | 当前实测状态 |
 |---|---:|---:|---|---|---|
 | **准备期** | 3 | 3 | ✅ | 独立分支就绪、PG 5432 与后端 8000 可达、Alembic 单头确认 | 分支从 `6bcc252` 创建；PG OPEN；`alembic heads/current` 均仅 `c2d3e4f5a6b7`；`/health` 为 `healthy / fts_config=zh / database=ok` |
-| **Wave 1 · Phase 0**（基线与观测） | 3 | 2 | 🔄 | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 待执行 |
+| **Wave 1 · Phase 0**（基线与观测） | 3 | 3 | ✅ | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 标准图 succeeded、双组基线落盘、Gate 0 全量通过 |
 | **Wave 1 · Phase 1**（最小元模型内核） | 3 | 0 | ⏸️ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 待执行 |
 | **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 0 | ⏸️ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 待执行 |
 | **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | ⏸️ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
@@ -101,7 +101,7 @@
 |---|---|---|---|---|
 | **Step 0.1** | 迁移 M1：`exp_netqa_qa_logs` 增可空列 `entry_channel`、`ontology_profile`、`hit_chunk_count` | ✅ | `alembic upgrade head` 与 `downgrade -1` 均可逆；`alembic heads` 仅 1 头；既有 105 行历史日志保持 `entry_channel='netqa_ask'` 零丢失 | `commit: d0f379f2fece1dabef964f45448d2c17189694cd`<br>`revision: d3e4f5a6b7c8 → c2d3e4f5a6b7`<br>`evidence: 2026-12-08 真库 downgrade 后 total=105/新增列=0；upgrade 后 total=105、entry_channel=netqa_ask 105 行、hit_chunk_count=0 105 行、新增列=3；alembic heads 仅 d3e4f5a6b7c8。pytest 8 passed，ruff 0。` |
 | **Step 0.2** | 主链路埋点 + `CorrectiveGradePlugin` 开关止血 | ✅ | ① `ask_question` / `ask_question_stream` 每次问答自动写 1 行 `entry_channel='product_chat'`（失败仅 warning 不阻断回答）；② `GET /api/metrics` 返回新增 `ontology_*` 计数器；③ `CORRECTIVE_RETRIEVAL_ENABLED=false` 时 `CorrectiveGradePlugin` 直接跳过 `retrieval_grader.grade` 仅关闭检索窗口 | `commit: 1fc02048e00851b2164def579954ca5cf3cedb89`<br>`files: chat_service.py / qa_log.py / metrics_counters.py / corrective_grade.py + 3 个测试文件`<br>`evidence: 定向回归 49 passed，metrics/observability 11 passed；全仓 ruff 0，mypy 145 files 0。真库 PostgreSQL 非流式+流式冒烟 2/2 落库（entry_channel=product_chat、hit_chunk_count=1、latency_ms=72/7），测试数据已清理；重启后真实 GET /api/metrics 返回 6 个 ontology_* 计数器且均为 0。` |
-| **Step 0.3** | 双组基线建图与快照采集脚本 + **Gate 0** | 🔶 | ① 1 门标准课完成 `course_ontology_build`（`ontology_builds.status='succeeded'`，记录概念/关系/覆盖率/CQ）；② `backend/scripts/snapshot_ontology_baseline.py` 产出 `Group-Pub` & `Group-Std` 的 `P-Base` JSON 快照并回填 §2.2；③ `ruff=0` / `mypy=0` / `pytest` 回归全绿 | `snapshot: backend/evaluation/results/ontology-baseline-20261208.{json,md}`<br>`std: course=0acef422… / build=ec3cd271… / 503 concepts / 569 relations(201 active) / 1575 chunks / coverage=96.83% / CQ=20/20 / active C1–C3=0`<br>`pub: product_eval=unavailable（镜像产品切片0）；experimental hit@5=.325 / Recall@5=.1196 / MRR@5=.1954 / P95=1488.46ms`<br>`gate0: ruff/mypy 已通过；全量 pytest 运行中（job bash-29407deda41d4457）` |
+| **Step 0.3** | 双组基线建图与快照采集脚本 + **Gate 0** | ✅ | ① 1 门标准课完成 `course_ontology_build`（`ontology_builds.status='succeeded'`，记录概念/关系/覆盖率/CQ）；② `backend/scripts/snapshot_ontology_baseline.py` 产出 `Group-Pub` & `Group-Std` 的 `P-Base` JSON 快照并回填 §2.2；③ `ruff=0` / `mypy=0` / `pytest` 回归全绿 | `snapshot: backend/evaluation/results/ontology-baseline-20261208.{json,md}`<br>`std: course=0acef422… / build=ec3cd271… / 503 concepts / 569 relations(201 active) / 1575 chunks / coverage=96.83% / CQ=20/20 / active C1–C3=0`<br>`pub: product_eval=unavailable（镜像产品切片0）；experimental hit@5=.325 / Recall@5=.1196 / MRR@5=.1954 / P95=1488.46ms`<br>`commit: a2a725ba07c60fac0ddc7b9416ff36680f725abc`<br>`gate0: ruff=0 / mypy=0 / pytest=1276 passed,1 skipped,cov=78.32%；前端 vitest/vue-tsc/build 全部 exit 0` |
 
 ---
 
@@ -152,7 +152,7 @@
 | Gate | 日期 | Commit | `alembic heads` | `ruff` | `mypy` | `pytest` (passed / cov) | 前端 (`vitest` / `vue-tsc` / `build`) | 红线 1–5 核验 | 回滚开关验证 |
 |---|---|---|---|---:|---:|---|---|---|---|
 | **起点基线** | 2026-12-06 | `6bcc252` | 单头 `c2d3e4f5a6b7` | 0 | 0 | `1218 passed` (SQLite 4 PG-only) | `519 / 0 / OK` | 全绿 | — |
-| **Gate 0** | _待填_ | | | | | | | | |
+| **Gate 0** | 2026-12-08 | `a2a725b` | 单头 `d3e4f5a6b7c8` | 0 | 0 | `1276 passed / 1 skipped / 78.32%` | `exit 0 / 0 / OK` | R4 冻结计数 `959/1001` 零漂移；R1/R2/R3/R5 无新增行为 | 开关保持 false，纠错插件关闭门控已验证 |
 | **Gate 1** | _待填_ | | | | | | | | |
 | **Gate 2** | _待填_ | | | | | | | | |
 | **Gate 3** | _待填_ | | | | | | | | |
@@ -197,7 +197,7 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
-| 2026-12-08 | Step 0.3 | 完成双组基线采集：标准课 9 章课件建图 succeeded（503 概念 / 569 关系 / 覆盖率 96.83% / CQ 20/20 / active C1–C3=0）；固化 40+20 题问题集与 JSON/MD 基线。Group-Pub 产品切片为 0，按 D2 同时记录实验路径基线。全量 Gate 0 pytest 运行中。 |
+| 2026-12-08 | Step 0.3 | 完成双组基线采集与 Gate 0（commit `a2a725b`）：标准图 succeeded（503 概念 / 569 关系 / 覆盖率 96.83% / CQ 20/20 / active C1–C3=0）；40+20 题问题集与 JSON/MD 基线落盘；`1276 passed / 1 skipped / cov 78.32%`，ruff/mypy/前端门禁全绿。下一步 Phase 1 元模型与 C1–C3 收敛。 |
 | 2026-12-08 | Step 0.2 | 完成主产品 QA 埋点、6 个本体计数器零值暴露与纠错插件开关门控（commit `1fc0204`）：定向 49+11 passed、ruff 0、mypy 0；真库非流式/流式 2/2 落库，真实 `/api/metrics` 返回 6 个 `ontology_*`。D1 记录遥测提交与 hit 口径权衡。下一步 Step 0.3 双组基线。 |
 | 2026-12-08 | Step 0.1 | 完成 M1 可逆迁移 `d3e4f5a6b7c8`（commit `d0f379f`）：真库 downgrade/upgrade 往返后 105 行历史日志完整保留，升级后全部为 `entry_channel=netqa_ask`；新增 ORM 字段与迁移回归测试，`8 passed / ruff 0`。下一步 Step 0.2。 |
 | 2026-12-08 | 准备期 | 完成 Prep-1～3：从 `6bcc252` 创建 `feat/unified-ontology-wave1`；PG 5432 在线；`alembic heads/current` 单头 `c2d3e4f5a6b7`；后端 8000 健康检查 `healthy / fts_config=zh / database=ok`。下一步 Step 0.1。 |
