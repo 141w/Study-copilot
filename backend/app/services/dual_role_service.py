@@ -17,6 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import User
 from app.db.database import ExpNetqaQaLog, Quiz, QuizResult
 from app.experimental.netqa.models import ExpNetqaConcept
+from app.ontology.metrics_registry import (
+    CLASS_CONCEPT_WEIGHTS,
+    build_metric_result,
+    get_metric_spec,
+)
 
 # 概念 id -> (name, section_path, concept_type) 缓存辅助
 
@@ -289,20 +294,28 @@ async def weak_alerts(
     """
     # quiz 维度（按 concept_ids 展开；概念在 JSON 列表里，逐题统计）
     q_stmt = (
-        select(Quiz.concept_ids, QuizResult.is_correct)
+        select(Quiz.id, Quiz.concept_ids, QuizResult.is_correct)
         .join(QuizResult, QuizResult.quiz_id == Quiz.id)
         .where(QuizResult.submitted_at >= _since(days))
     )
     if class_name:
         q_stmt = q_stmt.where(Quiz.assigned_class == class_name)
     q_rows = (await db.execute(q_stmt)).all()
-    concept_total: dict[str, int] = {}
-    concept_wrong: dict[str, int] = {}
-    for concept_ids, is_correct in q_rows:
-        for cid in (concept_ids or []):
-            concept_total[cid] = concept_total.get(cid, 0) + 1
+    concept_total_weight: dict[str, float] = {}
+    concept_wrong_weight: dict[str, float] = {}
+    concept_quiz_ids: dict[str, set[str]] = {}
+    concept_wrong_quiz_ids: dict[str, set[str]] = {}
+    for quiz_id, concept_ids, is_correct in q_rows:
+        distinct_ids = {str(cid) for cid in (concept_ids or []) if cid}
+        if not distinct_ids:
+            continue
+        contribution = 1.0 / len(distinct_ids)
+        for cid in distinct_ids:
+            concept_total_weight[cid] = concept_total_weight.get(cid, 0.0) + contribution
+            concept_quiz_ids.setdefault(cid, set()).add(quiz_id)
             if not is_correct:
-                concept_wrong[cid] = concept_wrong.get(cid, 0) + 1
+                concept_wrong_weight[cid] = concept_wrong_weight.get(cid, 0.0) + contribution
+                concept_wrong_quiz_ids.setdefault(cid, set()).add(quiz_id)
 
     # qa 维度
     a_stmt = select(ExpNetqaQaLog).where(ExpNetqaQaLog.created_at >= _since(days))
@@ -314,19 +327,41 @@ async def weak_alerts(
         for cid in set((lg.matched_concept_ids or []) + (lg.scaffold_concept_ids or [])):
             concept_ask[cid] = concept_ask.get(cid, 0) + 1
 
-    all_ids = set(concept_total) | set(concept_ask)
+    all_ids = set(concept_total_weight) | set(concept_ask)
     cmap = await _concept_map(db, all_ids)
-    max_err = max([(concept_wrong.get(c, 0) / concept_total[c]) for c in concept_total] or [1]) or 1
+    max_err = max(
+        [
+            concept_wrong_weight.get(c, 0.0) / concept_total_weight[c]
+            for c in concept_total_weight
+        ]
+        or [1]
+    ) or 1
     max_ask = max(list(concept_ask.values()) or [1]) or 1
 
     items = []
+    metric_spec = get_metric_spec("class_concept_weak_alert")
+    computed_at = datetime.now(UTC)
+    error_weight = CLASS_CONCEPT_WEIGHTS["error_rate"]
+    ask_weight = CLASS_CONCEPT_WEIGHTS["ask_frequency"]
     for cid in all_ids:
-        tot = concept_total.get(cid, 0)
-        wrong = concept_wrong.get(cid, 0)
-        err_rate = (wrong / tot) if tot else 0.0
+        total_weight = concept_total_weight.get(cid, 0.0)
+        wrong_weight = concept_wrong_weight.get(cid, 0.0)
+        tot = len(concept_quiz_ids.get(cid, set()))
+        wrong = len(concept_wrong_quiz_ids.get(cid, set()))
+        err_rate = (wrong_weight / total_weight) if total_weight else 0.0
         ask = concept_ask.get(cid, 0)
         score = round(
-            (err_rate / max_err) * 0.6 * 100 + (ask / max_ask) * 0.4 * 100, 1
+            (err_rate / max_err) * error_weight * 100
+            + (ask / max_ask) * ask_weight * 100,
+            1,
+        )
+        metric_result = build_metric_result(
+            metric_spec,
+            grain=(class_name or "", cid, str(days)),
+            value=score,
+            data_as_of=computed_at,
+            computed_at=computed_at,
+            visibility_scope=f"class:{class_name or 'all'}",
         )
         info = cmap.get(cid, {})
         items.append(
@@ -338,8 +373,10 @@ async def weak_alerts(
                 "error_rate": round(err_rate * 100, 1),
                 "wrong_count": wrong,
                 "total_count": tot,
+                "quiz_distinct_count": tot,
                 "ask_count": ask,
                 "alert_score": score,
+                "metric": metric_result.as_dict(),
             }
         )
     items.sort(key=lambda x: -x["alert_score"])

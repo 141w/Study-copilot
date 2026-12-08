@@ -62,6 +62,7 @@ from app.experimental.netqa.ontology import (
     merge_relations,
     transitive_reduce,
 )
+from app.ontology.metrics_registry import build_metric_result, get_metric_spec
 from app.services import course_service
 
 logger = logging.getLogger(__name__)
@@ -537,10 +538,32 @@ async def graph_overview(db: AsyncSession, user: User, course: CourseSpace) -> d
             "seed_concept_count": seed_concept_count(),
             "last_status": latest.status if latest else None,
             "last_error": latest.error if latest else None,
+            "metric_results": [],
         }
     # 重建进行中时，status 必须报未终态构建的状态，否则前端会在触发重建后
     # 立刻从轮询里退出（看到上一版 succeeded 就以为构建完了）。
     open_build = await get_open_build(db, course.id)
+    data_as_of = build.finished_at or build.created_at
+    visibility_scope = (
+        f"public_course:{course.id}"
+        if course.is_public_course
+        else f"private_user:{course.user_id}"
+    )
+    coverage_result = build_metric_result(
+        get_metric_spec("course_ontology_coverage"),
+        grain=(course.id, build.id),
+        value=build.coverage,
+        data_as_of=data_as_of,
+        visibility_scope=visibility_scope,
+    )
+    cq_pass_rate = build.cq_passed / build.cq_total if build.cq_total else 0.0
+    cq_result = build_metric_result(
+        get_metric_spec("ontology_cq_pass_rate"),
+        grain=(course.id, build.id),
+        value=cq_pass_rate,
+        data_as_of=data_as_of,
+        visibility_scope=visibility_scope,
+    )
     return {
         "built": True,
         "stale": doc_set_hash(chunks) != build.doc_set_hash,
@@ -560,6 +583,7 @@ async def graph_overview(db: AsyncSession, user: User, course: CourseSpace) -> d
         "seed_concept_count": seed_concept_count(),
         "last_status": latest.status if latest else None,
         "last_error": latest.error if latest else None,
+        "metric_results": [coverage_result.as_dict(), cq_result.as_dict()],
     }
 
 
