@@ -1,0 +1,231 @@
+# 三类本体融合与主链路闭环 · 验收报告
+
+> 验收对象：Wave 1（Phase 0–2）+ Wave 2（Phase 3）+ 外部审阅 P0/P1/P2 整改  
+> 报告日期：2026-12-08  
+> 仓库：Study Copilot  
+> 分支：`feat/unified-ontology-wave1`  
+> 最终提交：`7482802`  
+> 结论：**提交验收；核心指标、回归门禁与五条红线均通过**
+
+---
+
+## 1. 验收范围
+
+### 已交付
+
+1. Wave 1：可观测基线、统一元模型、C1–C3 单一真源、双 Profile、先修支架/辨析矩阵、推理边持久化与增量失效、双组 A/B。
+2. Wave 2：6 个版本化指标、A1 对象级权限试点、Neo4j Outbox 补偿。
+3. 外部审阅整改：P0-1～P0-4、P1-1～P1-6、P2 文档与 EntityURN 兼容。
+4. 迁移、测试、前端开关、评测脚本与报告。
+
+### 不在本轮范围
+
+- Wave 3（薄 IR、T-Box 影响预览、跨引擎防环）按方案评估后延后。
+- 真实 Neo4j 服务未配置；Outbox 的并发、重试、删边、游标推进通过专项测试验证，未做真实 Neo4j 断连/恢复演练。
+
+---
+
+## 2. 最终成果概览
+
+| 领域 | 结果 |
+|---|---|
+| 严格 Top-5 | Group-Pub / Group-Std 四模式完全一致，无退化 |
+| Full Context Hit@5 | Pub `0.850` / Std `0.550` |
+| Full Context Recall@5 | Pub `0.4733` / Std `0.2050` |
+| Full Context MRR@5 | Pub `0.2827` / Std `0.2850` |
+| B+D Context Recall | Pub `0.0825 → 0.3342`；Std `0.1517 → 0.1683` |
+| C 辨析配对同框率 | Pub `pair@5=0%`、`pair@context=70%` |
+| ontology P95 | Pub `64.59ms` / Std `28.42ms`，均 ≤120ms |
+| 后端测试 | `1360 passed / 1 skipped`，覆盖率 `79.10%` |
+| 前端测试 | `523 passed`，vue-tsc / build 通过 |
+| 静态门禁 | Ruff 0 / mypy 0 |
+| Alembic | 单头 `a6b7c8d9e0f1` |
+| 冻结实验数据 | active concepts `959` / active relations `1001`，零漂移 |
+| 开关状态 | 6 个 ontology 开关默认 `false` |
+
+---
+
+## 3. 双组 A/B 最终数据
+
+### 3.1 Group-Pub（公共课《计算机网络（第8版）》）
+
+| 模式 | 严格 hit@5 | 严格 Recall@5 | 严格 MRR@5 | context hit@5 | context Recall@5 | context MRR@5 | 平均上下文切片 | scaffold_hit_rate | ontology P95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| off | 0.375 | 0.1121 | 0.2254 | 0.375 | 0.1121 | 0.2254 | 5.00 | 0% | 0 |
+| scaffold | 0.375 | 0.1121 | 0.2254 | 0.450 | 0.1400 | 0.2373 | 7.20 | 50% | 28.64 |
+| contrast | 0.375 | 0.1121 | 0.2254 | 0.825 | 0.4454 | 0.2942 | 7.38 | 0% | 41.69 |
+| full | 0.375 | 0.1121 | 0.2254 | **0.850** | **0.4733** | **0.2827** | 9.57 | 50% | **64.59** |
+
+Full 相对 Off：
+
+- Context Hit@5：`+0.475`
+- Context Recall@5：`+0.3612`
+- Context MRR@5：`+0.0573`
+- B+D Context Recall：`+0.2517`
+- C pair@context：`0% → 70%`
+
+### 3.2 Group-Std（标准课本体验真）
+
+| 模式 | 严格 hit@5 | 严格 Recall@5 | 严格 MRR@5 | context hit@5 | context Recall@5 | context MRR@5 | 平均上下文切片 | scaffold_hit_rate | ontology P95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| off | 0.500 | 0.1967 | 0.2767 | 0.500 | 0.1967 | 0.2767 | 5.00 | 0% | 0 |
+| scaffold | 0.500 | 0.1967 | 0.2767 | 0.550 | 0.2050 | 0.2850 | 7.25 | 40% | 33.83 |
+| contrast | 0.500 | 0.1967 | 0.2767 | 0.500 | 0.1967 | 0.2767 | 5.00 | 0% | 1.94 |
+| full | 0.500 | 0.1967 | 0.2767 | **0.550** | **0.2050** | **0.2850** | 7.25 | 40% | **28.42** |
+
+Full 相对 Off：
+
+- Context Recall@5：`+0.0083`
+- B+D Context Recall：`+0.0166`
+- 严格 Top-5：四模式完全一致
+
+### 3.3 指标口径说明
+
+- **严格 @5**：只计前 5 个核心切片，用于验证“支架/辨析不得顶掉核心命中”。
+- **@context**：计完整增强上下文，用于验证先修支架与概念辨析是否真正进入生成上下文。
+- **pair@5 / pair@context**：C 子集辨析对是否同时出现在严格 Top-5 / 完整上下文。
+- **ontology P95**：直接计时 `enrich_context`，避免本机负载抖动污染端到端 P95。
+- 任一模式若全量检索为零切片，A/B 脚本非零退出，不再静默产出全 0 报告。
+
+---
+
+## 4. 外部审阅整改对照
+
+| 编号 | 审阅问题 | 整改 | 验证 |
+|---|---|---|---|
+| P0-1 | 扁平 DTO 未计入指标、支架挤占 Top-5、报告口径不清 | 严格 Top-5 与 context 分离；核心切片优先；报告补齐 pair/P95 列 | 四模式严格指标一致；context 指标显著提升 |
+| P0-2 | 代表切片窗口查询先排名后过滤 | 先过滤文档/低文本/重复/被归并切片，再按概念取 rn=1 | 真库 A/B 与 Profile 回归通过 |
+| P0-3 | inferred 状态、scope、产品 active 过滤不严 | 仅读 active；NetQA 固定逻辑 scope；产品概念 active 过滤；R2/R3 不强标 strong | stale 不进入支架；冻结计数不变 |
+| P0-4 | 产品审核缺 C1–C3、三入口鉴权不一致 | 产品 approve 补统一护栏；三入口真实 JWT 鉴权；策略先于对象查询 | 11 个权限/审计用例通过 |
+| P1-1 | weak_alerts 计数矛盾、freshness 永真、响应字段被剥 | 保留作答人次并单列 distinct quiz；freshness 取数据时间；响应模型补字段 | 20 人同题/freshness/响应测试通过 |
+| P1-2 | TTL 缓存失效漏口与多 worker 不一致 | 补失效入口；有界 LRU；新增数据库 epoch 跨 worker 失效 | epoch 递增、flag-off 失效测试通过 |
+| P1-3 | retrieval 漏绑参数、混合分数量纲错配 | 三处 document_ids 绑定；NetQA 批内归一化到产品量纲 | SQL 绑定与混合检索测试通过 |
+| P1-4 | Outbox 并发、删边盲区、A4 空转游标 | 原子 UPSERT、revision guard、无事务 sleep、scope 替换/显式删边、未配置不递增 | 并发/删边/空转测试通过 |
+| P1-5 | latency 不含 enrichment、前端无开关 | 总耗时=检索+enrichment；报告列补齐；前端运行时能力开关 | 前端 523 passed；P95 达标 |
+| P1-6 | 推理表缺唯一约束、alternate path 不重算、N+1 | 自然键唯一约束；邻域重算；依赖批量查询 | 迁移可逆；重算与单次查询测试通过 |
+| P2 | 文档/勾选项未同步、EntityURN 兼容不足 | 更新台账与交付勾选；兼容旧 namespace/domain 和含冒号 local_id | 全量门禁通过 |
+
+---
+
+## 5. 质量门禁与红线
+
+### 5.1 门禁结果
+
+| 门禁 | 结果 |
+|---|---|
+| 后端全量 | `1360 passed / 1 skipped`，覆盖率 `79.10%` |
+| 前端全量 | `523 passed` |
+| vue-tsc | 0 errors |
+| 前端 build | 成功 |
+| Ruff | 0 |
+| mypy | 0 |
+| Alembic heads | `a6b7c8d9e0f1 (head)` |
+| 迁移回滚 | M3 / 唯一约束 / 缓存 epoch 真库 downgrade/upgrade 可逆 |
+| 后端健康 | `/health = healthy`，`fts_config=zh`，`database=ok` |
+
+### 5.2 五条红线
+
+| 红线 | 结果 |
+|---|---|
+| R1 来源引用与 SSE 协议 | 通过；source index 与事件顺序契约测试通过 |
+| R2 单事务换图 | 通过；原子换图回归通过 |
+| R3 构建失败不影响旧图 | 通过 |
+| R4 冻结实验数据零漂移 | `959 / 1001`，通过 |
+| R5 Pending 严隔离 | pending/rejected 不进入 active 读取，通过 |
+
+---
+
+## 6. 关键交付文件
+
+| 文件 | 用途 |
+|---|---|
+| `docs/2-ARCHITECTURE/unified-ontology-optimization-plan.md` | Approved v1.1 实施方案 |
+| `docs/2-ARCHITECTURE/unified-ontology-progress-tracker.md` | 实际进度、验收台账、外部审阅整改台账 |
+| `backend/evaluation/results/ontology-ab-20261208.json` | 双组四模式完整 A/B 数据 |
+| `backend/evaluation/results/ontology-ab-20261208.md` | 双组四模式 A/B 报告 |
+| `backend/evaluation/results/ontology-baseline-20261208.json` | P-Base 快照 |
+| `backend/evaluation/results/ontology-baseline-20261208.md` | P-Base 可读报告 |
+| `backend/scripts/run_ontology_ab.py` | 可复现 A/B runner |
+| `backend/scripts/snapshot_ontology_baseline.py` | 基线采集脚本 |
+| `backend/app/ontology/` | 元模型、Profile、支架、失效、指标、权限、Outbox |
+| `backend/alembic/versions/a6b7c8d9e0f1_inferred_relation_unique.py` | 唯一约束、active 状态归一化、缓存 epoch 迁移 |
+
+---
+
+## 7. 复现命令
+
+### 7.1 后端全量门禁
+
+```bash
+cd backend
+EMBEDDING_MODEL="/Users/wweiqi/Desktop/update plan/Study-copilot/.cache/text2vec-base-chinese" \
+HF_HUB_OFFLINE=1 \
+/Users/wweiqi/miniconda3/envs/study-c/bin/python -m pytest tests/ \
+  --cov=app --cov-report=term-missing:skip-covered -q
+```
+
+### 7.2 A/B 复现
+
+```bash
+cd backend
+EMBEDDING_MODEL="/Users/wweiqi/Desktop/update plan/Study-copilot/.cache/text2vec-base-chinese" \
+ONTOLOGY_UNIFIED_READ_ENABLED=true \
+ONTOLOGY_INFERRED_STORAGE_ENABLED=true \
+HF_HUB_OFFLINE=1 \
+conda run -n study-c python scripts/run_ontology_ab.py \
+  --std-course-id 0acef422-7854-4917-9a21-96695002d8af \
+  --pub-questions evaluation/datasets/ontology_pub_40.jsonl \
+  --std-questions evaluation/datasets/ontology_std_20.jsonl \
+  --overwrite
+```
+
+### 7.3 前端门禁
+
+```bash
+cd frontend
+npx vitest run
+npx vue-tsc --noEmit
+npm run build
+```
+
+### 7.4 静态检查与迁移
+
+```bash
+cd backend
+conda run -n study-c ruff check app tests scripts
+conda run -n study-c mypy app
+conda run -n study-c alembic heads
+```
+
+> 环境说明：本轮恢复了本地 text2vec 权重到 `.cache/text2vec-base-chinese`（768 维）。该目录不提交 Git；复现时需设置上述 `EMBEDDING_MODEL`。
+
+---
+
+## 8. 提交记录
+
+| 提交 | 内容 |
+|---|---|
+| `2a08f8d` | 外部审阅 P0/P1/P2 核心修复 |
+| `16d1946` | 审阅整改台账与复审证据 |
+| `7482802` | 分离 strict/context pair 指标并刷新最终报告 |
+| `6f58c8b` | Wave 2 仪表盘收尾 |
+| `7ad4613` | Gate 3 与 Wave 3 延后决策 |
+| `2092f56` | M3 Outbox 与直接延迟指标 |
+
+---
+
+## 9. 验收建议
+
+建议按以下清单验收：
+
+- [ ] 严格 Top-5 四模式一致，核心命中未被支架/辨析挤占。
+- [ ] Full Context 指标达到报告值。
+- [ ] B/D 机理子集 Context Recall 正增益。
+- [ ] C 子集 pair@context 正增益，pair@5 不退化。
+- [ ] ontology P95 ≤120ms。
+- [ ] 后端/前端全量门禁通过。
+- [ ] 五条红线通过，冻结计数 `959/1001` 零漂移。
+- [ ] 6 个开关默认关闭，可一键回滚。
+- [ ] Wave 3 延后决策确认。
+
+**当前状态：已提交验收，等待审阅确认。**
