@@ -9,7 +9,7 @@
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
 | **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**9 / 10**（90%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
+| **总体进度** | Wave 1 核心必做：**10 / 10**（100%）｜Wave 2 推荐衔接：**0 / 4**（0%，进行中）｜Wave 3 远期可选：**0 / 3**（0%，延后） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -38,7 +38,7 @@
 | **Wave 1 · Phase 0**（基线与观测） | 3 | 3 | ✅ | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 标准图 succeeded、双组基线落盘、Gate 0 全量通过 |
 | **Wave 1 · Phase 1**（最小元模型内核） | 3 | 3 | ✅ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 双 Profile 真库冒烟通过，Gate 1 全量通过 |
 | **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 4 | ✅ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 通过；A/B 与五红线证据见 §2.2 / §4 |
-| **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | ⏸️ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
+| **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | 🔄 | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
 | **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 0 | ⏸️ | 8 节点表达式 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环被静态拦截且运行时 `cascade_depth <= 2` 熔断 | 远期可选 |
 
 ---
@@ -49,11 +49,11 @@
 
 | 观测维度 | 2026-12-08 基线实测 | Phase 0 后实测 | Phase 2 后实测 | 预期达成效果 |
 |---|---|---|---|---|
-| 标准课产品四表 `ontology_builds / concepts / relations / chunk_concepts` | `0 / 0 / 0 / 0` | `3（2 succeeded）/ 503 / 569 / 6,707`；active 图 `C1–C3=0`，CQ `20/20` | _待填_ | 至少 1 门标准课 `succeeded`，四表均有真实数据且 `C1–C3 = 0` |
-| 实验侧冻结保护 `exp_netqa_concepts(active) / relations(active) / CQ / C1–C3` | `959 / 1,001 / 20-20 / 0` | `959 / 1,001 / 20-20 / 0`（零变化） | _待核对（应零变化）_ | **严格零漂移**（红线 4） |
-| 主产品 `qa_logs` (`entry_channel='product_chat'`) | `0` 行（未埋点） | 真库冒烟非流式/流式各 1 行（2/2 写入，`hit_chunk_count=1`，测试用户与日志已清理） | _待填（含 `scaffold_concept_ids`）_ | 主路径每次问答 100% 落库，失败不阻断回答 |
-| 主产品先修支架命中率 (`rag_scaffold_hit_rate`) | `0%`（未接线） | `0%`（开关关） | _待填_ | **≥ 30%**（在计网课程问题集上） |
-| 推理边增量失效耗时（单边 A1/A2 变更） | 无（仅全图 `doc_set_hash`） | 无 | _待填（ms）_ | **< 500 ms**，且受影响下游推导边 100% 撤销/重算 |
+| 标准课产品四表 `ontology_builds / concepts / relations / chunk_concepts` | `0 / 0 / 0 / 0` | `3（2 succeeded）/ 503 / 569 / 6,707`；active 图 `C1–C3=0`，CQ `20/20` | `503 / 569 / 6,707`；active 图 `C1–C3=0`，CQ `20/20` | 至少 1 门标准课 `succeeded`，四表均有真实数据且 `C1–C3 = 0` |
+| 实验侧冻结保护 `exp_netqa_concepts(active) / relations(active) / CQ / C1–C3` | `959 / 1,001 / 20-20 / 0` | `959 / 1,001 / 20-20 / 0`（零变化） | `959 / 1,001 / 20-20 / 0`（Gate 2 复核零变化） | **严格零漂移**（红线 4） |
+| 主产品 `qa_logs` (`entry_channel='product_chat'`) | `0` 行（未埋点） | 真库冒烟非流式/流式各 1 行（2/2 写入，`hit_chunk_count=1`，测试用户与日志已清理） | 字段已接 `scaffold_concept_ids`；开关默认关，真机 API 冒烟待启用后执行 | 主路径每次问答 100% 落库，失败不阻断回答 |
+| 主产品先修支架命中率 (`rag_scaffold_hit_rate`) | `0%`（未接线） | `0%`（开关关） | Group-Pub `40%` / Group-Std `40%`（A/B 全量问题集） | **≥ 30%**（在计网课程问题集上） |
+| 推理边增量失效耗时（单边 A1/A2 变更） | 无（仅全图 `doc_set_hash`） | 无 | std `29.88ms` / pub `30.04ms`（<500ms） | **< 500 ms**，且受影响下游推导边 100% 撤销/重算 |
 | Neo4j 同步滞后 (`ontology_neo4j_lag`，Phase 3) | 无观测 | — | — | 正常为 `0`，断连恢复后 Outbox 自动追平至 `0` |
 
 ### 2.2 双组 A/B 检索评测对照表（Phase 0 基线 vs Phase 2 接通后）
