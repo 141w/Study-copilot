@@ -40,6 +40,9 @@ async def record_qa(
     corpus_version: str | None = None,
     course_space_id: str | None = None,
     latency_ms: int = 0,
+    entry_channel: str = "netqa_ask",
+    ontology_profile: str | None = None,
+    hit_chunk_count: int | None = None,
 ) -> ExpNetqaQaLog:
     """写入一条问答日志并返回该行。
 
@@ -58,6 +61,9 @@ async def record_qa(
         user_id=user.id,
         course_space_id=course_space_id,
         class_name=getattr(user, "class_name", None),
+        entry_channel=entry_channel,
+        ontology_profile=ontology_profile,
+        hit_chunk_count=hit_chunk_count,
         query=(query or "").strip(),
         mode=mode,
         llm_only=llm_only,

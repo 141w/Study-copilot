@@ -116,6 +116,7 @@ async def test_ask_question_non_streaming(db_session: AsyncSession, monkeypatch)
     with (
         patch.object(chat_service, "get_llm_config_with_secret", return_value={}),
         patch.object(chat_service.rag_engine, "ask", new_callable=AsyncMock) as mock_ask,
+        patch.object(chat_service, "_record_product_qa", new_callable=AsyncMock) as mock_qa,
         patch.object(chat_service, "_embed_text", return_value=None),
     ):
         mock_ask.return_value = mock_rag_result
@@ -125,6 +126,9 @@ async def test_ask_question_non_streaming(db_session: AsyncSession, monkeypatch)
         assert result["answer"] == mock_rag_result["answer"]
         assert result["sources"] == mock_rag_result["sources"]
         assert "session_id" in result
+        mock_qa.assert_awaited_once()
+        assert mock_qa.await_args.kwargs["mode"] == "fast"
+        assert mock_qa.await_args.kwargs["sources"] == mock_rag_result["sources"]
 
         # Verify messages saved to database
         sess_id = result["session_id"]
@@ -156,6 +160,7 @@ async def test_ask_question_stream_retains_sources(db_session: AsyncSession, mon
     with (
         patch.object(chat_service, "get_llm_config_with_secret", return_value={}),
         patch.object(chat_service.rag_engine, "ask_stream", side_effect=mock_stream),
+        patch.object(chat_service, "_record_product_qa", new_callable=AsyncMock) as mock_qa,
         patch.object(chat_service, "_embed_text", return_value=None),
     ):
         chunks = []
@@ -165,6 +170,9 @@ async def test_ask_question_stream_retains_sources(db_session: AsyncSession, mon
         assert any(c["type"] == "sources" for c in chunks)
         assert any(c["type"] == "token" and c["content"] == "Hello " for c in chunks)
         assert chunks[-1]["type"] == "done"
+        mock_qa.assert_awaited_once()
+        assert mock_qa.await_args.kwargs["mode"] == "fast"
+        assert len(mock_qa.await_args.kwargs["sources"]) == 1
 
         # Check that the assistant message was stored with non-empty sources
         session_chunk = next(c for c in chunks if c["type"] == "session")
@@ -244,6 +252,7 @@ async def test_ask_question_merges_user_config_with_runtime_config(
     with (
         patch.object(chat_service, "get_llm_config_with_secret", return_value=fake_user_config),
         patch.object(chat_service.rag_engine, "ask", new_callable=AsyncMock) as mock_ask,
+        patch.object(chat_service, "_record_product_qa", new_callable=AsyncMock) as mock_qa,
         patch.object(chat_service, "_embed_text", return_value=None),
     ):
         mock_ask.return_value = mock_rag_result

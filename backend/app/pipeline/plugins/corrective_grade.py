@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from app.config import settings
 from app.core.rag_engine import (
     WINDOW_RETRIEVE,
     rag_engine,
@@ -32,7 +33,7 @@ class CorrectiveGradePlugin(Plugin):
         target_query = state.standalone_query or state.query
         retrieved = state.retrieved_chunks
 
-        if retrieved:
+        if retrieved and settings.corrective_retrieval_enabled:
             quality = await retrieval_grader.grade(target_query, retrieved, state.user_config)
             check_event = thinking_event(
                 "retrieval_check",

@@ -47,6 +47,14 @@ async def test_metrics_returns_200(client: AsyncClient, db_session: AsyncSession
     data = resp.json()
     assert "app" in data
     assert "tasks" in data
+    assert {
+        "ontology_enrich_calls",
+        "ontology_entity_link_hits",
+        "ontology_scaffold_hits",
+        "ontology_contrast_hits",
+        "ontology_enrich_errors",
+        "ontology_invalidation_runs",
+    } <= set(data["rag"])
 
 
 async def test_metrics_app_block(client: AsyncClient, db_session: AsyncSession):

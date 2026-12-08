@@ -8,6 +8,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import Any
 
 from sqlalchemy import select, text, update
@@ -27,6 +28,38 @@ from app.services.config_service import get_llm_config_with_secret
 from app.utils.timefmt import isoformat_utc
 
 logger = logging.getLogger(__name__)
+
+
+async def _record_product_qa(
+    db: AsyncSession,
+    user: User,
+    question: str,
+    mode: str,
+    latency_ms: int,
+    sources: list[dict],
+) -> None:
+    """Write product-chat telemetry without allowing log failures to break answers."""
+    try:
+        from app.experimental.netqa.qa_log import record_qa
+
+        await record_qa(
+            db,
+            user=user,
+            query=question,
+            mode=mode,
+            llm_only=False,
+            retrieval_res={
+                "query_concepts": [],
+                "graph_concepts": [],
+                "scaffold_concepts": [],
+                "has_contrast": False,
+            },
+            latency_ms=latency_ms,
+            entry_channel="product_chat",
+            hit_chunk_count=len(sources),
+        )
+    except Exception as exc:
+        logger.warning("[ChatService] Failed to record product QA telemetry: %s", exc)
 
 
 def _embedding_insert_sql() -> TextClause:
@@ -175,6 +208,7 @@ async def ask_question(
     config: dict | None = None,
 ) -> dict:
     """Non-streaming RAG ask. Returns {answer, sources, used_source_indices, filtered_sources, session_id}."""
+    started_at = perf_counter()
     user_config = await get_llm_config_with_secret(db, user)
     llm_config = dict(user_config)
     llm_config["user_id"] = user.id
@@ -255,6 +289,15 @@ async def ask_question(
     except Exception as e:
         logger.debug("[ChatService] Failed to record usage in ask_question: %s", e)
 
+    await _record_product_qa(
+        db,
+        user,
+        question,
+        mode="fast",
+        latency_ms=round((perf_counter() - started_at) * 1000),
+        sources=result.get("sources", []),
+    )
+
     return {
         "answer": result["answer"],
         "sources": result.get("sources", []),
@@ -277,6 +320,7 @@ async def ask_question_stream(
     attachment_ids: list[str] | None = None,
 ) -> AsyncIterator[dict]:
     """Streaming RAG ask. Yields dicts with 'type' key: sources / token / answer / done."""
+    started_at = perf_counter()
     user_config = await get_llm_config_with_secret(db, user)
     llm_config = dict(user_config)
     llm_config["user_id"] = user.id
@@ -528,6 +572,14 @@ async def ask_question_stream(
         yield {"type": "done"}
         done_yielded = True
     finally:
+        await _record_product_qa(
+            db,
+            user,
+            question,
+            mode=mode,
+            latency_ms=round((perf_counter() - started_at) * 1000),
+            sources=collected_sources,
+        )
         if not done_yielded:
             full_answer = "".join(answer_parts)
             if full_answer:
