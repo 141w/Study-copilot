@@ -61,6 +61,7 @@ class OverviewResponse(BaseModel):
     # 最近一次构建（任意状态）的状态与错误：失败时页面要能显示原因
     last_status: str | None = None
     last_error: str | None = None
+    metric_results: list[dict] = []
 
 
 class ConceptItem(BaseModel):
@@ -255,10 +256,10 @@ async def review_ontology_relation(
     current_user: User = Depends(get_current_user),
 ) -> dict:
     """审核课程关系；开关开启时由对象级策略决定 owner/teacher 权限。"""
-    course = await db.get(CourseSpace, course_id)
-    if course is None:
-        raise HTTPException(status_code=404, detail="课程不存在")
     if not settings.ontology_object_policy_enabled:
+        course = await db.get(CourseSpace, course_id)
+        if course is None:
+            raise HTTPException(status_code=404, detail="课程不存在")
         if course.is_public_course:
             if current_user.role != "teacher":
                 raise HTTPException(status_code=403, detail="公开课程关系仅教师可审核")

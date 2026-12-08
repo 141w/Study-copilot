@@ -110,7 +110,7 @@ class _FakeSession:
     def run(self, cypher: str, **params: Any):
         self.driver.calls.append((cypher, params))
         # DELETE 查询读 n，MERGE 查询读 merged
-        key = "n" if "DELETE" in cypher else "merged"
+        key = "deleted" if "AS deleted" in cypher else ("n" if "DELETE" in cypher else "merged")
         return _FakeResult(self.driver.merged_count, key)
 
 
@@ -262,6 +262,61 @@ def test_clear_only_deletes_netqa_source(monkeypatch):
     assert "netqa" in cypher
 
 
+def test_sync_ontology_replaces_scope_relations(monkeypatch):
+    _configure(monkeypatch)
+    driver = _FakeDriver(merged_count=2)
+    monkeypatch.setattr(ns, "_open_driver", lambda: driver)
+
+    result = ns.sync_ontology(
+        [{"id": "A", "name": "a", "type": "CONCEPT"}],
+        [{"source_id": "A", "target_id": "A", "relation_type": "PartOf", "status": "active"}],
+        scope_id="course-1",
+        replace_scope=True,
+    )
+
+    assert result["ok"] is True
+    assert result["scope_relations_deleted"] == 2
+    cleanup_cypher, cleanup_params = driver.calls[0]
+    assert "scope_id: $scope_id" in cleanup_cypher
+    assert cleanup_params["scope_id"] == "course-1"
+    concept_params = driver.calls[1][1]
+    assert concept_params["rows"][0]["scope"] == {"scope_id": "course-1"}
+
+
+def test_sync_ontology_deletes_explicit_rejected_relations(monkeypatch):
+    _configure(monkeypatch)
+    driver = _FakeDriver(merged_count=1)
+    monkeypatch.setattr(ns, "_open_driver", lambda: driver)
+
+    result = ns.sync_ontology(
+        [],
+        [],
+        relations_to_delete=[
+            {"source_id": "A", "target_id": "B", "relation_type": "ContrastsWith"}
+        ],
+    )
+
+    assert result["ok"] is True
+    assert result["relations_deleted"] == 1
+    delete_cypher, delete_params = driver.calls[0]
+    assert "DELETE r" in delete_cypher
+    assert delete_params["rows"] == [
+        {"source_id": "A", "target_id": "B", "relation_type": "ContrastsWith"}
+    ]
+
+
+def test_replace_scope_requires_scope_id(monkeypatch):
+    _configure(monkeypatch)
+    driver = _FakeDriver()
+    monkeypatch.setattr(ns, "_open_driver", lambda: driver)
+
+    result = ns.sync_ontology([], [], replace_scope=True)
+
+    assert result["ok"] is False
+    assert result["reason"] == "replace_scope requires scope_id"
+    assert driver.calls == []
+
+
 def test_batch_size_is_sane():
     assert 100 <= ns.BATCH_SIZE <= 2000
 
@@ -297,7 +352,7 @@ def test_sync_relations_reports_skipped_count(monkeypatch):
 
         def run(self, cypher: str, **params: Any):
             self.driver.calls.append((cypher, params))
-            key = "n" if "DELETE" in cypher else "merged"
+            key = "deleted" if "AS deleted" in cypher else ("n" if "DELETE" in cypher else "merged")
             n = 3 if "MERGE (s)" in cypher else self.driver.merged_count
             return _FakeResult(n, key)
 

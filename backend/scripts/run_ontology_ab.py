@@ -62,6 +62,12 @@ NUMERIC_METRICS = (
     "scaffold_hit_rate",
     "matched_concept_coverage",
     "contrast_pair_recall@5",
+    "contrast_pair_recall@5",
+    "context_hit_rate@5",
+    "context_recall@5",
+    "context_mrr@5",
+    "avg_context_chunks",
+    "avg_context_tokens",
     "avg_latency_ms",
     "p95_latency_ms",
     "ontology_avg_latency_ms",
@@ -109,6 +115,22 @@ def _subset_metrics(
         "hit@5": round(_mean([float(bool(row["hit@5"])) for row in rows]), 4),
         "recall@5": round(_mean([float(row["recall@5"]) for row in rows]), 4),
         "mrr@5": round(_mean([float(row["mrr@5"]) for row in rows]), 4),
+        "context_recall@5": round(
+            _mean([float(row["context_recall@5"]) for row in rows]), 4
+        ),
+        "context_mrr@5": round(_mean([float(row["context_mrr@5"]) for row in rows]), 4),
+        "avg_context_chunks": round(
+            _mean([float(row["context_chunk_count"]) for row in rows]), 2
+        ),
+        "avg_context_tokens": round(
+            _mean([float(row["context_token_estimate"]) for row in rows]), 2
+        ),
+        "ontology_avg_latency_ms": round(
+            _mean([float(row.get("ontology_latency_ms", 0.0)) for row in rows]), 2
+        ),
+        "ontology_p95_latency_ms": round(
+            _p95([float(row.get("ontology_latency_ms", 0.0)) for row in rows]), 2
+        ),
         "scaffold_hit_rate": round(
             _mean([float(bool(row.get("scaffold_hit"))) for row in rows]), 4
         ),
@@ -118,6 +140,7 @@ def _subset_metrics(
     if subset == "C" and derivation_questions is not None:
         derivation = {item["question_id"]: item for item in derivation_questions}
         pair_hits: list[float] = []
+        pair_context_hits: list[float] = []
         for question, row in selected:
             concept_to_chunk = derivation[question.id]["concept_to_chunk"]
             pair_chunk_ids = [
@@ -125,11 +148,16 @@ def _subset_metrics(
                 for concept in question.target_concepts
                 if concept in concept_to_chunk
             ]
+            strict_ids = {hit["chunk_id"] for hit in row["strict_top"]}
             top_ids = {hit["chunk_id"] for hit in row["top"]}
             pair_hits.append(
+                float(len(pair_chunk_ids) >= 2 and all(cid in strict_ids for cid in pair_chunk_ids))
+            )
+            pair_context_hits.append(
                 float(len(pair_chunk_ids) >= 2 and all(cid in top_ids for cid in pair_chunk_ids))
             )
         result["contrast_pair_recall@5"] = round(_mean(pair_hits), 4)
+        result["contrast_pair_recall@5"] = round(_mean(pair_context_hits), 4)
     return result
 
 
@@ -224,6 +252,10 @@ async def _run_group(
                 f"{group_name}/{mode}: evaluator returned {len(rows)} rows for "
                 f"{len(questions.questions)} questions"
             )
+        if not any(row.get("context_chunk_count", 0) for row in rows):
+            raise BaselineError(
+                f"{group_name}/{mode}: no chunks retrieved; check embedding model and mirror bridge"
+            )
         pairs = list(zip(questions.questions, rows, strict=True))
         scaffold_flags = [bool(row.get("scaffold_hit")) for row in rows]
         gain = meta.get("scaffold_gain_hit@k")
@@ -242,6 +274,11 @@ async def _run_group(
             "hit@5": meta["hit_rate@5"],
             "recall@5": meta["recall@5"],
             "mrr@5": meta["mrr@5"],
+            "context_hit_rate@5": meta["context_hit_rate@5"],
+            "context_recall@5": meta["context_recall@5"],
+            "context_mrr@5": meta["context_mrr@5"],
+            "avg_context_chunks": meta["avg_context_chunks"],
+            "avg_context_tokens": meta["avg_context_tokens"],
             "scaffold_hit_rate": meta["scaffold_hit_rate"],
             "matched_concept_coverage": meta["matched_concept_coverage"],
             "avg_latency_ms": meta["avg_latency_ms"],
@@ -413,8 +450,8 @@ def render_markdown(report: dict[str, Any]) -> str:
                 "",
                 "### Overall metrics",
                 "",
-                "| Mode | hit@1 | hit@5 | Recall@5 | MRR@5 | scaffold_hit_rate | matched_concept_coverage | avg_ms | p95_ms | scaffold_gain_hit@k |",
-                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+                "| Mode | hit@1 | hit@5 | Recall@5 | MRR@5 | context_hit@5 | context_Recall@5 | context_MRR@5 | avg_ctx_chunks | avg_ctx_tokens | scaffold_hit_rate | coverage | ontology_p95_ms | total_p95_ms | scaffold_gain_hit@k |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
             ]
         )
         for mode in report["mode_order"]:
@@ -429,9 +466,14 @@ def render_markdown(report: dict[str, Any]) -> str:
                         _fmt(metrics["hit@5"]),
                         _fmt(metrics["recall@5"]),
                         _fmt(metrics["mrr@5"]),
+                        _fmt(metrics["context_hit_rate@5"]),
+                        _fmt(metrics["context_recall@5"]),
+                        _fmt(metrics["context_mrr@5"]),
+                        _fmt(metrics["avg_context_chunks"]),
+                        _fmt(metrics["avg_context_tokens"]),
                         _fmt(metrics["scaffold_hit_rate"]),
                         _fmt(metrics["matched_concept_coverage"]),
-                        _fmt(metrics["avg_latency_ms"]),
+                        _fmt(metrics["ontology_p95_latency_ms"]),
                         _fmt(metrics["p95_latency_ms"]),
                         _fmt(metrics["scaffold_gain_hit@k"]),
                     )
@@ -443,8 +485,8 @@ def render_markdown(report: dict[str, Any]) -> str:
                 "",
                 "### Delta vs off",
                 "",
-                "| Mode | Δhit@1 | Δhit@5 | ΔRecall@5 | ΔMRR@5 | Δscaffold_hit_rate | Δcoverage | Δavg_ms | Δp95_ms |",
-                "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+                "| Mode | Δhit@1 | Δhit@5 | ΔRecall@5 | ΔMRR@5 | Δcontext_hit@5 | Δcontext_Recall@5 | Δcontext_MRR@5 | Δontology_p95_ms | Δtotal_p95_ms |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
             ]
         )
         for mode in report["mode_order"]:
@@ -459,9 +501,10 @@ def render_markdown(report: dict[str, Any]) -> str:
                         _fmt(delta["hit@5"]),
                         _fmt(delta["recall@5"]),
                         _fmt(delta["mrr@5"]),
-                        _fmt(delta["scaffold_hit_rate"]),
-                        _fmt(delta["matched_concept_coverage"]),
-                        _fmt(delta["avg_latency_ms"]),
+                        _fmt(delta["context_hit_rate@5"]),
+                        _fmt(delta["context_recall@5"]),
+                        _fmt(delta["context_mrr@5"]),
+                        _fmt(delta["ontology_p95_latency_ms"]),
                         _fmt(delta["p95_latency_ms"]),
                     )
                 )
@@ -473,8 +516,8 @@ def render_markdown(report: dict[str, Any]) -> str:
                     "",
                     f"### Subset metrics — {mode}",
                     "",
-                    "| Subset | n | hit@1 | hit@5 | Recall@5 | MRR@5 | scaffold_hit_rate | avg_ms | p95_ms |",
-                    "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+                    "| Subset | n | hit@1 | hit@5 | Recall@5 | MRR@5 | context_Recall@5 | context_MRR@5 | pair@5 | pair@context | scaffold_hit_rate | ontology_p95_ms | total_p95_ms |",
+                    "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
                 ]
             )
             for subset in SUBSETS:
@@ -490,8 +533,12 @@ def render_markdown(report: dict[str, Any]) -> str:
                             _fmt(metrics["hit@5"]),
                             _fmt(metrics["recall@5"]),
                             _fmt(metrics["mrr@5"]),
+                            _fmt(metrics["context_recall@5"]),
+                            _fmt(metrics["context_mrr@5"]),
+                            _fmt(metrics.get("contrast_pair_recall@5")),
+                            _fmt(metrics.get("contrast_pair_recall@5")),
                             _fmt(metrics["scaffold_hit_rate"]),
-                            _fmt(metrics["avg_latency_ms"]),
+                            _fmt(metrics["ontology_p95_latency_ms"]),
                             _fmt(metrics["p95_latency_ms"]),
                         )
                     )

@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db import Document, User
 from app.exceptions import ValidationError
 
@@ -135,14 +136,14 @@ async def run_retrieval_eval(
         from app.ontology.profiles import resolve_for_chat
 
         profile = await resolve_for_chat(db, user, course_space_id, set(owned_ids))
-        if profile is not None:
+        if profile is not None and settings.ontology_inferred_storage_enabled:
             domain = "product_course" if profile.profile == "product_course" else "netqa_exp"
             inferred_relations = [
                 {
                     "source_id": row.source_id,
                     "target_id": row.target_id,
                     "relation_type": row.relation_type,
-                    "strength": "strong",
+                    "strength": "strong" if row.rule_code == "R1" else "weak",
                     "status": row.status,
                     "confidence": row.confidence,
                 }
@@ -150,8 +151,8 @@ async def run_retrieval_eval(
                     await db.execute(
                         select(OntologyInferredRelation).where(
                             OntologyInferredRelation.domain == domain,
-                            OntologyInferredRelation.scope_id == profile.scope_id,
-                            OntologyInferredRelation.status.in_(["inferred", "active"]),
+                            OntologyInferredRelation.scope_id == profile.inferred_scope_id,
+                            OntologyInferredRelation.status == "active",
                         )
                     )
                 )
@@ -163,6 +164,11 @@ async def run_retrieval_eval(
     hit1 = hitk = 0
     recall_sum = 0.0
     mrr_sum = 0.0
+    context_hitk = 0
+    context_recall_sum = 0.0
+    context_mrr_sum = 0.0
+    context_chunk_counts: list[int] = []
+    context_token_estimates: list[int] = []
     scored = 0
     latencies: list[float] = []
     ontology_latencies: list[float] = []
@@ -183,7 +189,16 @@ async def run_retrieval_eval(
                     f"hit@{top_k}": False,
                     f"recall@{top_k}": 0.0,
                     f"mrr@{top_k}": 0.0,
+                    f"context_hit@{top_k}": False,
+                    f"context_recall@{top_k}": 0.0,
+                    f"context_mrr@{top_k}": 0.0,
+                    "context_chunk_count": 0,
+                    "context_token_estimate": 0,
+                    "retrieval_latency_ms": 0.0,
+                    "latency_ms": 0.0,
+                    "ontology_latency_ms": 0.0,
                     "top": [],
+                    "strict_top": [],
                     "warning": "未录入期望答案，指标不可用于比较",
                 }
             )
@@ -191,8 +206,7 @@ async def run_retrieval_eval(
 
         retrieval_started = perf_counter()
         hits = await engine.retrieve(owned_ids, q, top_k=top_k, retrieval_config=retrieval_config)
-        latency_ms = (perf_counter() - retrieval_started) * 1000
-        latencies.append(latency_ms)
+        retrieval_latency_ms = (perf_counter() - retrieval_started) * 1000
         ontology_meta: dict[str, Any] = {}
         ranked = hits
         ontology_latency_ms = 0.0
@@ -211,38 +225,67 @@ async def run_retrieval_eval(
             ontology_latency_ms = (perf_counter() - ontology_started) * 1000
             ranked = scaffold.ordered_chunks
             ontology_meta = scaffold.meta
+        latency_ms = (perf_counter() - retrieval_started) * 1000
+        latencies.append(latency_ms)
         ontology_latencies.append(ontology_latency_ms)
         scaffold_flags.append(bool(ontology_meta.get("scaffold_hit")))
         coverage_values.append(float(ontology_meta.get("matched_concept_coverage") or 0.0))
-        top = []
-        ranked_ids: list[str] = []
-        seen_keys: set[str] = set()
+
+        top: list[dict[str, Any]] = []
         for h in ranked:
             chunk = h.get("chunk") or h
-            did = chunk.get("document_id", "")
-            cid = chunk.get("chunk_id") or chunk.get("id") or ""
-            # 命中键：优先用期望集里出现的那个 id
-            key = cid if cid in exp_set else did
-            # 文档级 key 会出现同文档多切片；Recall 按成员计数，必须去重否则 >1
-            if key not in seen_keys:
-                seen_keys.add(key)
-                ranked_ids.append(key)
+            did = str(chunk.get("document_id") or "")
+            cid = str(chunk.get("chunk_id") or chunk.get("id") or "")
+            text = str(chunk.get("text") or chunk.get("content") or "")
             top.append(
                 {
                     "document_id": did,
                     "chunk_id": cid,
                     "score": round(float(h.get("relevance") or h.get("reranker_score") or 0), 4),
-                    "preview": (chunk.get("text") or chunk.get("content") or "")[:80].replace("\n", " "),
+                    "preview": text[:80].replace("\n", " "),
+                    "token_estimate": max(1, int(len(text) * 0.8)),
                 }
             )
 
-        row_scores = _score_question(ranked_ids, exp_set, top_k)
+        strict_top = top[:top_k]
+        candidate_chunk_ids = {item["chunk_id"] for item in top if item["chunk_id"]}
+        candidate_document_ids = {item["document_id"] for item in top if item["document_id"]}
+        chunk_level = bool(candidate_chunk_ids & exp_set) or not bool(candidate_document_ids & exp_set)
+
+        def metric_ids(
+            items: list[dict[str, Any]], *, chunk_level: bool = chunk_level
+        ) -> list[str]:
+            if chunk_level:
+                return [item["chunk_id"] or item["document_id"] for item in items]
+            seen: set[str] = set()
+            ids: list[str] = []
+            for item in items:
+                key = item["document_id"]
+                if key and key not in seen:
+                    seen.add(key)
+                    ids.append(key)
+            return ids
+
+        strict_ids = metric_ids(strict_top)
+        context_ids = metric_ids(top)
+        row_scores = _score_question(strict_ids, exp_set, top_k)
+        context_k = max(len(context_ids), 1)
+        context_scores = {
+            f"hit@{top_k}": hit_rate_at_k(context_ids, exp_set, context_k) > 0,
+            "recall@top_k": recall_at_k(context_ids, exp_set, context_k),
+            "mrr@top_k": mrr_at_k(context_ids, exp_set, context_k),
+        }
         ok1 = row_scores["hit@1"]
         okk = row_scores[f"hit@{top_k}"]
         hit1 += int(ok1)
         hitk += int(okk)
         recall_sum += row_scores["recall@top_k"]
         mrr_sum += row_scores["mrr@top_k"]
+        context_hitk += int(context_scores[f"hit@{top_k}"])
+        context_recall_sum += context_scores["recall@top_k"]
+        context_mrr_sum += context_scores["mrr@top_k"]
+        context_chunk_counts.append(len(top))
+        context_token_estimates.append(sum(item["token_estimate"] for item in top))
         scored += 1
         results.append(
             {
@@ -252,13 +295,21 @@ async def run_retrieval_eval(
                 f"hit@{top_k}": okk,
                 f"recall@{top_k}": round(row_scores["recall@top_k"], 4),
                 f"mrr@{top_k}": round(row_scores["mrr@top_k"], 4),
+                f"context_hit@{top_k}": context_scores[f"hit@{top_k}"],
+                f"context_recall@{top_k}": round(context_scores["recall@top_k"], 4),
+                f"context_mrr@{top_k}": round(context_scores["mrr@top_k"], 4),
+                "context_chunk_count": len(top),
+                "context_token_estimate": sum(item["token_estimate"] for item in top),
+                "retrieval_latency_ms": round(retrieval_latency_ms, 2),
                 "latency_ms": round(latency_ms, 2),
                 "ontology_latency_ms": round(ontology_latency_ms, 2),
                 "scaffold_concepts": ontology_meta.get("scaffold_concepts", []),
                 "scaffold_hit": bool(ontology_meta.get("scaffold_hit")),
                 "top": top,
+                "strict_top": strict_top,
             }
         )
+
 
     n = max(scored, 1)
     meta: dict[str, Any] = {
@@ -270,6 +321,11 @@ async def run_retrieval_eval(
         f"hit_rate@{top_k}": round(hitk / n, 4),
         f"recall@{top_k}": round(recall_sum / n, 4),
         f"mrr@{top_k}": round(mrr_sum / n, 4),
+        f"context_hit_rate@{top_k}": round(context_hitk / n, 4),
+        f"context_recall@{top_k}": round(context_recall_sum / n, 4),
+        f"context_mrr@{top_k}": round(context_mrr_sum / n, 4),
+        "avg_context_chunks": round(sum(context_chunk_counts) / n, 2),
+        "avg_context_tokens": round(sum(context_token_estimates) / n, 2),
         "document_ids": list(owned_ids),
         "course_space_id": course_space_id,
         "ontology_mode": ontology_mode,

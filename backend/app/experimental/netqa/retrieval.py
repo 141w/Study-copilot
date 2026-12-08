@@ -349,6 +349,7 @@ async def search(
                             "ut": unit_type,
                             "ord": hit["unit_ordinal"],
                             "source_type": source_type,
+                            "document_ids": document_ids,
                             **version_params,
                         },
                     )
@@ -484,6 +485,7 @@ async def search(
                         {
                             "scids": scaffold_concepts,
                             "source_type": source_type,
+                            "document_ids": document_ids,
                             **version_params,
                         }
                     )).mappings().all()
@@ -601,6 +603,7 @@ async def search(
                         {
                             "gids": graph_concepts,
                             "source_type": source_type,
+                            "document_ids": document_ids,
                             **version_params,
                         }
                     )).mappings().all()

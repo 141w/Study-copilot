@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -87,4 +88,116 @@ async def test_retrieve_skips_mirror_search_for_normal_documents(db_session: Asy
         patch("app.experimental.netqa.retrieval.search", new=AsyncMock()) as mirror_search,
     ):
         await rag_engine.retrieve([product_id], "TCP", top_k=5)
+    mirror_search.assert_not_awaited()
+
+
+@asynccontextmanager
+async def _document_session(rows):
+    result = SimpleNamespace(all=lambda: rows)
+    yield SimpleNamespace(execute=AsyncMock(return_value=result))
+
+
+async def test_retrieve_normalizes_mirror_rrf_scores_with_product_results() -> None:
+    rows = [
+        ("product-doc", "product.pdf", None),
+        ("mirror-doc", "network.pdf", "exp_netqa:exp-doc"),
+    ]
+    store = SimpleNamespace(
+        search=AsyncMock(
+            return_value=[
+                {
+                    "chunk": {"id": "p1", "document_id": "product-doc", "text": "product"},
+                    "relevance": 0.8,
+                    "fused_score": 0.02,
+                    "retrieval_type": "pgvector_hybrid",
+                }
+            ]
+        )
+    )
+    mirror_search = AsyncMock(
+        return_value={
+            "hits": [
+                {
+                    "id": "m1",
+                    "document_id": "exp-doc",
+                    "content": "mirror",
+                    "score": 0.0164,
+                    "locator": {"page": "3"},
+                }
+            ]
+        }
+    )
+    with (
+        patch("app.db.database.AsyncSessionLocal", return_value=_document_session(rows)),
+        patch.object(rag_engine, "_get_pg_vector_store", return_value=store),
+        patch.object(rag_engine, "_ensure_reranker", return_value=None),
+        patch("app.experimental.netqa.retrieval.search", new=mirror_search),
+    ):
+        results = await rag_engine.retrieve(["product-doc", "mirror-doc"], "TCP", top_k=2)
+
+    assert [row["chunk"]["id"] for row in results] == ["m1", "p1"]
+    assert results[0]["relevance"] == pytest.approx(1.0)
+    assert results[1]["relevance"] == pytest.approx(0.8)
+
+
+async def test_retrieve_normalizes_mirror_only_batch() -> None:
+    rows = [("mirror-doc", "network.pdf", "exp_netqa:exp-doc")]
+    store = SimpleNamespace(search=AsyncMock(return_value=[]))
+    mirror_search = AsyncMock(
+        return_value={
+            "hits": [
+                {
+                    "id": "m1",
+                    "document_id": "exp-doc",
+                    "content": "mirror one",
+                    "score": 0.0164,
+                },
+                {
+                    "id": "m2",
+                    "document_id": "exp-doc",
+                    "content": "mirror two",
+                    "score": 0.0082,
+                },
+            ]
+        }
+    )
+    with (
+        patch("app.db.database.AsyncSessionLocal", return_value=_document_session(rows)),
+        patch.object(rag_engine, "_get_pg_vector_store", return_value=store),
+        patch.object(rag_engine, "_ensure_reranker", return_value=None),
+        patch("app.experimental.netqa.retrieval.search", new=mirror_search),
+    ):
+        results = await rag_engine.retrieve(["mirror-doc"], "TCP", top_k=2)
+
+    assert [row["relevance"] for row in results] == pytest.approx([1.0, 0.5])
+
+
+async def test_retrieve_leaves_product_only_relevance_unchanged() -> None:
+    rows = [("product-doc", "product.pdf", None)]
+    store = SimpleNamespace(
+        search=AsyncMock(
+            return_value=[
+                {
+                    "chunk": {"id": "p1", "document_id": "product-doc", "text": "product one"},
+                    "relevance": 0.8,
+                    "fused_score": 0.02,
+                },
+                {
+                    "chunk": {"id": "p2", "document_id": "product-doc", "text": "product two"},
+                    "relevance": 0.4,
+                    "fused_score": 0.01,
+                },
+            ]
+        )
+    )
+    mirror_search = AsyncMock()
+    with (
+        patch("app.db.database.AsyncSessionLocal", return_value=_document_session(rows)),
+        patch.object(rag_engine, "_get_pg_vector_store", return_value=store),
+        patch.object(rag_engine, "_ensure_reranker", return_value=None),
+        patch("app.experimental.netqa.retrieval.search", new=mirror_search),
+    ):
+        results = await rag_engine.retrieve(["product-doc"], "TCP", top_k=2)
+
+    assert [row["relevance"] for row in results] == pytest.approx([0.8, 0.4])
     mirror_search.assert_not_awaited()

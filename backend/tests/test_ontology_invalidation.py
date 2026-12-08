@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
+import time
 import uuid
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.database import ExpNetqaActionLog, OntologyInferredRelation, User
+from app.db.database import (
+    ExpNetqaActionLog,
+    OntologyCacheState,
+    OntologyInferredRelation,
+    User,
+)
 from app.experimental.netqa import actions
 from app.experimental.netqa.models import ExpNetqaRelation
 from app.ontology import invalidation
+from app.ontology import profiles as profile_module
 
 
 def _relation(
@@ -106,7 +114,7 @@ async def test_rebuild_and_incremental_invalidation(db_session: AsyncSession, en
     )
     await db_session.commit()
     assert stats["invalidated_inferred"] == 1
-    assert stats["recomputed_inferred"] == 0
+    assert stats["recomputed_inferred"] == 1
     stale = await db_session.get(
         OntologyInferredRelation, next(row.id for row in rows if row.rule_code == "R2")
     )
@@ -130,7 +138,7 @@ async def test_rebuild_and_incremental_invalidation(db_session: AsyncSession, en
             )
         )
     ).scalar_one()
-    assert restored.status == "inferred"
+    assert restored.status == "active"
 
 
 async def test_concept_change_invalidates_all_touching_edges(db_session: AsyncSession, enabled) -> None:
@@ -182,7 +190,7 @@ async def test_review_action_audits_invalidation_stats(db_session: AsyncSession,
             .order_by(ExpNetqaActionLog.created_at.desc())
         )
     ).scalar_one()
-    assert {"invalidated_inferred", "recomputed_inferred", "elapsed_ms"} <= set(log.payload)
+    assert {"invalidated_inferred", "recomputed_inferred", "elapsed_ms"} <= set(log.payload or {})
 
 
 async def test_flag_off_is_noop(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -195,3 +203,188 @@ async def test_flag_off_is_noop(db_session: AsyncSession, monkeypatch: pytest.Mo
         relations=[],
     )
     assert stats == {"invalidated_inferred": 0, "recomputed_inferred": 0, "elapsed_ms": 0.0}
+
+
+@pytest.mark.asyncio
+async def test_rejected_edge_recomputes_inferred_edge_with_alternate_path(
+    db_session: AsyncSession, enabled
+) -> None:
+    relations = [
+        _relation("ab", "A", "B", "PrerequisiteOf"),
+        _relation("bd", "B", "D", "PrerequisiteOf"),
+        _relation("ac", "A", "C", "PrerequisiteOf"),
+        _relation("cd", "C", "D", "PrerequisiteOf"),
+    ]
+    db_session.add_all(relations)
+    await db_session.commit()
+    await invalidation.rebuild_inferred_relations(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        source_build_id="build-alt",
+        relations=[_relation_dict(row) for row in relations],
+    )
+    await db_session.commit()
+
+    changed = await db_session.get(ExpNetqaRelation, "ab")
+    assert changed is not None
+    changed.status = "rejected"
+    stats = await invalidation.invalidate_relation_change(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        relation=_relation_dict(changed),
+        new_status="rejected",
+    )
+    await db_session.commit()
+
+    restored = (
+        await db_session.execute(
+            select(OntologyInferredRelation).where(
+                OntologyInferredRelation.source_id == "A",
+                OntologyInferredRelation.target_id == "D",
+            )
+        )
+    ).scalar_one()
+    assert stats["recomputed_inferred"] >= 1
+    assert restored.status == "active"
+    assert restored.depends_on_edge_keys == [
+        "PrerequisiteOf:A->C",
+        "PrerequisiteOf:C->D",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_flag_off_still_invalidates_profile_caches(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(invalidation.settings, "ontology_inferred_storage_enabled", False)
+    cache_key = ("netqa_readonly", "netqa_v2_ed8", 0)
+
+    def seed_cache() -> None:
+        profile_module._CONCEPT_CACHE[cache_key] = (time.monotonic(), [])
+        profile_module._INDEX_CACHE[cache_key] = (
+            time.monotonic(),
+            profile_module.ConceptIndex.from_concepts([]),
+        )
+        profile_module._RELATION_CACHE[cache_key] = (time.monotonic(), [])
+
+    seed_cache()
+    await invalidation.rebuild_inferred_relations(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        source_build_id=None,
+        relations=[],
+    )
+    assert cache_key not in profile_module._CONCEPT_CACHE
+    assert cache_key not in profile_module._INDEX_CACHE
+    assert cache_key not in profile_module._RELATION_CACHE
+
+    seed_cache()
+    await invalidation.invalidate_relation_change(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        relation={"source_id": "A", "target_id": "B", "relation_type": "PrerequisiteOf"},
+        new_status="rejected",
+    )
+    assert cache_key not in profile_module._CONCEPT_CACHE
+    assert cache_key not in profile_module._RELATION_CACHE
+
+    seed_cache()
+    await invalidation.invalidate_concept_change(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        concept_id="A",
+        concept_active=False,
+    )
+    assert cache_key not in profile_module._CONCEPT_CACHE
+    assert cache_key not in profile_module._INDEX_CACHE
+    assert cache_key not in profile_module._RELATION_CACHE
+
+
+@pytest.mark.asyncio
+async def test_cache_epoch_advances_for_cross_worker_invalidation(
+    db_session: AsyncSession,
+) -> None:
+    await invalidation.rebuild_inferred_relations(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        source_build_id=None,
+        relations=[],
+    )
+    await db_session.commit()
+    state = await db_session.get(OntologyCacheState, ("netqa_exp", "netqa_v2_ed8"))
+    assert state is not None and state.epoch == 1
+
+    await invalidation.invalidate_relation_change(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        relation={"source_id": "A", "target_id": "B", "relation_type": "PrerequisiteOf"},
+        new_status="rejected",
+    )
+    await db_session.commit()
+    await db_session.refresh(state)
+    assert state.epoch == 2
+
+
+async def test_dependent_rows_uses_one_batch_query(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_session.add_all(
+        [
+            OntologyInferredRelation(
+                id=str(uuid.uuid4()),
+                domain="netqa_exp",
+                scope_id="netqa_v2_ed8",
+                source_id="A",
+                target_id="C",
+                relation_type="ancestralPrerequisiteOf",
+                rule_code="R2",
+                rule_version="1.0.0",
+                status="active",
+                depends_on_edge_keys=["PrerequisiteOf:A->B", "PrerequisiteOf:B->C"],
+            ),
+            OntologyInferredRelation(
+                id=str(uuid.uuid4()),
+                domain="netqa_exp",
+                scope_id="netqa_v2_ed8",
+                source_id="X",
+                target_id="Z",
+                relation_type="mitigatesState",
+                rule_code="R3",
+                rule_version="1.0.0",
+                status="active",
+                depends_on_edge_keys=["ImplementedBy:X->Y", "SolvesProblem:Y->Z"],
+            ),
+        ]
+    )
+    await db_session.commit()
+    execute = AsyncMock(wraps=db_session.execute)
+    monkeypatch.setattr(db_session, "execute", execute)
+
+    rows = await invalidation._dependent_rows(
+        db_session,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        edge_keys=["PrerequisiteOf:A->B", "ImplementedBy:X->Y"],
+    )
+
+    assert execute.await_count == 1
+    assert {row.rule_code for row in rows} == {"R2", "R3"}
+
+
+def test_profile_cache_is_bounded_and_lru() -> None:
+    cache: profile_module._BoundedCache[str, int] = profile_module._BoundedCache(maxsize=2)
+    cache["a"] = 1
+    cache["b"] = 2
+    assert cache.get("a") == 1
+    cache["c"] = 3
+
+    assert len(cache) == 2
+    assert "b" not in cache
+    assert list(cache) == ["a", "c"]

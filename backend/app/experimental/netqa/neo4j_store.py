@@ -80,6 +80,7 @@ SET c.name = row.name,
     c.section_path = row.section_path,
     c.status = row.status,
     c.source = 'netqa'
+SET c += row.scope
 RETURN count(c) AS merged
 """
 
@@ -107,6 +108,7 @@ SET r.strength = row.strength,
     r.signal = row.signal,
     r.status = row.status,
     r.source = 'netqa'
+SET r += row.scope
 RETURN count(r) AS merged
 """
 
@@ -114,6 +116,8 @@ RETURN count(r) AS merged
 def sync_concepts(
     driver: Any,
     concepts: Iterable[dict[str, Any]],
+    *,
+    scope_id: str | None = None,
 ) -> dict[str, Any]:
     """把概念 MERGE 进 Neo4j。返回 {ok, merged, reason?}。"""
     rows = [
@@ -124,6 +128,7 @@ def sync_concepts(
             "aliases": list(c.get("aliases") or []),
             "section_path": c.get("section_path") or "",
             "status": c.get("status") or "active",
+            "scope": {"scope_id": scope_id} if scope_id else {},
         }
         for c in concepts
         if c.get("id")
@@ -147,6 +152,8 @@ def sync_concepts(
 def sync_relations(
     driver: Any,
     relations: Iterable[dict[str, Any]],
+    *,
+    scope_id: str | None = None,
 ) -> dict[str, Any]:
     """把关系 MERGE 进 Neo4j。返回 {ok, merged, skipped, reason?}。"""
     rows = [
@@ -158,6 +165,7 @@ def sync_relations(
             "confidence": float(r.get("confidence") or 0.0),
             "signal": r.get("signal") or "",
             "status": r.get("status") or "pending",
+            "scope": {"scope_id": scope_id} if scope_id else {},
         }
         for r in relations
         if r.get("source_id") and r.get("target_id")
@@ -191,16 +199,75 @@ def sync_relations(
     return {"ok": True, "merged": merged, "skipped": max(0, skipped)}
 
 
+CLEAR_SCOPE_RELATIONS_CYPHER = """
+MATCH (c:Concept {scope_id: $scope_id})-[r:REL]-()
+DELETE r
+RETURN count(r) AS deleted
+"""
+
+DELETE_RELATIONS_CYPHER = """
+UNWIND $rows AS row
+MATCH (s:Concept {id: row.source_id})-[r:REL {relation_type: row.relation_type}]->(t:Concept {id: row.target_id})
+DELETE r
+RETURN count(r) AS deleted
+"""
+
+
+def clear_scope_relations(driver: Any, scope_id: str) -> dict[str, Any]:
+    """Delete every REL edge attached to a scope, including rejected/stale edges."""
+    if not scope_id:
+        return {"ok": False, "reason": "scope_id is required", "degraded": False}
+    try:
+        with driver.session() as sess:
+            deleted = int(sess.run(CLEAR_SCOPE_RELATIONS_CYPHER, scope_id=scope_id).single()["deleted"] or 0)
+        return {"ok": True, "deleted": deleted}
+    except Exception as exc:
+        logger.warning("neo4j clear_scope_relations failed: %s", exc)
+        return {"ok": False, "reason": f"clear_scope_relations: {exc}", "degraded": True}
+
+
+def delete_relations(driver: Any, relations: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """Delete an explicit set of relationship keys before merging replacements."""
+    rows = [
+        {
+            "source_id": relation.get("source_id") or "",
+            "target_id": relation.get("target_id") or "",
+            "relation_type": relation.get("relation_type") or "",
+        }
+        for relation in relations
+        if relation.get("source_id") and relation.get("target_id") and relation.get("relation_type")
+    ]
+    if not rows:
+        return {"ok": True, "deleted": 0}
+    deleted = 0
+    try:
+        with driver.session() as sess:
+            for index in range(0, len(rows), BATCH_SIZE):
+                batch = rows[index : index + BATCH_SIZE]
+                deleted += int(sess.run(DELETE_RELATIONS_CYPHER, rows=batch).single()["deleted"] or 0)
+        return {"ok": True, "deleted": deleted}
+    except Exception as exc:
+        logger.warning("neo4j delete_relations failed: %s", exc)
+        return {"ok": False, "reason": f"delete_relations: {exc}", "degraded": True}
+
+
 def sync_ontology(
     concepts: Iterable[dict[str, Any]],
     relations: Iterable[dict[str, Any]],
     *,
     only_active: bool = True,
+    scope_id: str | None = None,
+    replace_scope: bool = False,
+    relations_to_delete: Iterable[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """一键同步整个本体。未配置/未安装/连接失败都优雅降级。
 
-    这是后端 `POST /ontology/sync-neo4j` 的直接实现。
+    这是后端 `POST /ontology/sync-neo4j` 的直接实现。传入 scope_id +
+    replace_scope=True 可先清理该 scope 的全部旧边，再写入当前快照；也可用
+    relations_to_delete 显式删除被驳回的关系键。
     """
+    if replace_scope and not scope_id:
+        return {"ok": False, "reason": "replace_scope requires scope_id", "degraded": False}
     if not is_configured():
         return _unconfigured()
 
@@ -223,11 +290,25 @@ def sync_ontology(
         if only_active:
             rels = [r for r in rels if (r.get("status") or "pending") == "active"]
 
-        c_res = sync_concepts(driver, cons)
+        scope_deleted = 0
+        if replace_scope:
+            cleaned = clear_scope_relations(driver, scope_id or "")
+            if not cleaned.get("ok"):
+                return {**cleaned, "stage": "scope_cleanup"}
+            scope_deleted = int(cleaned.get("deleted", 0))
+
+        explicit_deleted = 0
+        if relations_to_delete is not None:
+            removed = delete_relations(driver, relations_to_delete)
+            if not removed.get("ok"):
+                return {**removed, "stage": "explicit_cleanup"}
+            explicit_deleted = int(removed.get("deleted", 0))
+
+        c_res = sync_concepts(driver, cons, scope_id=scope_id)
         if not c_res.get("ok"):
             return {**c_res, "stage": "concepts"}
 
-        r_res = sync_relations(driver, rels)
+        r_res = sync_relations(driver, rels, scope_id=scope_id)
         if not r_res.get("ok"):
             return {**r_res, "stage": "relations"}
 
@@ -237,6 +318,8 @@ def sync_ontology(
             "concepts_merged": c_res.get("merged", 0),
             "relations_merged": r_res.get("merged", 0),
             "relations_skipped": r_res.get("skipped", 0),
+            "scope_relations_deleted": scope_deleted,
+            "relations_deleted": explicit_deleted,
         }
     finally:
         try:

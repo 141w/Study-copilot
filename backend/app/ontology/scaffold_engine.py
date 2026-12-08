@@ -150,7 +150,7 @@ def _normalise_inferred(relations: Sequence[Mapping[str, Any]]) -> list[dict[str
     result: list[dict[str, Any]] = []
     for raw in relations:
         status = str(raw.get("status") or "")
-        if status not in {"active", "inferred"}:
+        if status != "active":
             continue
         original_type = str(raw.get("relation_type") or "")
         relation_type = (
@@ -178,7 +178,7 @@ def _merge_relations(
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
     for raw in [*base, *inferred]:
         relation = _relation_dict(raw)
-        if relation.get("status") not in {"active", "inferred"}:
+        if relation.get("status") != "active":
             continue
         key = (
             str(relation.get("source_id") or ""),
@@ -437,7 +437,7 @@ async def enrich_context(
     core = [_role_copy(chunk, "core") for chunk in selected_core]
     scaffold = [_role_copy(chunk, "scaffold") for chunk in selected_scaffold]
     contrast = [_role_copy(chunk, "contrast") for chunk in selected_contrast]
-    ordered = [*core[:3], *scaffold, *core[3:], *contrast]
+    ordered = [*core, *scaffold, *contrast]
     for index, chunk in enumerate(ordered, start=1):
         chunk["source_index"] = index
 

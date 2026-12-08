@@ -60,6 +60,19 @@
                   </span>
                 </el-radio-button>
               </el-radio-group>
+              <el-select
+                v-model="ontologyMode"
+                size="small"
+                :disabled="!ontologyCapable"
+                data-test="chat-ontology-mode"
+                class="!w-36"
+                aria-label="课程本体增强模式"
+              >
+                <el-option label="本体增强：关" value="off" />
+                <el-option label="先修支架" value="scaffold" />
+                <el-option label="概念辨析" value="contrast" />
+                <el-option label="完整增强" value="full" />
+              </el-select>
             </div>
           </Transition>
 
@@ -328,7 +341,7 @@ import { useRoute } from 'vue-router'
 import api from '../services/api'
 import { useChatStore } from '../stores/chat'
 import { withBase } from '../services/base'
-import type { ChatStreamMessage } from '../stores/chat'
+import type { ChatStreamMessage, OntologyMode } from '../stores/chat'
 import type { BotMood } from '../components/CopilotBotAvatar.vue'
 import type { ExpressionId } from '../bot/expressions'
 import { useDocumentStore } from '../stores/document'
@@ -449,6 +462,8 @@ const initialOntologyQuery = computed(() =>
   typeof route.query.q === 'string' ? route.query.q : ''
 )
 const researchMode = ref<'fast' | 'deep_research'>('fast')
+const ontologyMode = ref<OntologyMode>('off')
+const ontologyCapable = ref(false)
 // 讨论上下文模式（rag_snippets=检索片段 / full_docs=全文打包）
 const discussContextMode = ref<'rag_snippets' | 'full_docs'>('rag_snippets')
 const discussMaxTurns = ref<number>(2)
@@ -816,7 +831,7 @@ async function handleSend(content: string, modelOverride?: string): Promise<void
     researchMode.value,
     attachmentIds,
     modelOverride,
-    { courseSpaceId: selectedCourseId.value, ontologyMode: 'off' }
+    { courseSpaceId: selectedCourseId.value, ontologyMode: ontologyMode.value }
   )
   void nextTick().then(() => {
     forceScrollToBottom()
@@ -1486,6 +1501,16 @@ function dismissStarters(): void {
 }
 
 onMounted(async () => {
+  try {
+    const { data } = await api.get('/metrics')
+    ontologyCapable.value = Boolean(
+      data?.ontology?.rag_enabled && data?.ontology?.unified_read_enabled
+    )
+    if (!ontologyCapable.value) ontologyMode.value = 'off'
+  } catch {
+    ontologyCapable.value = false
+    ontologyMode.value = 'off'
+  }
   // P8-2：空闲瞌睡——活动重置计时（瞌睡本身即低动效，不受动画偏好影响）
   _onPointer = (e) => onActivity(e)
   _onKey = (e) => onActivity(e)

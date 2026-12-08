@@ -294,7 +294,7 @@ async def weak_alerts(
     """
     # quiz 维度（按 concept_ids 展开；概念在 JSON 列表里，逐题统计）
     q_stmt = (
-        select(Quiz.id, Quiz.concept_ids, QuizResult.is_correct)
+        select(Quiz.id, Quiz.concept_ids, QuizResult.is_correct, QuizResult.submitted_at)
         .join(QuizResult, QuizResult.quiz_id == Quiz.id)
         .where(QuizResult.submitted_at >= _since(days))
     )
@@ -303,18 +303,30 @@ async def weak_alerts(
     q_rows = (await db.execute(q_stmt)).all()
     concept_total_weight: dict[str, float] = {}
     concept_wrong_weight: dict[str, float] = {}
+    concept_total_count: dict[str, int] = {}
+    concept_wrong_count: dict[str, int] = {}
     concept_quiz_ids: dict[str, set[str]] = {}
     concept_wrong_quiz_ids: dict[str, set[str]] = {}
-    for quiz_id, concept_ids, is_correct in q_rows:
+    latest_data: datetime | None = None
+    for quiz_id, concept_ids, is_correct, submitted_at in q_rows:
+        if submitted_at is not None:
+            timestamp = (
+                submitted_at.replace(tzinfo=UTC)
+                if submitted_at.tzinfo is None
+                else submitted_at.astimezone(UTC)
+            )
+            latest_data = max(latest_data, timestamp) if latest_data else timestamp
         distinct_ids = {str(cid) for cid in (concept_ids or []) if cid}
         if not distinct_ids:
             continue
         contribution = 1.0 / len(distinct_ids)
         for cid in distinct_ids:
             concept_total_weight[cid] = concept_total_weight.get(cid, 0.0) + contribution
+            concept_total_count[cid] = concept_total_count.get(cid, 0) + 1
             concept_quiz_ids.setdefault(cid, set()).add(quiz_id)
             if not is_correct:
                 concept_wrong_weight[cid] = concept_wrong_weight.get(cid, 0.0) + contribution
+                concept_wrong_count[cid] = concept_wrong_count.get(cid, 0) + 1
                 concept_wrong_quiz_ids.setdefault(cid, set()).add(quiz_id)
 
     # qa 维度
@@ -324,6 +336,13 @@ async def weak_alerts(
     logs = (await db.execute(a_stmt)).scalars().all()
     concept_ask: dict[str, int] = {}
     for lg in logs:
+        if lg.created_at is not None:
+            timestamp = (
+                lg.created_at.replace(tzinfo=UTC)
+                if lg.created_at.tzinfo is None
+                else lg.created_at.astimezone(UTC)
+            )
+            latest_data = max(latest_data, timestamp) if latest_data else timestamp
         for cid in set((lg.matched_concept_ids or []) + (lg.scaffold_concept_ids or [])):
             concept_ask[cid] = concept_ask.get(cid, 0) + 1
 
@@ -341,13 +360,15 @@ async def weak_alerts(
     items = []
     metric_spec = get_metric_spec("class_concept_weak_alert")
     computed_at = datetime.now(UTC)
+    data_as_of = latest_data or computed_at
     error_weight = CLASS_CONCEPT_WEIGHTS["error_rate"]
     ask_weight = CLASS_CONCEPT_WEIGHTS["ask_frequency"]
     for cid in all_ids:
         total_weight = concept_total_weight.get(cid, 0.0)
         wrong_weight = concept_wrong_weight.get(cid, 0.0)
-        tot = len(concept_quiz_ids.get(cid, set()))
-        wrong = len(concept_wrong_quiz_ids.get(cid, set()))
+        tot = concept_total_count.get(cid, 0)
+        wrong = concept_wrong_count.get(cid, 0)
+        distinct_count = len(concept_quiz_ids.get(cid, set()))
         err_rate = (wrong_weight / total_weight) if total_weight else 0.0
         ask = concept_ask.get(cid, 0)
         score = round(
@@ -359,7 +380,7 @@ async def weak_alerts(
             metric_spec,
             grain=(class_name or "", cid, str(days)),
             value=score,
-            data_as_of=computed_at,
+            data_as_of=data_as_of,
             computed_at=computed_at,
             visibility_scope=f"class:{class_name or 'all'}",
         )
@@ -373,7 +394,7 @@ async def weak_alerts(
                 "error_rate": round(err_rate * 100, 1),
                 "wrong_count": wrong,
                 "total_count": tot,
-                "quiz_distinct_count": tot,
+                "quiz_distinct_count": distinct_count,
                 "ask_count": ask,
                 "alert_score": score,
                 "metric": metric_result.as_dict(),

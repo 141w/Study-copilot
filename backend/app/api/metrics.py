@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user
+from app.config import settings
 from app.core import metrics_counters
 from app.db import AsyncTask, User, get_db
 from app.ontology.metrics_registry import metric_catalog
@@ -74,4 +75,8 @@ async def get_metrics(
         },
         "rag": metrics_counters.snapshot(),
         "ontology_neo4j_lag": await ontology_neo4j_lag(db),
+        "ontology": {
+            "rag_enabled": settings.ontology_rag_enabled,
+            "unified_read_enabled": settings.ontology_unified_read_enabled,
+        },
     }

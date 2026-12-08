@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections import defaultdict, deque
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -13,7 +12,7 @@ from sqlalchemy import delete, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db.database import OntologyInferredRelation, OntologyRelation
+from app.db.database import OntologyCacheState, OntologyInferredRelation, OntologyRelation
 from app.experimental.netqa.models import ExpNetqaRelation
 from app.experimental.netqa.reasoning import (
     INFERENCE_RULE_VERSIONS,
@@ -43,6 +42,31 @@ def _finish(started: float, invalidated: int, recomputed: int) -> dict[str, Any]
 
 def _now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
+
+
+async def _invalidate_profile_cache(
+    db: AsyncSession, domain: str, scope_id: str
+) -> None:
+    invalidate_profile_concept_cache(
+        "product_course" if domain == "product_course" else "netqa_readonly",
+        scope_id if domain == "product_course" else None,
+    )
+    values = {"domain": domain, "scope_id": scope_id, "epoch": 1}
+    stmt: Any
+    if db.bind.dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        stmt = pg_insert(OntologyCacheState).values(**values)
+    else:
+        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+        stmt = sqlite_insert(OntologyCacheState).values(**values)
+    await db.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[OntologyCacheState.domain, OntologyCacheState.scope_id],
+            set_={"epoch": OntologyCacheState.epoch + 1},
+        )
+    )
 
 
 async def _load_active_relations(
@@ -129,23 +153,18 @@ async def _dependent_rows(
 ) -> list[OntologyInferredRelation]:
     if not edge_keys:
         return []
-    found: dict[str, OntologyInferredRelation] = {}
-    is_postgres = db.get_bind().dialect.name == "postgresql"
-    for edge_key in edge_keys:
-        stmt = select(OntologyInferredRelation).where(
-            OntologyInferredRelation.domain == domain,
-            OntologyInferredRelation.scope_id == scope_id,
-            OntologyInferredRelation.status.in_(["inferred", "active"]),
-        )
-        if is_postgres:
-            stmt = stmt.where(text("depends_on_edge_keys @> CAST(:edge_key AS jsonb)"))
-            rows = (await db.execute(stmt, {"edge_key": json.dumps([edge_key])})).scalars().all()
-        else:
-            rows = (await db.execute(stmt)).scalars().all()
-            rows = [row for row in rows if edge_key in (row.depends_on_edge_keys or [])]
-        for row in rows:
-            found[row.id] = row
-    return list(found.values())
+    stmt = select(OntologyInferredRelation).where(
+        OntologyInferredRelation.domain == domain,
+        OntologyInferredRelation.scope_id == scope_id,
+        OntologyInferredRelation.status.in_(["inferred", "active"]),
+    )
+    if db.get_bind().dialect.name == "postgresql":
+        stmt = stmt.where(text("depends_on_edge_keys ?| CAST(:edge_keys AS text[])"))
+        rows = (await db.execute(stmt, {"edge_keys": edge_keys})).scalars().all()
+        return list(rows)
+    rows = (await db.execute(stmt)).scalars().all()
+    wanted = set(edge_keys)
+    return [row for row in rows if wanted.intersection(row.depends_on_edge_keys or [])]
 
 
 async def _upsert_inferred(
@@ -182,7 +201,7 @@ async def _upsert_inferred(
                     relation_type=edge["relation_type"],
                     rule_code=rule_code,
                     rule_version=INFERENCE_RULE_VERSIONS[rule_code],
-                    status="inferred",
+                    status="active",
                     confidence=float(edge.get("confidence") or 0.0),
                     depends_on_edge_keys=list(edge.get("depends_on_edge_keys") or []),
                     source_build_id=source_build_id,
@@ -216,6 +235,7 @@ async def rebuild_inferred_relations(
     """Rebuild all inferred edges inside the caller's transaction."""
 
     started = perf_counter()
+    await _invalidate_profile_cache(db, domain, scope_id)
     if not settings.ontology_inferred_storage_enabled:
         return _empty_result()
     await db.execute(
@@ -230,10 +250,6 @@ async def rebuild_inferred_relations(
         scope_id=scope_id,
         source_build_id=source_build_id,
         inferred=infer_all(relations),
-    )
-    invalidate_profile_concept_cache(
-        "product_course" if domain == "product_course" else "netqa_readonly",
-        scope_id if domain == "product_course" else None,
     )
     return _finish(started, 0, recomputed)
 
@@ -263,6 +279,7 @@ async def invalidate_relation_change(
     """Stale dependent edges, then recompute only the changed edge's 2-hop area."""
 
     started = perf_counter()
+    await _invalidate_profile_cache(db, domain, scope_id)
     if not settings.ontology_inferred_storage_enabled:
         return _empty_result()
     rows = await _dependent_rows(
@@ -274,22 +291,22 @@ async def invalidate_relation_change(
     for row in rows:
         row.status = "stale"
         row.invalidated_at = _now()
-    recomputed = 0
+    active = await _load_active_relations(db, domain=domain, scope_id=scope_id)
+    changed_key = relation_edge_key(relation)
     if new_status == "active":
-        active = await _load_active_relations(db, domain=domain, scope_id=scope_id)
-        neighborhood = _two_hop_neighborhood(
-            active, {relation.get("source_id") or "", relation.get("target_id") or ""}
-        )
-        recomputed = await _upsert_inferred(
-            db,
-            domain=domain,
-            scope_id=scope_id,
-            source_build_id=source_build_id,
-            inferred=infer_all(neighborhood),
-        )
-    invalidate_profile_concept_cache(
-        "product_course" if domain == "product_course" else "netqa_readonly",
-        scope_id if domain == "product_course" else None,
+        if all(relation_edge_key(item) != changed_key for item in active):
+            active.append(relation)
+    else:
+        active = [item for item in active if relation_edge_key(item) != changed_key]
+    neighborhood = _two_hop_neighborhood(
+        active, {relation.get("source_id") or "", relation.get("target_id") or ""}
+    )
+    recomputed = await _upsert_inferred(
+        db,
+        domain=domain,
+        scope_id=scope_id,
+        source_build_id=source_build_id,
+        inferred=infer_all(neighborhood),
     )
     return _finish(started, len(rows), recomputed)
 
@@ -306,6 +323,7 @@ async def invalidate_concept_change(
     """Invalidate every asserted edge touching a changed concept."""
 
     started = perf_counter()
+    await _invalidate_profile_cache(db, domain, scope_id)
     if not settings.ontology_inferred_storage_enabled:
         return _empty_result()
     active = await _load_active_relations(db, domain=domain, scope_id=scope_id)

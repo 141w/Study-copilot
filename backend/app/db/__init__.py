@@ -14,6 +14,7 @@ from app.db.database import (
     Message,
     Note,
     OntologyBuild,
+    OntologyCacheState,
     OntologyChunkConcept,
     OntologyConcept,
     OntologyEntityLink,

@@ -54,6 +54,13 @@ def _require_urn_component(value: str, field_name: str) -> None:
         raise ValueError(f"{field_name} must be a non-empty URN component")
 
 
+def _require_urn_local_id(value: str) -> None:
+    if not isinstance(value, str) or not value or any(
+        not _URN_COMPONENT.fullmatch(part) for part in value.split(":")
+    ):
+        raise ValueError("local_id must be a non-empty URN component")
+
+
 @dataclass(frozen=True, slots=True)
 class EntityURN:
     """Canonical entity identity: urn:study-copilot:<domain>:<scope>:<type>:<id>."""
@@ -67,7 +74,7 @@ class EntityURN:
         if not isinstance(self.domain, DomainKind):
             raise TypeError("domain must be a DomainKind")
         _require_urn_component(self.scope_id, "scope_id")
-        _require_urn_component(self.local_id, "local_id")
+        _require_urn_local_id(self.local_id)
         if self.entity_type not in ENTITY_TYPES:
             raise ValueError(f"unsupported entity_type: {self.entity_type}")
 
@@ -80,11 +87,11 @@ class EntityURN:
     def decode(cls, value: str) -> EntityURN:
         if not isinstance(value, str):
             raise TypeError("URN value must be a string")
-        parts = value.split(":")
-        if len(parts) != 6 or parts[:2] != ["urn", "study-copilot"]:
+        parts = value.split(":", 5)
+        if len(parts) != 6 or parts[0] != "urn" or parts[1] not in {"study", "study-copilot"}:
             raise ValueError(f"invalid EntityURN: {value}")
         try:
-            domain = DomainKind(parts[2])
+            domain = DomainKind("course" if parts[2] == "standard" else parts[2])
         except ValueError as exc:
             raise ValueError(f"invalid EntityURN domain: {parts[2]}") from exc
         return cls(

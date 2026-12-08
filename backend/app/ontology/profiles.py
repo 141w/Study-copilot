@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol, runtime_checkable
+from threading import RLock
+from typing import Any, Protocol, TypeVar, runtime_checkable
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,7 @@ from app.db.database import (
     Document,
     DocumentChunk,
     OntologyBuild,
+    OntologyCacheState,
     OntologyChunkConcept,
     OntologyConcept,
     OntologyRelation,
@@ -74,27 +76,93 @@ class ConceptIndexLike(Protocol):
 
 
 _CONCEPT_CACHE_TTL_SEC = 60.0
-_CONCEPT_CACHE: dict[tuple[str, str], tuple[float, list[ConceptView]]] = {}
-_INDEX_CACHE: dict[tuple[str, str], tuple[float, ConceptIndexLike]] = {}
-_RELATION_CACHE: dict[tuple[str, str], tuple[float, list[RelationView]]] = {}
+_CACHE_MAXSIZE = 512
+_CacheKey = TypeVar("_CacheKey")
+_CacheValue = TypeVar("_CacheValue")
 
 
-def _cached_concepts(profile: str, scope_id: str) -> list[ConceptView] | None:
-    entry = _CONCEPT_CACHE.get((profile, scope_id))
+class _BoundedCache(dict[_CacheKey, _CacheValue]):
+    """Small thread-safe LRU dict used by the process-wide profile caches."""
+
+    def __init__(self, maxsize: int) -> None:
+        if maxsize < 1:
+            raise ValueError("maxsize must be positive")
+        super().__init__()
+        self.maxsize = maxsize
+        self._lock = RLock()
+
+    def __setitem__(self, key: _CacheKey, value: _CacheValue) -> None:
+        with self._lock:
+            dict.pop(self, key, None)
+            if len(self) >= self.maxsize:
+                dict.pop(self, next(iter(dict.keys(self))))
+            dict.__setitem__(self, key, value)
+
+    def get(self, key: _CacheKey, default: Any = None) -> Any:
+        with self._lock:
+            if key not in self:
+                return default
+            value = dict.pop(self, key)
+            dict.__setitem__(self, key, value)
+            return value
+
+    def pop(self, key: _CacheKey, *args: Any) -> Any:
+        with self._lock:
+            return dict.pop(self, key, *args)
+
+    def __iter__(self) -> Iterator[_CacheKey]:
+        with self._lock:
+            return iter(list(dict.keys(self)))
+
+    def __len__(self) -> int:
+        with self._lock:
+            return dict.__len__(self)
+
+    def clear(self) -> None:
+        with self._lock:
+            dict.clear(self)
+
+
+_CONCEPT_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, list[ConceptView]]] = _BoundedCache(
+    _CACHE_MAXSIZE
+)
+_INDEX_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, ConceptIndexLike]] = _BoundedCache(
+    _CACHE_MAXSIZE
+)
+_RELATION_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, list[RelationView]]] = _BoundedCache(
+    _CACHE_MAXSIZE
+)
+
+
+async def _cache_epoch(db: AsyncSession, profile: str, scope_id: str) -> int:
+    domain = "product_course" if profile == "product_course" else "netqa_exp"
+    logical_scope = scope_id if domain == "product_course" else "netqa_v2_ed8"
+    row = await db.get(OntologyCacheState, (domain, logical_scope))
+    return int(row.epoch or 0) if row is not None else 0
+
+
+def _cached_concepts(
+    profile: str, scope_id: str, epoch: int
+) -> list[ConceptView] | None:
+    entry = _CONCEPT_CACHE.get((profile, scope_id, epoch))
     if entry is None or time.monotonic() - entry[0] > _CONCEPT_CACHE_TTL_SEC:
         return None
     return list(entry[1])
 
 
-def _cached_index(profile: str, scope_id: str) -> ConceptIndexLike | None:
-    entry = _INDEX_CACHE.get((profile, scope_id))
+def _cached_index(
+    profile: str, scope_id: str, epoch: int
+) -> ConceptIndexLike | None:
+    entry = _INDEX_CACHE.get((profile, scope_id, epoch))
     if entry is None or time.monotonic() - entry[0] > _CONCEPT_CACHE_TTL_SEC:
         return None
     return entry[1]
 
 
-def _cached_relations(profile: str, scope_id: str) -> list[RelationView] | None:
-    entry = _RELATION_CACHE.get((profile, scope_id))
+def _cached_relations(
+    profile: str, scope_id: str, epoch: int
+) -> list[RelationView] | None:
+    entry = _RELATION_CACHE.get((profile, scope_id, epoch))
     if entry is None or time.monotonic() - entry[0] > _CONCEPT_CACHE_TTL_SEC:
         return None
     return list(entry[1])
@@ -111,6 +179,7 @@ def invalidate_profile_concept_cache(profile: str, scope_id: str | None = None) 
 class OntologyProfileReader(Protocol):
     profile: str
     scope_id: str
+    inferred_scope_id: str
     read_only: bool
 
     async def get_concepts(
@@ -173,6 +242,7 @@ class ProductCourseProfileReader:
         self.user = user
         self.course = course
         self.scope_id = course.id
+        self.inferred_scope_id = course.id
         self._concepts_cache: list[ConceptView] | None = None
         self._concept_index_cache: ConceptIndexLike | None = None
         self._relations_cache: list[RelationView] | None = None
@@ -185,7 +255,8 @@ class ProductCourseProfileReader:
         self,
         concept_ids: Collection[str] | None = None,
     ) -> list[ConceptView]:
-        cached = _cached_concepts(self.profile, self.scope_id)
+        epoch = await _cache_epoch(self.db, self.profile, self.scope_id)
+        cached = _cached_concepts(self.profile, self.scope_id, epoch)
         if cached is not None:
             self._concepts_cache = cached
         if self._concepts_cache is None:
@@ -193,7 +264,10 @@ class ProductCourseProfileReader:
                 (
                     await self.db.execute(
                         select(OntologyConcept)
-                        .where(OntologyConcept.course_space_id == self.course.id)
+                        .where(
+                            OntologyConcept.course_space_id == self.course.id,
+                            OntologyConcept.status == "active",
+                        )
                         .order_by(OntologyConcept.lexicon_id.asc())
                     )
                 )
@@ -206,13 +280,13 @@ class ProductCourseProfileReader:
                     name=row.name,
                     type=row.concept_type,
                     aliases=_aliases(row.aliases),
-                    section_path=None,
+                    section_path=row.section_path,
                     chunk_count=row.chunk_count,
-                    status="active",
+                    status=row.status,
                 )
                 for row in rows
             ]
-            _CONCEPT_CACHE[(self.profile, self.scope_id)] = (
+            _CONCEPT_CACHE[(self.profile, self.scope_id, epoch)] = (
                 time.monotonic(),
                 list(self._concepts_cache),
             )
@@ -224,7 +298,8 @@ class ProductCourseProfileReader:
     async def get_concept_index(self) -> ConceptIndexLike:
         if self._concept_index_cache is not None:
             return self._concept_index_cache
-        cached = _cached_index(self.profile, self.scope_id)
+        epoch = await _cache_epoch(self.db, self.profile, self.scope_id)
+        cached = _cached_index(self.profile, self.scope_id, epoch)
         if cached is not None:
             self._concept_index_cache = cached
             return cached
@@ -238,7 +313,7 @@ class ProductCourseProfileReader:
             )
             for item in concepts
         )
-        _INDEX_CACHE[(self.profile, self.scope_id)] = (
+        _INDEX_CACHE[(self.profile, self.scope_id, epoch)] = (
             time.monotonic(),
             self._concept_index_cache,
         )
@@ -253,7 +328,8 @@ class ProductCourseProfileReader:
         if not concept_ids:
             return []
         if self._relations_cache is None:
-            cached = _cached_relations(self.profile, self.scope_id)
+            epoch = await _cache_epoch(self.db, self.profile, self.scope_id)
+            cached = _cached_relations(self.profile, self.scope_id, epoch)
             if cached is not None:
                 self._relations_cache = cached
         if self._relations_cache is None:
@@ -283,7 +359,7 @@ class ProductCourseProfileReader:
                 )
                 for row in rows
             ]
-            _RELATION_CACHE[(self.profile, self.scope_id)] = (
+            _RELATION_CACHE[(self.profile, self.scope_id, epoch)] = (
                 time.monotonic(),
                 list(self._relations_cache),
             )
@@ -357,9 +433,13 @@ class ProductCourseProfileReader:
                 )
                 .label("rn"),
             )
+            .join(DocumentChunk, OntologyChunkConcept.chunk_id == DocumentChunk.id)
             .where(
                 OntologyChunkConcept.course_space_id == self.course.id,
                 OntologyChunkConcept.lexicon_id.in_(set(concept_ids)),
+                DocumentChunk.document_id.in_(document_ids),
+                DocumentChunk.is_parent.is_(False),
+                DocumentChunk.index_status == "ready",
             )
             .subquery()
         )
@@ -410,6 +490,7 @@ class NetqaReadOnlyProfileReader:
         self.user = user
         self.course = course
         self.scope_id = course.id
+        self.inferred_scope_id = "netqa_v2_ed8"
         self._mirror_cache: list[str] | None = None
         self._scope_cache: set[str] | None = None
         self._concepts_cache: list[ConceptView] | None = None
@@ -493,7 +574,8 @@ class NetqaReadOnlyProfileReader:
         scoped_ids = await self._scoped_concept_ids(document_ids)
         if not scoped_ids:
             return []
-        cached = _cached_concepts(self.profile, self.scope_id)
+        epoch = await _cache_epoch(self.db, self.profile, self.scope_id)
+        cached = _cached_concepts(self.profile, self.scope_id, epoch)
         if cached is not None:
             self._concepts_cache = cached
         if self._concepts_cache is None:
@@ -523,7 +605,7 @@ class NetqaReadOnlyProfileReader:
                 )
                 for row in rows
             ]
-            _CONCEPT_CACHE[(self.profile, self.scope_id)] = (
+            _CONCEPT_CACHE[(self.profile, self.scope_id, epoch)] = (
                 time.monotonic(),
                 list(self._concepts_cache),
             )
@@ -535,7 +617,8 @@ class NetqaReadOnlyProfileReader:
     async def get_concept_index(self) -> ConceptIndexLike:
         if self._concept_index_cache is not None:
             return self._concept_index_cache
-        cached = _cached_index(self.profile, self.scope_id)
+        epoch = await _cache_epoch(self.db, self.profile, self.scope_id)
+        cached = _cached_index(self.profile, self.scope_id, epoch)
         if cached is not None:
             self._concept_index_cache = cached
             return cached
@@ -549,7 +632,7 @@ class NetqaReadOnlyProfileReader:
             )
             for item in concepts
         )
-        _INDEX_CACHE[(self.profile, self.scope_id)] = (
+        _INDEX_CACHE[(self.profile, self.scope_id, epoch)] = (
             time.monotonic(),
             self._concept_index_cache,
         )
@@ -564,7 +647,8 @@ class NetqaReadOnlyProfileReader:
         if not concept_ids:
             return []
         if self._relations_cache is None:
-            cached = _cached_relations(self.profile, self.scope_id)
+            epoch = await _cache_epoch(self.db, self.profile, self.scope_id)
+            cached = _cached_relations(self.profile, self.scope_id, epoch)
             if cached is not None:
                 self._relations_cache = cached
         if self._relations_cache is None:
@@ -591,7 +675,7 @@ class NetqaReadOnlyProfileReader:
                 )
                 for row in rows
             ]
-            _RELATION_CACHE[(self.profile, self.scope_id)] = (
+            _RELATION_CACHE[(self.profile, self.scope_id, epoch)] = (
                 time.monotonic(),
                 list(self._relations_cache),
             )
@@ -695,9 +779,12 @@ class NetqaReadOnlyProfileReader:
                 ExpNetqaConcept,
                 ExpNetqaChunkConcept.concept_id == ExpNetqaConcept.id,
             )
+            .join(ExpNetqaChunk, ExpNetqaChunkConcept.chunk_id == ExpNetqaChunk.id)
             .where(
                 ExpNetqaConcept.status == "active",
                 ExpNetqaChunkConcept.concept_id.in_(set(concept_ids)),
+                ExpNetqaChunk.document_id.in_(set(document_ids)),
+                *self._chunk_filters(),
             )
             .subquery()
         )

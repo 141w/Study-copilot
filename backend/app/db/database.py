@@ -747,12 +747,28 @@ class OntologyInferredRelation(Base):
     relation_type: Mapped[str] = mapped_column(String(32))
     rule_code: Mapped[str] = mapped_column(String(8))
     rule_version: Mapped[str] = mapped_column(String(16))
-    status: Mapped[str] = mapped_column(String(16), default="inferred", server_default="inferred")
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
     confidence: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
     depends_on_edge_keys: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     source_build_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     computed_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
     invalidated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class OntologyCacheState(Base):
+    """Cross-worker cache epoch for ontology profile reads."""
+
+    __tablename__ = "ontology_cache_state"
+    __table_args__ = (
+        PrimaryKeyConstraint("domain", "scope_id", name="pk_ontology_cache_state"),
+    )
+
+    domain: Mapped[str] = mapped_column(String(32))
+    scope_id: Mapped[str] = mapped_column(String(64))
+    epoch: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=_utcnow_naive, onupdate=_utcnow_naive
+    )
 
 
 class OntologyEntityLink(Base):

@@ -674,13 +674,15 @@ async def get_review_stats() -> dict[str, Any]:
 async def review_relation(
     relation_id: str,
     body: ReviewAction,
-    current_user: User = Depends(require_teacher),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Tab 2 一键终审：approve / reject / defer（教师专属写操作）。
 
     审核后概念索引会失效，新 active 的边下一次检索即生效。
     """
+    if not settings.ontology_object_policy_enabled:
+        await require_teacher(current_user)
     if settings.ontology_object_policy_enabled:
         try:
             res = await netqa_actions.review_relation_action(

@@ -1,4 +1,4 @@
-"""教师端聚合路由（T1–T5，全部 require_teacher 守卫）。
+"""教师端聚合路由（T1–T5；A1 试点改由对象策略权威判定）。
 
 覆盖 18 号计划 §3.2 中教师视角的后端衔接：
   * /students                     学生名单 / 启禁用 / 单生画像（T2）
@@ -20,14 +20,16 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.auth import require_teacher
+from app.api.auth import get_current_user, require_teacher
+from app.config import settings
 from app.db import User, get_db
 from app.db.database import CourseSpace
 from app.experimental.netqa import actions as netqa_actions
 from app.experimental.netqa import ingest_service, tbox_service
 from app.services import dual_role_service
 
-router = APIRouter(prefix="/teacher", tags=["教师端"], dependencies=[Depends(require_teacher)])
+router = APIRouter(prefix="/teacher", tags=["教师端"])
+teacher_only = APIRouter(dependencies=[Depends(require_teacher)])
 
 
 # ── Schemas ──────────────────────────────────────────────────────────────
@@ -73,7 +75,7 @@ class QuizAssign(BaseModel):
 # ── T2 学生管理 ──────────────────────────────────────────────────────────
 
 
-@router.get("/students")
+@teacher_only.get("/students")
 async def list_students(
     class_name: str | None = Query(None),
     search: str | None = Query(None),
@@ -86,7 +88,7 @@ async def list_students(
     )
 
 
-@router.patch("/students/{student_id}")
+@teacher_only.patch("/students/{student_id}")
 async def patch_student(
     student_id: str, body: StudentPatch, db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -98,7 +100,7 @@ async def patch_student(
     return res
 
 
-@router.get("/students/{student_id}/profile")
+@teacher_only.get("/students/{student_id}/profile")
 async def student_profile(student_id: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     res = await dual_role_service.get_student_profile(db, student_id)
     if not res.get("ok"):
@@ -109,7 +111,7 @@ async def student_profile(student_id: str, db: AsyncSession = Depends(get_db)) -
 # ── T3 学情看板 ──────────────────────────────────────────────────────────
 
 
-@router.get("/analytics/question-concepts")
+@teacher_only.get("/analytics/question-concepts")
 async def question_concepts(
     class_name: str | None = Query(None),
     days: int = Query(30, ge=1, le=365),
@@ -120,7 +122,7 @@ async def question_concepts(
     )
 
 
-@router.get("/analytics/wrong-questions")
+@teacher_only.get("/analytics/wrong-questions")
 async def class_wrong(
     class_name: str | None = Query(None),
     days: int = Query(30, ge=1, le=365),
@@ -131,7 +133,7 @@ async def class_wrong(
     )
 
 
-@router.get("/analytics/weak-alerts")
+@teacher_only.get("/analytics/weak-alerts")
 async def weak_alerts(
     class_name: str | None = Query(None),
     days: int = Query(30, ge=1, le=365),
@@ -143,7 +145,7 @@ async def weak_alerts(
 # ── T1 本体治理 · T-Box 扩展（A3）────────────────────────────────────────
 
 
-@router.get("/tbox-extensions")
+@teacher_only.get("/tbox-extensions")
 async def list_tbox(
     status: str | None = Query(None, pattern="^(pending|approved|rejected)$"),
     kind: str | None = Query(None, pattern="^(class|relation)$"),
@@ -152,7 +154,7 @@ async def list_tbox(
     return await tbox_service.list_extensions(db, status=status, kind=kind)
 
 
-@router.post("/tbox-extensions")
+@teacher_only.post("/tbox-extensions")
 async def propose_tbox(
     body: TboxPropose, current_user: User = Depends(require_teacher), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -174,7 +176,7 @@ async def propose_tbox(
         raise HTTPException(status_code=422, detail=exc.message) from exc
 
 
-@router.patch("/tbox-extensions/{ext_id}/review")
+@teacher_only.patch("/tbox-extensions/{ext_id}/review")
 async def review_tbox(
     ext_id: str,
     body: TboxReview,
@@ -205,9 +207,11 @@ async def review_tbox(
 async def review_relation(
     relation_id: str,
     body: RelationReview,
-    current_user: User = Depends(require_teacher),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    if not settings.ontology_object_policy_enabled:
+        await require_teacher(current_user)
     try:
         result = await netqa_actions.review_relation_action(
             db,
@@ -229,7 +233,7 @@ async def review_relation(
 # ── T1 概念治理（A2）────────────────────────────────────────────────────
 
 
-@router.patch("/concepts/{concept_id}")
+@teacher_only.patch("/concepts/{concept_id}")
 async def curate_concept(
     concept_id: str,
     body: ConceptCurate,
@@ -255,7 +259,7 @@ async def curate_concept(
 # ── 审计时间线 + 发布本体（A4）──────────────────────────────────────────
 
 
-@router.get("/actions")
+@teacher_only.get("/actions")
 async def list_actions(
     action_type: str | None = Query(None),
     limit: int = Query(100, ge=1, le=500),
@@ -267,7 +271,7 @@ async def list_actions(
     )
 
 
-@router.post("/ontology/publish")
+@teacher_only.post("/ontology/publish")
 async def publish_ontology(
     current_user: User = Depends(require_teacher), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -280,7 +284,7 @@ async def publish_ontology(
 # ── T5 测验发布与统计 ───────────────────────────────────────────────────
 
 
-@router.post("/quizzes/assign")
+@teacher_only.post("/quizzes/assign")
 async def assign_quizzes(
     body: QuizAssign,
     current_user: User = Depends(require_teacher),
@@ -291,7 +295,7 @@ async def assign_quizzes(
     )
 
 
-@router.get("/quizzes/stats")
+@teacher_only.get("/quizzes/stats")
 async def quiz_stats(
     class_name: str | None = Query(None), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -301,7 +305,7 @@ async def quiz_stats(
 # ── 课程桥接：查询某课程绑定的本体引擎 ─────────────────────────────────
 
 
-@router.get("/courses/{course_id}/ontology-engine")
+@teacher_only.get("/courses/{course_id}/ontology-engine")
 async def course_engine(course_id: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     course = await db.get(CourseSpace, course_id)
     if course is None:
@@ -318,13 +322,13 @@ async def course_engine(course_id: str, db: AsyncSession = Depends(get_db)) -> d
 # ── T4 五源语料上传与增量入库（POST /api/teacher/ingest）────────────────
 
 
-@router.get("/ingest/meta")
+@teacher_only.get("/ingest/meta")
 async def ingest_meta() -> dict[str, Any]:
     """五源上传弹窗的元数据：支持的 source_type / 扩展名。"""
     return {"ok": True, **ingest_service.ingest_supported_meta()}
 
 
-@router.post("/ingest")
+@teacher_only.post("/ingest")
 async def ingest_upload(
     file: UploadFile = File(...),
     source_type: str = Query(..., pattern="^(syllabus|textbook|online|slides)$"),
@@ -377,3 +381,6 @@ async def ingest_upload(
             validation_passed=True,
         )
     return res
+
+
+router.include_router(teacher_only)

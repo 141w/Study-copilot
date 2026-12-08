@@ -73,19 +73,24 @@ def test_entity_urn_roundtrip_across_domains(domain: DomainKind) -> None:
     [
         "",
         "urn:study-copilot:course:scope:Concept",
-        "urn:study-copilot:course:scope:Concept:id:extra",
         "http://study-copilot:course:scope:Concept:id",
         "urn:study-copilot:unknown:scope:Concept:id",
         "urn:study-copilot:course::Concept:id",
         "urn:study-copilot:course:scope:Unknown:id",
         "urn:study-copilot:course:scope:Concept:",
         "urn:study-copilot:course:scope:Concept:bad id",
-        "urn:study-copilot:course:scope:Concept:bad:id",
     ],
 )
 def test_entity_urn_rejects_invalid_values(value: str) -> None:
     with pytest.raises(ValueError):
         EntityURN.decode(value)
+
+
+def test_entity_urn_accepts_legacy_namespace_and_colon_local_id() -> None:
+    decoded = EntityURN.decode("urn:study:standard:scope-1:Chunk:doc:section:1")
+    assert decoded.domain is DomainKind.COURSE
+    assert decoded.local_id == "doc:section:1"
+    assert EntityURN.decode(decoded.encode()) == decoded
 
 
 def test_entity_urn_rejects_invalid_constructor_values() -> None:

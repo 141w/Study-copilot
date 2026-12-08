@@ -37,14 +37,16 @@ def _normalise_chunk(chunk: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _inferred_relations(db: Any, profile: Any) -> list[dict[str, Any]]:
+    if not settings.ontology_inferred_storage_enabled:
+        return []
     domain = "product_course" if profile.profile == "product_course" else "netqa_exp"
     rows = (
         (
             await db.execute(
                 select(OntologyInferredRelation).where(
                     OntologyInferredRelation.domain == domain,
-                    OntologyInferredRelation.scope_id == profile.scope_id,
-                    OntologyInferredRelation.status.in_(["inferred", "active"]),
+                    OntologyInferredRelation.scope_id == profile.inferred_scope_id,
+                    OntologyInferredRelation.status == "active",
                 )
             )
         )
@@ -56,7 +58,7 @@ async def _inferred_relations(db: Any, profile: Any) -> list[dict[str, Any]]:
             "source_id": row.source_id,
             "target_id": row.target_id,
             "relation_type": row.relation_type,
-            "strength": "strong",
+            "strength": "strong" if row.rule_code == "R1" else "weak",
             "status": row.status,
             "confidence": row.confidence,
         }

@@ -497,6 +497,7 @@ class RAGEngine:
             if (row[2] or "").startswith("exp_netqa:")
         }
         all_results: list[dict] = []
+        mirror_results: list[dict] = []
         if product_ids:
             all_results.extend(
                 await store.search(
@@ -526,7 +527,7 @@ class RAGEngine:
                     product_doc_id, filename = mirror_to_product[hit["document_id"]]
                     locator = hit.get("locator") or {}
                     page = locator.get("page", "") if isinstance(locator, dict) else str(locator)
-                    all_results.append(
+                    mirror_results.append(
                         {
                             "chunk": {
                                 "id": hit["id"],
@@ -542,11 +543,25 @@ class RAGEngine:
                                 },
                             },
                             "relevance": float(hit.get("score") or 0.0),
+                            "fused_score": float(hit.get("score") or 0.0),
                             "retrieval_type": "netqa_mirror",
                         }
                     )
+                all_results.extend(mirror_results)
             except Exception as exc:
                 logger.warning("NetQA mirror retrieval failed: %s", exc)
+
+        if mirror_results:
+            # Match PgVectorStore batch normalization before comparing the two channels.
+            best_mirror_score = max(
+                (float(result.get("fused_score") or 0.0) for result in mirror_results),
+                default=0.0,
+            )
+            if best_mirror_score > 0:
+                for result in mirror_results:
+                    result["relevance"] = max(
+                        0.0, min(1.0, float(result["fused_score"]) / best_mirror_score)
+                    )
 
         if not all_results:
             return []

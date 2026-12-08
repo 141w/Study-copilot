@@ -5,6 +5,7 @@ Analysis service — weakness analysis, knowledge stats, progress tracking.
 from collections import defaultdict
 from datetime import UTC, datetime
 from operator import itemgetter
+from typing import Any
 
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,6 +48,7 @@ async def analyze_wrong_questions(
         select(
             Quiz.document_id,
             func.count(QuizResult.id).label("total"),
+            func.max(QuizResult.submitted_at).label("last_submitted_at"),
         )
         .join(Quiz, QuizResult.quiz_id == Quiz.id)
         .where(QuizResult.user_id == user.id)
@@ -66,12 +68,13 @@ async def analyze_wrong_questions(
 
     # 合并
     wrong_map = {r.document_id: r.wrong for r in wrong_rows}
-    topic_stats: dict[str, dict[str, int]] = {}
+    topic_stats: dict[str, dict[str, Any]] = {}
     for r in total_rows:
         did = r.document_id or ""
         topic_stats[did] = {
             "wrong": wrong_map.get(did, 0),
             "total": r.total,
+            "last_submitted_at": r.last_submitted_at,
         }
 
     weak_areas = []
@@ -89,7 +92,7 @@ async def analyze_wrong_questions(
                 metric_spec,
                 grain=(user.id, doc_id),
                 value=acc,
-                data_as_of=computed_at,
+                data_as_of=stats.get("last_submitted_at") or computed_at,
                 computed_at=computed_at,
                 visibility_scope=f"private_user:{user.id}",
             )

@@ -1,6 +1,6 @@
 """Palantir 动能层：6 个一等公民 Action Type + 统一审计（18 号计划 §2.3）。
 
-每个 Action 走「鉴权(由 API 层 require_teacher) → 参数与业务前置校验 →
+每个 Action 走「鉴权(API require_teacher 或对象级 PolicyEngine) → 参数与业务前置校验 →
 本体公理护栏(C1-C3 / Kahn 无环) → 原子写回 → 缓存失效 → 审计落库」流水线。
 护栏拦截时同样落审计（validation_passed=False + error_msg），构成审计时间线。
 
@@ -22,7 +22,13 @@ from sqlalchemy import and_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db.database import CourseSpace, ExpNetqaActionLog, OntologyRelation, User
+from app.db.database import (
+    CourseSpace,
+    ExpNetqaActionLog,
+    OntologyConcept,
+    OntologyRelation,
+    User,
+)
 from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
 from app.ontology.constraints import (
     RULE_VERSIONS,
@@ -99,47 +105,66 @@ async def _record_and_enqueue_sync(
 # ── C1-C3 公理护栏 ────────────────────────────────────────────────────────
 
 
-async def _concept_type_map(db: AsyncSession, ids: list[str]) -> dict[str, str]:
+async def _concept_type_map(
+    db: AsyncSession, ids: list[str], *, course_id: str | None = None
+) -> dict[str, str]:
     if not ids:
         return {}
-    rows = (
-        await db.execute(
-            select(ExpNetqaConcept.id, ExpNetqaConcept.concept_type).where(
-                ExpNetqaConcept.id.in_(ids)
-            )
+    if course_id is None:
+        stmt = select(ExpNetqaConcept.id, ExpNetqaConcept.concept_type).where(
+            ExpNetqaConcept.id.in_(ids)
         )
-    ).all()
+    else:
+        stmt = select(OntologyConcept.lexicon_id, OntologyConcept.concept_type).where(
+            OntologyConcept.course_space_id == course_id,
+            OntologyConcept.lexicon_id.in_(ids),
+        )
+    rows = (await db.execute(stmt)).all()
     return {r[0]: r[1] for r in rows}
 
 
-async def _active_prereq_relations(db: AsyncSession) -> list[dict[str, Any]]:
-    rows = (
-        (
-            await db.execute(
-                select(
-                    ExpNetqaRelation.source_id,
-                    ExpNetqaRelation.target_id,
-                    ExpNetqaRelation.relation_type,
-                    ExpNetqaRelation.strength,
-                    ExpNetqaRelation.confidence,
-                ).where(
-                    ExpNetqaRelation.status == "active",
-                    ExpNetqaRelation.relation_type == "PrerequisiteOf",
-                )
-            )
+async def _active_prereq_relations(
+    db: AsyncSession, *, course_id: str | None = None
+) -> list[dict[str, Any]]:
+    if course_id is None:
+        stmt = select(
+            ExpNetqaRelation.source_id,
+            ExpNetqaRelation.target_id,
+            ExpNetqaRelation.relation_type,
+            ExpNetqaRelation.strength,
+            ExpNetqaRelation.confidence,
+        ).where(
+            ExpNetqaRelation.status == "active",
+            ExpNetqaRelation.relation_type == "PrerequisiteOf",
         )
-        .mappings()
-        .all()
-    )
+    else:
+        stmt = select(
+            OntologyRelation.source_id,
+            OntologyRelation.target_id,
+            OntologyRelation.relation_type,
+            OntologyRelation.strength,
+            OntologyRelation.confidence,
+        ).where(
+            OntologyRelation.course_space_id == course_id,
+            OntologyRelation.status == "active",
+            OntologyRelation.relation_type == "PrerequisiteOf",
+        )
+    rows = (await db.execute(stmt)).mappings().all()
     return [dict(r) for r in rows]
 
 
-async def check_c1(db: AsyncSession, relation_type: str, target_id: str) -> str | None:
+async def check_c1(
+    db: AsyncSession,
+    relation_type: str,
+    target_id: str,
+    *,
+    course_id: str | None = None,
+) -> str | None:
     if relation_type != "SolvesProblem":
         return None
     return validate_c1(
         {"relation_type": relation_type, "target_id": target_id},
-        await _concept_type_map(db, [target_id]),
+        await _concept_type_map(db, [target_id], course_id=course_id),
     )
 
 
@@ -149,28 +174,23 @@ async def check_c3(
     target_id: str,
     *,
     candidate_type: str | None = None,
+    course_id: str | None = None,
 ) -> str | None:
+    model = ExpNetqaRelation if course_id is None else OntologyRelation
+    filters = [
+        model.status == "active",
+        or_(
+            and_(model.source_id == source_id, model.target_id == target_id),
+            and_(model.source_id == target_id, model.target_id == source_id),
+        ),
+        model.relation_type.in_(["ContrastsWith", "PrerequisiteOf"]),
+    ]
+    if course_id is not None:
+        filters.append(OntologyRelation.course_space_id == course_id)
     rows = (
         (
             await db.execute(
-                select(
-                    ExpNetqaRelation.source_id,
-                    ExpNetqaRelation.target_id,
-                    ExpNetqaRelation.relation_type,
-                ).where(
-                    ExpNetqaRelation.status == "active",
-                    or_(
-                        and_(
-                            ExpNetqaRelation.source_id == source_id,
-                            ExpNetqaRelation.target_id == target_id,
-                        ),
-                        and_(
-                            ExpNetqaRelation.source_id == target_id,
-                            ExpNetqaRelation.target_id == source_id,
-                        ),
-                    ),
-                    ExpNetqaRelation.relation_type.in_(["ContrastsWith", "PrerequisiteOf"]),
-                )
+                select(model.source_id, model.target_id, model.relation_type).where(*filters)
             )
         )
         .mappings()
@@ -188,8 +208,9 @@ async def check_c2_no_cycle(
     db: AsyncSession,
     *,
     candidate: dict[str, Any] | None = None,
+    course_id: str | None = None,
 ) -> str | None:
-    return validate_c2(await _active_prereq_relations(db), candidate)
+    return validate_c2(await _active_prereq_relations(db, course_id=course_id), candidate)
 
 
 # ── A1 · ReviewRelationAction ─────────────────────────────────────────────
@@ -222,42 +243,17 @@ async def review_relation_action(
 
     target_key = relation_id
     resource: dict[str, Any]
-    rel: ExpNetqaRelation | OntologyRelation | None
+    course: CourseSpace | None = None
     if course_id is not None:
         course = await db.get(CourseSpace, course_id)
         resource = {"domain": "product_course", "course": course}
-        if course is None or None in (source_id, target_id, relation_type):
-            rel = None
-        else:
+        if None not in (source_id, target_id, relation_type):
             resource_key = f"{course_id}\0{source_id}\0{target_id}\0{relation_type}"
             target_key = "course_relation:" + hashlib.sha256(resource_key.encode()).hexdigest()[:32]
-            rel = (
-                await db.execute(
-                    select(OntologyRelation).where(
-                        OntologyRelation.course_space_id == course_id,
-                        OntologyRelation.source_id == source_id,
-                        OntologyRelation.target_id == target_id,
-                        OntologyRelation.relation_type == relation_type,
-                    )
-                )
-            ).scalar_one_or_none()
     else:
-        rel = await db.get(ExpNetqaRelation, relation_id) if relation_id else None
         resource = {"domain": "netqa_exp"}
 
-    if rel is None:
-        await write_audit(
-            db,
-            actor=actor,
-            action_type="ReviewRelationAction",
-            target_type="relation",
-            target_id=target_key,
-            payload={"action": action},
-            validation_passed=False,
-            error_msg="关系不存在",
-        )
-        return {"ok": False, "reason": "not_found"}
-
+    # 先判定域/课程权限，再读取具体关系，避免用 404/403 差异枚举对象。
     if settings.ontology_object_policy_enabled:
         decision = PolicyEngine.require(actor, "ReviewRelationAction", resource)
         if not decision.allowed:
@@ -273,14 +269,50 @@ async def review_relation_action(
             )
             raise ActionError(decision.reason, reason="policy_denied")
 
+    rel: ExpNetqaRelation | OntologyRelation | None
+    if course_id is not None:
+        if course is None or None in (source_id, target_id, relation_type):
+            rel = None
+        else:
+            rel = (
+                await db.execute(
+                    select(OntologyRelation).where(
+                        OntologyRelation.course_space_id == course_id,
+                        OntologyRelation.source_id == source_id,
+                        OntologyRelation.target_id == target_id,
+                        OntologyRelation.relation_type == relation_type,
+                    )
+                )
+            ).scalar_one_or_none()
+    else:
+        rel = await db.get(ExpNetqaRelation, relation_id) if relation_id else None
+
+    if rel is None:
+        await write_audit(
+            db,
+            actor=actor,
+            action_type="ReviewRelationAction",
+            target_type="relation",
+            target_id=target_key,
+            payload={"action": action},
+            validation_passed=False,
+            error_msg="关系不存在",
+        )
+        return {"ok": False, "reason": "not_found"}
+
     domain = "product_course" if course_id is not None else "netqa_exp"
     scope_id = course_id or "netqa_v2_ed8"
 
-    # 实验侧 approve 需要公理护栏；产品侧关系已通过构建期 CQ 校验。
-    if action == "approve" and course_id is None:
-        err = await check_c1(db, rel.relation_type, rel.target_id)
+    if action == "approve":
+        err = await check_c1(db, rel.relation_type, rel.target_id, course_id=course_id)
         if err is None:
-            err = await check_c3(db, rel.source_id, rel.target_id, candidate_type=rel.relation_type)
+            err = await check_c3(
+                db,
+                rel.source_id,
+                rel.target_id,
+                candidate_type=rel.relation_type,
+                course_id=course_id,
+            )
         if err is None and rel.strength == "strong" and rel.relation_type == "PrerequisiteOf":
             err = await check_c2_no_cycle(
                 db,
@@ -291,6 +323,7 @@ async def review_relation_action(
                     "strength": "strong",
                     "confidence": rel.confidence,
                 },
+                course_id=course_id,
             )
         if err is not None:
             await write_audit(
@@ -585,23 +618,29 @@ async def publish_ontology_action(db: AsyncSession, *, actor: User) -> dict[str,
 
         out_dir = ARTIFACT_DIR / "netqa_owl_v2"
         export_res = await netqa_service.export_ontology_files(db, out_dir, include_pending=False)
-        if settings.ontology_neo4j_outbox_enabled:
+        from app.experimental.netqa.neo4j_store import is_configured
+
+        neo4j_configured = is_configured()
+        if settings.ontology_neo4j_outbox_enabled and neo4j_configured:
             from app.ontology.outbox import record_pg_revision
 
             sync_state = await record_pg_revision(
                 db, domain="netqa_exp", scope_id="netqa_v2_ed8"
             )
-        try:
-            sync_res = await netqa_service.sync_ontology_to_neo4j(db)
-        except Exception as sync_exc:
-            if not settings.ontology_neo4j_outbox_enabled:
-                raise
-            sync_res = {
-                "ok": False,
-                "degraded": True,
-                "reason": "neo4j_sync_failed",
-                "error": str(sync_exc),
-            }
+        if neo4j_configured:
+            try:
+                sync_res = await netqa_service.sync_ontology_to_neo4j(db)
+            except Exception as sync_exc:
+                if not settings.ontology_neo4j_outbox_enabled:
+                    raise
+                sync_res = {
+                    "ok": False,
+                    "degraded": True,
+                    "reason": "neo4j_sync_failed",
+                    "error": str(sync_exc),
+                }
+        else:
+            sync_res = {"ok": False, "degraded": True, "reason": "neo4j_not_configured"}
         if sync_state is not None:
             from app.ontology.outbox import enqueue_compensation, mark_neo4j_synced
 

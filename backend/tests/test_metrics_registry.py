@@ -10,6 +10,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.course_ontology import OverviewResponse
 from app.db import (
     CourseSpace,
     Document,
@@ -18,6 +19,7 @@ from app.db import (
     QuizResult,
     User,
 )
+from app.db.database import ExpNetqaQaLog
 from app.ontology.metrics_registry import (
     METRIC_SPECS,
     build_metric_result,
@@ -190,6 +192,7 @@ async def test_analysis_weak_area_contains_registered_metric_result(
     )
     db_session.add(quiz)
     await db_session.commit()
+    submitted_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=2)
     db_session.add(
         QuizResult(
             id=str(uuid.uuid4()),
@@ -197,6 +200,7 @@ async def test_analysis_weak_area_contains_registered_metric_result(
             user_id=user.id,
             user_answer="B",
             is_correct=False,
+            submitted_at=submitted_at,
         )
     )
     await db_session.commit()
@@ -207,6 +211,7 @@ async def test_analysis_weak_area_contains_registered_metric_result(
     assert metric["code"] == "student_doc_weakness"
     assert metric["value"] == 0.0
     assert metric["visibility_scope"] == f"private_user:{user.id}"
+    assert metric["data_as_of"] == submitted_at.replace(tzinfo=UTC).isoformat()
 
 
 @pytest.mark.asyncio
@@ -239,9 +244,100 @@ async def test_graph_overview_contains_coverage_and_cq_metric_results(
 
     result = await course_ontology_service.graph_overview(db_session, teacher, course)
 
+    assert "metric_results" in OverviewResponse(**result).model_dump()
     metrics = {item["code"]: item for item in result["metric_results"]}
     assert metrics["course_ontology_coverage"]["value"] == 0.5
     assert metrics["ontology_cq_pass_rate"]["value"] == 0.5
     assert all(
         item["visibility_scope"] == f"private_user:{teacher.id}" for item in metrics.values()
     )
+
+
+@pytest.mark.asyncio
+async def test_weak_alerts_keep_answer_count_when_many_students_share_one_quiz(
+    db_session: AsyncSession,
+) -> None:
+    teacher = _user("shared-quiz-teacher", role="teacher")
+    students = [_user(f"shared-student-{index}", class_name="23计科1班") for index in range(20)]
+    db_session.add_all([teacher, *students])
+    await db_session.commit()
+    quiz = Quiz(
+        id=str(uuid.uuid4()),
+        question_type="choice",
+        question="shared",
+        options="[]",
+        answer="A",
+        concept_ids=["A"],
+        assigned_class="23计科1班",
+    )
+    db_session.add(quiz)
+    await db_session.commit()
+    db_session.add_all(
+        [
+            QuizResult(
+                id=str(uuid.uuid4()),
+                quiz_id=quiz.id,
+                user_id=student.id,
+                user_answer="B" if index == 0 else "A",
+                is_correct=index != 0,
+            )
+            for index, student in enumerate(students)
+        ]
+    )
+    await db_session.commit()
+
+    result = await dual_role_service.weak_alerts(db_session, class_name="23计科1班")
+    item = result["items"][0]
+
+    assert item["total_count"] == 20
+    assert item["wrong_count"] == 1
+    assert item["quiz_distinct_count"] == 1
+    assert item["error_rate"] == 5.0
+
+
+@pytest.mark.asyncio
+async def test_weak_alerts_data_as_of_uses_latest_source_timestamp(
+    db_session: AsyncSession,
+) -> None:
+    teacher = _user("freshness-teacher", role="teacher")
+    student = _user("freshness-student", class_name="23计科1班")
+    db_session.add_all([teacher, student])
+    await db_session.commit()
+    quiz = Quiz(
+        id=str(uuid.uuid4()),
+        question_type="choice",
+        question="freshness",
+        options="[]",
+        answer="A",
+        concept_ids=["A"],
+        assigned_class="23计科1班",
+    )
+    db_session.add(quiz)
+    await db_session.commit()
+    submitted_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=2)
+    asked_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=1)
+    db_session.add_all(
+        [
+            QuizResult(
+                id=str(uuid.uuid4()),
+                quiz_id=quiz.id,
+                user_id=student.id,
+                user_answer="A",
+                is_correct=True,
+                submitted_at=submitted_at,
+            ),
+            ExpNetqaQaLog(
+                id=str(uuid.uuid4()),
+                user_id=student.id,
+                class_name="23计科1班",
+                query="A",
+                matched_concept_ids=["A"],
+                created_at=asked_at,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    result = await dual_role_service.weak_alerts(db_session, class_name="23计科1班")
+
+    assert result["items"][0]["metric"]["data_as_of"] == asked_at.replace(tzinfo=UTC).isoformat()

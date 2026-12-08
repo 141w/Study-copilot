@@ -58,6 +58,7 @@ def _target(chunk_id: str, content: str | None = None) -> dict[str, Any]:
 class FakeReader:
     profile = "fake"
     scope_id = "scope"
+    inferred_scope_id = "scope"
     read_only = True
 
     def __init__(
@@ -345,7 +346,7 @@ async def test_inferred_relations_extend_scaffold_and_contrast() -> None:
             "target_id": "A",
             "relation_type": "ancestralPrerequisiteOf",
             "strength": "strong",
-            "status": "inferred",
+            "status": "active",
             "confidence": 0.8,
         },
         {
@@ -353,7 +354,7 @@ async def test_inferred_relations_extend_scaffold_and_contrast() -> None:
             "target_id": "C",
             "relation_type": "ContrastsWith",
             "strength": "weak",
-            "status": "inferred",
+            "status": "active",
             "confidence": 0.7,
         },
     ]

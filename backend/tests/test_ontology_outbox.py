@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -10,7 +11,7 @@ import pytest
 import sqlalchemy as sa
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core import task_worker
 from app.db import AsyncTask, OntologySyncState, User
@@ -103,6 +104,25 @@ async def test_record_pg_revision_increments_and_resets_retry_budget(db_session:
 
 
 @pytest.mark.asyncio
+async def test_record_pg_revision_is_atomic_under_concurrent_first_writers(test_engine):
+    maker = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
+    async with maker() as first_db, maker() as second_db:
+        first, second = await asyncio.gather(
+            outbox.record_pg_revision(
+                first_db, domain="netqa_exp", scope_id="concurrent-scope"
+            ),
+            outbox.record_pg_revision(
+                second_db, domain="netqa_exp", scope_id="concurrent-scope"
+            ),
+        )
+    assert first.pg_revision in {1, 2}
+    assert second.pg_revision in {1, 2}
+    async with maker() as check_db:
+        state = await check_db.get(OntologySyncState, ("netqa_exp", "concurrent-scope"))
+        assert state is not None and state.pg_revision == 2
+
+
+@pytest.mark.asyncio
 async def test_enqueue_compensation_is_idempotent(db_session: AsyncSession, monkeypatch):
     user = await _user(db_session)
     await outbox.record_pg_revision(db_session, domain="netqa_exp", scope_id="netqa_v2_ed8")
@@ -188,6 +208,40 @@ async def test_compensate_advances_cursor_and_is_idempotent(db_session: AsyncSes
 
 
 @pytest.mark.asyncio
+async def test_compensate_does_not_overwrite_newer_revision(db_session: AsyncSession, monkeypatch):
+    state = OntologySyncState(domain="netqa_exp", scope_id="netqa_v2_ed8", pg_revision=1)
+    db_session.add(state)
+    await db_session.commit()
+    from app.experimental.netqa import neo4j_store
+
+    monkeypatch.setattr(neo4j_store, "is_configured", lambda: True)
+    monkeypatch.setattr(
+        outbox, "_load_snapshot", AsyncMock(return_value=([{"id": "C1"}], []))
+    )
+    calls = 0
+
+    async def fake_to_thread(_fn, *_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            await outbox.record_pg_revision(
+                db_session, domain="netqa_exp", scope_id="netqa_v2_ed8"
+            )
+        return {"ok": True}
+
+    monkeypatch.setattr(outbox.asyncio, "to_thread", fake_to_thread)
+    result = await outbox.compensate(
+        db_session, domain="netqa_exp", scope_id="netqa_v2_ed8"
+    )
+    assert result["ok"] is True
+    assert result["pg_revision"] == 2
+    assert result["neo4j_synced_revision"] == 1
+    assert result["lag"] == 1
+    await db_session.refresh(state)
+    assert state.attempts == 0
+
+
+@pytest.mark.asyncio
 async def test_compensate_retries_at_most_five_times(db_session: AsyncSession, monkeypatch):
     state = OntologySyncState(domain="netqa_exp", scope_id="netqa_v2_ed8", pg_revision=1)
     db_session.add(state)
@@ -207,7 +261,10 @@ async def test_compensate_retries_at_most_five_times(db_session: AsyncSession, m
         return {"ok": False, "reason": "unreachable", "degraded": True}
 
     monkeypatch.setattr(neo4j_store, "sync_ontology", fail_sync)
-    sleep = AsyncMock()
+    async def fake_sleep(_seconds: float) -> None:
+        assert db_session.in_transaction() is False
+
+    sleep = AsyncMock(side_effect=fake_sleep)
     monkeypatch.setattr(outbox.asyncio, "sleep", sleep)
 
     result = await outbox.compensate(db_session, domain="netqa_exp", scope_id="netqa_v2_ed8")
