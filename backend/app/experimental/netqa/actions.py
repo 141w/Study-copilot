@@ -29,6 +29,11 @@ from app.ontology.constraints import (
     validate_c3,
     validate_concept_type_change,
 )
+from app.ontology.invalidation import (
+    invalidate_concept_change,
+    invalidate_relation_change,
+    rebuild_scope_inferred_relations,
+)
 
 
 class ActionError(Exception):
@@ -237,6 +242,19 @@ async def review_relation_action(
     rel.reviewed_at = datetime.now(UTC).replace(tzinfo=None)
     if note:
         rel.llm_reason = ((rel.llm_reason or "") + "\n[人工终审:" + action + "] " + note).strip()
+    invalidation_stats = await invalidate_relation_change(
+        db,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        relation={
+            "source_id": rel.source_id,
+            "target_id": rel.target_id,
+            "relation_type": rel.relation_type,
+            "strength": rel.strength,
+            "status": rel.status,
+        },
+        new_status=new_status,
+    )
     await db.commit()
 
     from app.experimental.netqa.concept_index import invalidate_concept_index
@@ -249,7 +267,7 @@ async def review_relation_action(
         action_type="ReviewRelationAction",
         target_type="relation",
         target_id=relation_id,
-        payload={"action": action, "new_status": new_status},
+        payload={"action": action, "new_status": new_status, **invalidation_stats},
         validation_passed=True,
     )
     return {"ok": True, "id": relation_id, "action": action, "new_status": new_status}
@@ -353,6 +371,15 @@ async def curate_concept_action(
         concept.status = status
         payload["status"] = status
 
+    invalidation_stats = {"invalidated_inferred": 0, "recomputed_inferred": 0, "elapsed_ms": 0.0}
+    if concept_type is not None or status is not None:
+        invalidation_stats = await invalidate_concept_change(
+            db,
+            domain="netqa_exp",
+            scope_id="netqa_v2_ed8",
+            concept_id=concept_id,
+            concept_active=concept.status == "active",
+        )
     await db.commit()
 
     from app.experimental.netqa.concept_index import invalidate_concept_index
@@ -365,7 +392,7 @@ async def curate_concept_action(
         action_type="CurateConceptAction",
         target_type="concept",
         target_id=concept_id,
-        payload=payload,
+        payload={**payload, **invalidation_stats},
         validation_passed=True,
     )
     return {"ok": True, "id": concept_id, "curated": payload}
@@ -416,8 +443,12 @@ async def propose_and_approve_tbox_action(
         )
         raise ActionError(str(exc)) from exc
 
+    invalidation_stats = {"invalidated_inferred": 0, "recomputed_inferred": 0, "elapsed_ms": 0.0}
     if auto_approve:
         await tbox_service.review_extension(db, ext.id, action="approve", reviewer_id=actor.id)
+        invalidation_stats = await rebuild_scope_inferred_relations(
+            db, domain="netqa_exp", scope_id="netqa_v2_ed8"
+        )
 
     await write_audit(
         db,
@@ -425,7 +456,12 @@ async def propose_and_approve_tbox_action(
         action_type="ProposeAndApproveTBoxAction",
         target_type="tbox_extension",
         target_id=ext.id,
-        payload={"kind": kind, "code_name": code_name, "auto_approve": auto_approve},
+        payload={
+            "kind": kind,
+            "code_name": code_name,
+            "auto_approve": auto_approve,
+            **invalidation_stats,
+        },
         validation_passed=True,
     )
     return {"ok": True, "id": ext.id, "status": "approved" if auto_approve else "pending"}

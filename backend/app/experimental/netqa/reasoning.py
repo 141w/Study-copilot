@@ -48,6 +48,13 @@ from app.ontology.constraints import (
 
 logger = logging.getLogger(__name__)
 
+INFERENCE_RULE_VERSIONS: dict[str, str] = {"R1": "1.0.0", "R2": "1.0.0", "R3": "1.0.0"}
+
+
+def relation_edge_key(relation: dict[str, Any]) -> str:
+    return f"{relation.get('relation_type')}:{relation.get('source_id')}->{relation.get('target_id')}"
+
+
 # ── R1 易混对比对称补全 ───────────────────────────────────────────
 
 
@@ -94,6 +101,7 @@ def infer_contrast_symmetry(
                 "signal": "r1_symmetry",
                 "evidence_chunk_ids": list(r.get("evidence_chunk_ids") or []),
                 "derived_from": r.get("id") or f"{s}->{t}",
+                "depends_on_edge_keys": [relation_edge_key(r)],
             }
         )
     return inferred
@@ -141,6 +149,7 @@ def infer_prerequisite_transitivity(
     for start in sorted(direct):
         # BFS，记录深度；深度 1 是直接边（跳过），>=2 才是传递推出的
         depth: dict[str, int] = {start: 0}
+        paths: dict[str, tuple[str, ...]] = {start: ()}
         queue = deque([start])
         while queue:
             node = queue.popleft()
@@ -153,6 +162,7 @@ def infer_prerequisite_transitivity(
                     continue  # 自环不该推
                 if nxt not in depth or depth[nxt] > nd:
                     depth[nxt] = nd
+                    paths[nxt] = paths[node] + (f"PrerequisiteOf:{node}->{nxt}",)
                     queue.append(nxt)
                 if nd < 2:
                     continue  # 深度 1 = 直接边，不是推理产物
@@ -173,6 +183,7 @@ def infer_prerequisite_transitivity(
                         "hops": nd,
                         "evidence_chunk_ids": list(src_edge.get("evidence_chunk_ids") or []),
                         "derived_from": f"{node}->{nxt}",
+                        "depends_on_edge_keys": list(paths[nxt]),
                     }
                 )
     return inferred
@@ -240,6 +251,10 @@ def infer_mitigation_chain(
                         "signal": "r3_mitigation_chain",
                         "evidence_chunk_ids": evidence[:10],
                         "derived_from": f"{mechanism}->{algo}->{state}",
+                        "depends_on_edge_keys": [
+                            relation_edge_key(e1),
+                            relation_edge_key(e2),
+                        ],
                     }
                 )
     return inferred

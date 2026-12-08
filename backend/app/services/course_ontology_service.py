@@ -452,6 +452,16 @@ async def _swap_graph(
     if relation_rows:
         await db.execute(insert(OntologyRelation), relation_rows)
 
+    from app.ontology.invalidation import rebuild_inferred_relations
+
+    inferred_stats = await rebuild_inferred_relations(
+        db,
+        domain="product_course",
+        scope_id=course.id,
+        source_build_id=build.id,
+        relations=relations,
+    )
+
     annotated_chunks = len({a["chunk_id"] for a in annotations})
     active_count = sum(1 for r in relations if r.get("status") == "active")
     cq_passed = sum(1 for cq in cq_report if cq.get("status") == "pass")
@@ -490,7 +500,11 @@ async def _swap_graph(
         stats.active_relation_count,
         stats.coverage * 100,
     )
-    return {**stats.as_dict(), "cq_report": list(cq_report)}
+    return {
+        **stats.as_dict(),
+        "cq_report": list(cq_report),
+        "inferred_relations": inferred_stats,
+    }
 
 
 # ── 读取侧（S3 的 API 会直接复用） ─────────────────────────────────────────
