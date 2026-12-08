@@ -9,7 +9,7 @@
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
 | **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**7 / 10**（70%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
+| **总体进度** | Wave 1 核心必做：**8 / 10**（80%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -37,7 +37,7 @@
 | **准备期** | 3 | 3 | ✅ | 独立分支就绪、PG 5432 与后端 8000 可达、Alembic 单头确认 | 分支从 `6bcc252` 创建；PG OPEN；`alembic heads/current` 均仅 `c2d3e4f5a6b7`；`/health` 为 `healthy / fts_config=zh / database=ok` |
 | **Wave 1 · Phase 0**（基线与观测） | 3 | 3 | ✅ | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 标准图 succeeded、双组基线落盘、Gate 0 全量通过 |
 | **Wave 1 · Phase 1**（最小元模型内核） | 3 | 3 | ✅ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 双 Profile 真库冒烟通过，Gate 1 全量通过 |
-| **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 2 | 🔄 | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 待执行 |
+| **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 3 | 🔄 | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 待执行 |
 | **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | ⏸️ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
 | **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 0 | ⏸️ | 8 节点表达式 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环被静态拦截且运行时 `cascade_depth <= 2` 熔断 | 远期可选 |
 
@@ -121,7 +121,7 @@
 |---|---|---|---|---|
 | **Step 2.1** | 迁移 M2：新建 `ontology_inferred_relations`（GIN 索引 `depends_on_edge_keys`）与 `ontology_entity_links`；`ontology_concepts/relations` 补状态机与审核可空列 | ✅ | 单头可逆；不破坏既有 `ontology_*` 与 `exp_netqa_*` 查询；新增开关 `ONTOLOGY_RAG_ENABLED` / `ONTOLOGY_INFERRED_STORAGE_ENABLED` / `ONTOLOGY_UNIFIED_READ_ENABLED` 默认全 `False` | `commit: f3817db6221499c4b82c488946b5a26fdb7ca6a9`<br>`revision: e4f5a6b7c8d9 → d3e4f5a6b7c8`<br>`evidence: 真库 downgrade 后新表=0、基础图计数 503/569/6707 不变；upgrade 后新表=2、GIN=1、单头 e4f5a6b7c8d9；M1+M2 schema tests 4 passed，ruff/mypy 0；.env.example 已记录 6 个默认 false 开关。` |
 | **Step 2.2** | `scaffold_engine.py` + `invalidation.py` 同批实现与接线 | ✅ | ① 70/30 Token 预算分配且**不顶掉 Top-3 核心命中**；`pending/rejected` 严格不入支架；② A1/A2 事实变更触发依赖图毫秒级增量撤销 + 2-hop 局部重算（**< 500ms**），审计日志记录 `invalidated_inferred / recomputed_inferred / elapsed_ms`；③ `_swap_graph` 单事务内同步刷新推理边，失败绝不清空既有图谱 | `commit: faaa581ccc9e945d66ad035b10f7269a28da908f`<br>`files: scaffold_engine.py / invalidation.py / reasoning.py / actions.py / course_ontology_service.py`<br>`elapsed_ms: 真库 std 29.88ms（56 recomputed）/ pub 30.04ms（119 recomputed）；全量物化 std 29.37ms / pub 48.44ms；scaffold+invalidation 16 passed，扩展回归 72 passed，ruff/mypy 0。` |
-| **Step 2.3** | `OntologyEnrichPlugin` 接入洋葱管线 + `eval_service` A/B + `ChatView.vue` 透传 + `entity_links` | ⏸️ | ① `AskRequest` / `PipelineState` / `ChatView.vue` 透传 `course_space_id` 与 `ontology_mode`；② SSE 事件顺序（`session → thinking → sources → token/answer → done`）与 `<source index>` 100% 向后兼容；③ `AnswerReflectPlugin` 接入确定性辨析/先修约束清单；④ `POST /api/evaluation/run` 支持同套逻辑 A/B；⑤ 测验/笔记写路径同步落 `ontology_entity_links` | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 2.3** | `OntologyEnrichPlugin` 接入洋葱管线 + `eval_service` A/B + `ChatView.vue` 透传 + `entity_links` | ✅ | ① `AskRequest` / `PipelineState` / `ChatView.vue` 透传 `course_space_id` 与 `ontology_mode`；② SSE 事件顺序（`session → thinking → sources → token/answer → done`）与 `<source index>` 100% 向后兼容；③ `AnswerReflectPlugin` 接入确定性辨析/先修约束清单；④ `POST /api/evaluation/run` 支持同套逻辑 A/B；⑤ 测验/笔记写路径同步落 `ontology_entity_links` | `commit: be03faeb2086ebac1cba746d4726517cd6f65501`<br>`files: pipeline plugin/base/builder + chat/eval API/service + rag mirror bridge + entity_links + ChatView/chat store`<br>`evidence: 后端 1315 passed/1 skipped/cov 78.57%，前端 523 passed + vue-tsc/build 0，ruff/mypy 0；真库 std/pub 均 core=5、ordered=17/21、scaffold_hit=true 且 Top3 保留；镜像文档桥接后 Group-Pub 产品检索可用。` |
 | **Step 2.4** | 4 组专项单测 + 双组 A/B 实测报告 + 回滚验证 + **Gate 2** | ⏸️ | ① 4 个新测试文件全绿（`test_ontology_scaffold_engine` / `test_pipeline_ontology_contract` / `test_ontology_invalidation` / `test_ontology_dual_read_parity`）；② `Group-Pub` & `Group-Std` A/B 达 §2.2 预期门槛并落盘报告；③ 关闭 3 个开关验证主路径瞬间恢复 `P-Base`；④ 五条红线 100% 通过 + 前后端全量门禁全绿 | `commit:` <br>`ab_report:` <br>`rollback_ok:` <br>`gate2:` |
 
 ---
@@ -185,10 +185,11 @@
 |---|---|---|---|---|---|
 | D0 | 2026-12-08 | 方案初始化 | （示例行，开始执行后可替换）真库 `ontology_*` 起始为 0 行，已通过双组对照 `Group-Pub + Group-Std` 化解 | 按方案 §0 拍板 2 执行 | 已确认 |
 | D1 | 2026-12-08 | Step 0.2 | 为保证“100% 落库”，主产品 QA 日志采用请求 session 收尾处 await 提交，而非 fire-and-forget `create_task`；失败仍只 warning。`hit_chunk_count` 当前记录暴露给前端的 sources 数（最多 10），不是原始召回总数。 | Phase 0 先建立可证观测基线；Phase 2 接管线时透传原始检索计数并评估是否迁入独立 session/持久队列。 | 待审阅 |
-| D2 | 2026-12-08 | Step 0.3 | 实测发现 Group-Pub 的 8 个 `exp_netqa:*` 镜像文档在产品 `document_chunks` 中为 0 行，现有 `run_retrieval_eval` 只查产品切片，直接执行得到空结果；与方案“主产品可直接复用公共课基线”的假设不符。 | Phase 0 同时固化 product_eval（当前真实主产品结果）与 experimental_baseline（公共课现有 NetQA 检索路径）两组数据；Phase 2 增加受开关控制的镜像检索桥接后再做同路径 A/B。 | 待审阅 |
+| D2 | 2026-12-08 | Step 0.3 | 实测发现 Group-Pub 的 8 个 `exp_netqa:*` 镜像文档在产品 `document_chunks` 中为 0 行，现有 `run_retrieval_eval` 只查产品切片，直接执行得到空结果；与方案“主产品可直接复用公共课基线”的假设不符。 | Phase 0 同时固化 product_eval 与 experimental_baseline；Step 2.3 已增加按 mirror 文档作用域的 NetQA 检索桥接，公共课主产品检索现可用。 | 已处置 |
 | D3 | 2026-12-08 | Step 0.3 | 全量 pytest 启动时的中断任务恢复逻辑误判了真库正在执行的课程建图任务，导致任务 failed、构建行 pending。 | 已停止等待脚本、修正构建行，串行重跑建图成功；后续真库任务与全量 pytest 串行执行。 | 已处置 |
 | D4 | 2026-12-08 | Step 0.3 | 标准课首次 active C1 校验发现 2 条违例：种子 `NET_CON_BitError` 类型为 CONCEPT，而实验库同概念为 STATE。 | 修正种子为 STATE，补回归测试并重建标准图；active C1–C3 现为 0。 | 已处置 |
 | D5 | 2026-12-08 | Step 1.1 | NetQA Profile 初版把约 7,500 个切片 ID 拉回 Python 拼 IN，真库概念读取约 5s。 | 改为 SQL 子查询 + active join；真库 concepts 51.69ms / relations 48.33ms / chunks 16.32ms。 | 已处置 |
+| D6 | 2026-12-08 | Step 2.3 | 公共课 enrichment 冷启动约 242–296ms，热请求实测约 15–170ms（DB 抖动），尚未证明 P95 ≤ +120ms。 | 已加 60s 概念/关系/索引 TTL 缓存、失效清理、distinct 标注切片与列裁剪；Step 2.4 用 40 题 A/B 正式测 P95。 | 待 Gate 2 验收 |
 
 ---
 
@@ -198,6 +199,7 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
+| 2026-12-08 | Step 2.3 | 完成管线/A/B API/前端/实体链接接线（commit `be03fae`）：标准课与公共课真库均产出支架上下文并保留 Top3；后端 1315 passed、前端 523 passed，静态门禁全绿。D2 镜像桥接已处置，D6 延迟待 Step 2.4 正式 A/B 验收。 |
 | 2026-12-08 | Step 2.2 | 完成支架引擎与增量失效（commit `faaa581`）：70/30 预算/Top3 保护、R1–R3 物化、A1/A2/A3 触发与审计指标接线；真库 std/pub 增量失效 29.88/30.04ms，均 <50ms。下一步 Step 2.3 管线与 A/B。 |
 | 2026-12-08 | Step 2.1 | 完成 M2 迁移与 ORM/开关（commit `f3817db`）：推理边与实体链接分表，概念状态/章节路径及关系审核列补齐；真库 downgrade/upgrade 往返后基础图 503/569/6707 零变化，GIN 索引存在，schema tests 4 passed。下一步 Step 2.2 支架与增量失效。 |
 | 2026-12-08 | Step 1.1 / 1.3 | 完成双 Profile 与 Gate 1（commit `aa834b1`）：标准课/公共课真库只读冒烟通过，NetQA 读取均 <80ms；`1285 passed / 1 skipped / cov 78.36%`，ruff/mypy 0。下一步 Phase 2 M2 + 支架/增量失效。 |
