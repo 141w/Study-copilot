@@ -343,6 +343,7 @@ contrast .5437/.7813/.5564、scaffold .4657/.7668/.4871、full .4657/.7688/.4837
 | 2026-12-05（工程债修复） | **E1** 新增 `scripts/link_course_exp_documents.py`（镜像行以 `exp_netqa:` 标记、`file_path` 改为不可解析标识防「彻底清除」误删语料原件），`main.py` 健康哨兵对镜像行改按 `exp_netqa_chunks` 校验，重启后端后 `/health = healthy`；**E2** `phase3_sim.simulate_qa_logs` 加 `seq`、种子脚本 `--replace-qa-logs`，问答日志 79→105，`phase3_summary.md` 第二节同步；**E6** `gen_eval.paired_analysis` + `netqa_gen_eval.py --paired`，配对 CI 可复现；**E7** `weak_alerts.md` 字段名修正。新增 6 例单测，回归 1212 passed / cov 77.91%，mypy 0。E3/E4 见上一行；E5 见上方「G0′ 对照」行；受影响的真机截图待重截 |
 | 2026-12-05（工程复核） | 32 号报告经实证修订：复跑全部门禁（1206 passed / mypy 0 / ruff 0 / vue-tsc 0 / vitest 518）、只读核对库内读数、运行态冒烟与代码审阅；发现 6 项工程债（`/health` degraded 的 8 行空壳文档、种子问答日志主键碰撞致 105→79、模拟账号硬编码口令、`0.0.0.0`+DEBUG、G0 提示词不对称、配对 CI 无脚本）；Phase 2 完成度 95%→85%（CQ 13/20、κ 非人工）。同步本表过期状态（S1-4/S1-5/S1-8/S3-6、Stage 1 门禁表、B5 档位）。详见 32 号 §十 |
 | 2026-12-07（论文引号字体） | 论文数据修订版/定稿候选的 4 个引号 run（8 对）统一宋体+hint=eastAsia；重导出 PDF 55页。 |
+| 2026-12-08（开题v3） | 生成 `开题报告v3-20261208.docx/pdf`：去全部批注/comment 部件；复核 citations 0、blue 0、commentRef 0；4页。 |
 | 2026-12-07（开题批注修订） | 生成 `开题报告v2-批注修订-20261207.docx`：引注0、9对引号改宋体hint、4处蓝色→黑；原批注保留。 |
 | 2026-12-07（开题批注分析） | 解析导师批注：引号 9 对为 U+201C/201D 但 run 字体为 Times New Roman（显示不像中文引号）；该段 12 个 [1]–[10] 引注需删除，全文无参考文献表。分析见 46 号。 |
 | 2026-12-06（论文润色/答辩/门禁） | 43号：候选 docx+PDF（55页）；44号：20+答辩质询；45号：pytest 1218 passed/4 SQLite-PG、ruff0/mypy0、前端519/vue-tsc0/build0。 |
