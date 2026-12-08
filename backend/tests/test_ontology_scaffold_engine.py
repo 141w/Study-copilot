@@ -131,6 +131,11 @@ class FakeReader:
         ]
         return chunks if limit is None else chunks[:limit]
 
+    async def get_representative_chunks(
+        self, concept_ids: Collection[str]
+    ) -> list[ChunkView]:
+        return await self.get_chunks_for_concepts(concept_ids)
+
     async def get_concept_ids_for_chunks(self, chunk_ids: Collection[str]) -> set[str]:
         result: set[str] = set()
         for chunk_id in chunk_ids:
@@ -219,7 +224,7 @@ async def test_enrichment_deduplicates_core_and_repeated_candidates() -> None:
     result = await enrich_context("A", [_target("c1")], reader, mode="scaffold")
 
     assert result.meta["scaffold_chunk_ids"] == ["s1"]
-    assert [chunk["id"] for chunk in result.ordered_chunks] == ["s1", "c1"]
+    assert [chunk["id"] for chunk in result.ordered_chunks] == ["c1", "s1"]
 
 
 @pytest.mark.asyncio
@@ -365,8 +370,8 @@ async def test_inferred_relations_extend_scaffold_and_contrast() -> None:
     assert [pair["concept_a_id"] for pair in result.meta["contrast_pairs"]] == ["A"]
     assert result.meta["contrast_chunk_ids"] == ["c"]
     assert [chunk["chunk_role"] for chunk in result.ordered_chunks] == [
-        "scaffold",
         "core",
+        "scaffold",
         "contrast",
     ]
     assert [chunk["source_index"] for chunk in result.ordered_chunks] == [1, 2, 3]

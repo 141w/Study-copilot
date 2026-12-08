@@ -213,7 +213,7 @@ async def run_retrieval_eval(
         ranked_ids: list[str] = []
         seen_keys: set[str] = set()
         for h in ranked:
-            chunk = h.get("chunk", {})
+            chunk = h.get("chunk") or h
             did = chunk.get("document_id", "")
             cid = chunk.get("chunk_id") or chunk.get("id") or ""
             # 命中键：优先用期望集里出现的那个 id
@@ -227,7 +227,7 @@ async def run_retrieval_eval(
                     "document_id": did,
                     "chunk_id": cid,
                     "score": round(float(h.get("relevance") or h.get("reranker_score") or 0), 4),
-                    "preview": (chunk.get("text") or "")[:80].replace("\n", " "),
+                    "preview": (chunk.get("text") or chunk.get("content") or "")[:80].replace("\n", " "),
                 }
             )
 

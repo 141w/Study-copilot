@@ -84,6 +84,8 @@ class Question:
     query: str
     target_concepts: tuple[str, ...]
     expected: tuple[str, ...] | None
+    prerequisite_concepts: tuple[str, ...] = ()
+    contrast_pairs: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,6 +127,19 @@ def load_question_set(path: Path) -> QuestionSet:
             not isinstance(concept, str) or not concept.strip() for concept in targets
         ):
             raise BaselineError(f"question #{index} has invalid target_concepts: {path}")
+        prerequisites = item.get("prerequisite_gold_concepts", [])
+        if not isinstance(prerequisites, list) or any(
+            not isinstance(concept, str) or not concept.strip() for concept in prerequisites
+        ):
+            raise BaselineError(f"question #{index} has invalid prerequisite_gold_concepts: {path}")
+        raw_pairs = item.get("contrast_gold_pairs", [])
+        if not isinstance(raw_pairs, list) or any(
+            not isinstance(pair, list)
+            or len(pair) != 2
+            or any(not isinstance(name, str) or not name.strip() for name in pair)
+            for pair in raw_pairs
+        ):
+            raise BaselineError(f"question #{index} has invalid contrast_gold_pairs: {path}")
         labels = item.get("expected")
         if labels is not None and (
             not isinstance(labels, list)
@@ -132,7 +147,7 @@ def load_question_set(path: Path) -> QuestionSet:
             or any(not isinstance(label, str) or not label.strip() for label in labels)
         ):
             raise BaselineError(f"question #{index} has invalid expected IDs: {path}")
-        if not targets and not labels:
+        if not targets and not labels and not prerequisites and not raw_pairs:
             raise BaselineError(
                 f"question #{index} needs expected IDs or target_concepts; "
                 f"concept-only Net-Eval rows are accepted through target_concepts: {path}"
@@ -148,6 +163,12 @@ def load_question_set(path: Path) -> QuestionSet:
                 expected=tuple(dict.fromkeys(label.strip() for label in labels))
                 if labels is not None
                 else None,
+                prerequisite_concepts=tuple(
+                    dict.fromkeys(concept.strip() for concept in prerequisites)
+                ),
+                contrast_pairs=tuple(
+                    (pair[0].strip(), pair[1].strip()) for pair in raw_pairs
+                ),
             )
         )
     return QuestionSet(
@@ -241,8 +262,41 @@ async def _derive_expected(
     build_id: str | None = None,
 ) -> tuple[list[list[str]], dict[str, Any]]:
     """Resolve each target concept to its deterministic highest-weight chunk."""
+    contrast_names = sorted(
+        {name for question in questions for pair in question.contrast_pairs for name in pair}
+    )
+    name_to_id: dict[str, str] = {}
+    if contrast_names:
+        if source == "ontology_chunk_concepts":
+            name_rows = (
+                await db.execute(
+                    text(
+                        "SELECT lexicon_id, name FROM ontology_concepts "
+                        "WHERE course_space_id = :course_id AND build_id = :build_id"
+                    ),
+                    {"course_id": course_id, "build_id": build_id},
+                )
+            ).all()
+        else:
+            name_rows = (
+                await db.execute(
+                    text("SELECT id, name FROM exp_netqa_concepts WHERE status = 'active'")
+                )
+            ).all()
+        name_to_id = {name: concept_id for concept_id, name in name_rows}
+        missing_names = [name for name in contrast_names if name not in name_to_id]
+        if missing_names:
+            raise BaselineError(f"contrast gold names missing from {source}: {missing_names}")
     concept_ids = sorted(
-        {concept for question in questions for concept in question.target_concepts}
+        {
+            concept
+            for question in questions
+            for concept in (
+                *question.target_concepts,
+                *question.prerequisite_concepts,
+                *(name_to_id[name] for pair in question.contrast_pairs for name in pair),
+            )
+        }
     )
     best: dict[str, str] = {}
     if concept_ids:
@@ -285,13 +339,22 @@ async def _derive_expected(
             missing: list[str] = []
             method = "explicit_expected"
         else:
-            missing = [concept for concept in question.target_concepts if concept not in best]
+            gold_concepts = list(
+                dict.fromkeys(
+                    (
+                        *question.target_concepts,
+                        *question.prerequisite_concepts,
+                        *(name_to_id[name] for pair in question.contrast_pairs for name in pair),
+                    )
+                )
+            )
+            missing = [concept for concept in gold_concepts if concept not in best]
             if missing:
                 raise BaselineError(
                     f"question {question.id or question.query[:30]!r} has target concepts "
                     f"without {source} labels: {missing}"
                 )
-            concept_to_chunk = {concept: best[concept] for concept in question.target_concepts}
+            concept_to_chunk = {concept: best[concept] for concept in gold_concepts}
             labels = list(dict.fromkeys(concept_to_chunk.values()))
             method = "highest_weight_chunk_per_concept"
         expected.append(labels)

@@ -8,7 +8,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -131,6 +131,10 @@ class OntologyProfileReader(Protocol):
         concept_ids: Collection[str],
         *,
         limit: int | None = None,
+    ) -> list[ChunkView]: ...
+
+    async def get_representative_chunks(
+        self, concept_ids: Collection[str]
     ) -> list[ChunkView]: ...
 
     async def get_concept_ids_for_chunks(self, chunk_ids: Collection[str]) -> set[str]: ...
@@ -328,6 +332,49 @@ class ProductCourseProfileReader:
         )
         if limit is not None:
             stmt = stmt.limit(max(0, limit))
+        rows = (await self.db.execute(stmt)).scalars().all()
+        return [_product_chunk_view(row) for row in rows]
+
+    async def get_representative_chunks(
+        self, concept_ids: Collection[str]
+    ) -> list[ChunkView]:
+        if not concept_ids:
+            return []
+        document_ids = await self._allowed_document_ids()
+        if not document_ids:
+            return []
+        ranked = (
+            select(
+                OntologyChunkConcept.lexicon_id,
+                OntologyChunkConcept.chunk_id,
+                func.row_number()
+                .over(
+                    partition_by=OntologyChunkConcept.lexicon_id,
+                    order_by=(
+                        OntologyChunkConcept.weight.desc(),
+                        OntologyChunkConcept.chunk_id.asc(),
+                    ),
+                )
+                .label("rn"),
+            )
+            .where(
+                OntologyChunkConcept.course_space_id == self.course.id,
+                OntologyChunkConcept.lexicon_id.in_(set(concept_ids)),
+            )
+            .subquery()
+        )
+        stmt = (
+            select(DocumentChunk)
+            .options(defer(DocumentChunk.embedding))
+            .join(ranked, ranked.c.chunk_id == DocumentChunk.id)
+            .where(
+                ranked.c.rn == 1,
+                DocumentChunk.document_id.in_(document_ids),
+                DocumentChunk.is_parent.is_(False),
+                DocumentChunk.index_status == "ready",
+            )
+            .order_by(ranked.c.lexicon_id.asc())
+        )
         rows = (await self.db.execute(stmt)).scalars().all()
         return [_product_chunk_view(row) for row in rows]
 
@@ -568,18 +615,6 @@ class NetqaReadOnlyProfileReader:
         document_ids = await self._mirror_document_ids()
         if not document_ids:
             return []
-        annotated_chunk_ids = (
-            select(ExpNetqaChunkConcept.chunk_id)
-            .join(
-                ExpNetqaConcept,
-                ExpNetqaChunkConcept.concept_id == ExpNetqaConcept.id,
-            )
-            .where(
-                ExpNetqaConcept.status == "active",
-                ExpNetqaChunkConcept.concept_id.in_(set(concept_ids)),
-            )
-            .distinct()
-        )
         stmt = (
             select(
                 ExpNetqaChunk.id,
@@ -590,16 +625,29 @@ class NetqaReadOnlyProfileReader:
                 ExpNetqaChunk.unit_ordinal,
                 ExpNetqaChunk.token_count,
                 ExpNetqaChunk.locator,
+                func.max(ExpNetqaChunkConcept.weight).label("annotation_weight"),
+            )
+            .join(
+                ExpNetqaChunkConcept,
+                ExpNetqaChunkConcept.chunk_id == ExpNetqaChunk.id,
             )
             .where(
+                ExpNetqaChunkConcept.concept_id.in_(set(concept_ids)),
                 ExpNetqaChunk.document_id.in_(set(document_ids)),
                 *self._chunk_filters(),
-                ExpNetqaChunk.id.in_(annotated_chunk_ids),
+            )
+            .group_by(
+                ExpNetqaChunk.id,
+                ExpNetqaChunk.document_id,
+                ExpNetqaChunk.content,
+                ExpNetqaChunk.unit_title,
+                ExpNetqaChunk.section_path,
+                ExpNetqaChunk.unit_ordinal,
+                ExpNetqaChunk.token_count,
+                ExpNetqaChunk.locator,
             )
             .order_by(
-                ExpNetqaChunk.document_id.asc(),
-                ExpNetqaChunk.unit_ordinal.asc(),
-                ExpNetqaChunk.seq.asc(),
+                func.max(ExpNetqaChunkConcept.weight).desc(),
                 ExpNetqaChunk.id.asc(),
             )
         )
@@ -620,6 +668,72 @@ class NetqaReadOnlyProfileReader:
             for row in rows
         ]
 
+
+    async def get_representative_chunks(
+        self, concept_ids: Collection[str]
+    ) -> list[ChunkView]:
+        if not concept_ids:
+            return []
+        document_ids = await self._mirror_document_ids()
+        if not document_ids:
+            return []
+        ranked = (
+            select(
+                ExpNetqaChunkConcept.concept_id,
+                ExpNetqaChunkConcept.chunk_id,
+                func.row_number()
+                .over(
+                    partition_by=ExpNetqaChunkConcept.concept_id,
+                    order_by=(
+                        ExpNetqaChunkConcept.weight.desc(),
+                        ExpNetqaChunkConcept.chunk_id.asc(),
+                    ),
+                )
+                .label("rn"),
+            )
+            .join(
+                ExpNetqaConcept,
+                ExpNetqaChunkConcept.concept_id == ExpNetqaConcept.id,
+            )
+            .where(
+                ExpNetqaConcept.status == "active",
+                ExpNetqaChunkConcept.concept_id.in_(set(concept_ids)),
+            )
+            .subquery()
+        )
+        stmt = (
+            select(
+                ExpNetqaChunk.id,
+                ExpNetqaChunk.document_id,
+                ExpNetqaChunk.content,
+                ExpNetqaChunk.unit_title,
+                ExpNetqaChunk.section_path,
+                ExpNetqaChunk.unit_ordinal,
+                ExpNetqaChunk.token_count,
+                ExpNetqaChunk.locator,
+            )
+            .join(ranked, ranked.c.chunk_id == ExpNetqaChunk.id)
+            .where(
+                ranked.c.rn == 1,
+                ExpNetqaChunk.document_id.in_(set(document_ids)),
+                *self._chunk_filters(),
+            )
+            .order_by(ranked.c.concept_id.asc())
+        )
+        rows = (await self.db.execute(stmt)).mappings().all()
+        return [
+            ChunkView(
+                id=row["id"],
+                document_id=row["document_id"],
+                content=row["content"],
+                unit_title=row["unit_title"],
+                section_path=row["section_path"],
+                unit_ordinal=row["unit_ordinal"],
+                token_count=row["token_count"],
+                locator=dict(row["locator"] or {}),
+            )
+            for row in rows
+        ]
 
     async def get_concept_ids_for_chunks(self, chunk_ids: Collection[str]) -> set[str]:
         if not chunk_ids:

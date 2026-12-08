@@ -296,7 +296,7 @@ async def enrich_context(
     max_hops: int = 2,
     include_weak_scaffold: bool = False,
     inferred_relations: Sequence[Mapping[str, Any]] | None = None,
-    scaffold_chunk_limit: int = 12,
+    scaffold_chunk_limit: int = 6,
 ) -> ScaffoldResult:
     """Enrich ranked target chunks with active prerequisite and contrast context."""
 
@@ -388,22 +388,20 @@ async def enrich_context(
 
     scaffold_candidates = (
         _dedup_enrichment(
-            await profile_reader.get_chunks_for_concepts(
-                scaffold_concepts, limit=scaffold_chunk_limit
-            ),
+            await profile_reader.get_representative_chunks(scaffold_concepts),
             core_ids,
         )
         if scaffold_concepts
         else []
-    )
+    )[:scaffold_chunk_limit]
     contrast_candidates = (
         _dedup_enrichment(
-            await profile_reader.get_chunks_for_concepts(contrast_concept_ids, limit=4),
+            await profile_reader.get_representative_chunks(contrast_concept_ids),
             core_ids,
         )
         if contrast_concept_ids
         else []
-    )
+    )[:4]
 
     core_budget = int(max_context_tokens * (1.0 - scaffold_budget_ratio))
     enrichment_budget = max_context_tokens - core_budget
@@ -431,6 +429,7 @@ async def enrich_context(
             "scaffold_budget_ratio": scaffold_budget_ratio,
         },
     }
+    meta["scaffold_hit"] = bool(selected_scaffold)
     if not selected_scaffold and not selected_contrast:
         return _base_result(target_chunks, mode=mode, meta=meta)
 
@@ -438,7 +437,7 @@ async def enrich_context(
     core = [_role_copy(chunk, "core") for chunk in selected_core]
     scaffold = [_role_copy(chunk, "scaffold") for chunk in selected_scaffold]
     contrast = [_role_copy(chunk, "contrast") for chunk in selected_contrast]
-    ordered = [*scaffold, *core, *contrast]
+    ordered = [*core[:3], *scaffold, *core[3:], *contrast]
     for index, chunk in enumerate(ordered, start=1):
         chunk["source_index"] = index
 
@@ -447,17 +446,12 @@ async def enrich_context(
         labels = [concept_names.get(concept_id, concept_id) for concept_id in scaffold_concepts]
         label = "、".join(labels) if labels else "前置机理"
         body = "\n\n".join(
-            _source_block(chunk, index)
-            for index, chunk in enumerate(ordered[: len(scaffold)], start=1)
+            _source_block(chunk, chunk["source_index"]) for chunk in scaffold
         )
         sections.append(f"### 【前置支架知识（先修依赖：{label}）】\n{body}")
     if core:
         body = "\n\n".join(
-            _source_block(chunk, index)
-            for index, chunk in enumerate(
-                ordered[len(scaffold) : len(scaffold) + len(core)],
-                start=len(scaffold) + 1,
-            )
+            _source_block(chunk, chunk["source_index"]) for chunk in core
         )
         if scaffold or contrast:
             sections.append(f"### 【核心机制详解】\n{body}")
@@ -466,11 +460,7 @@ async def enrich_context(
     if contrast:
         pair_lines = [f"- **{pair['concept_a']} vs {pair['concept_b']}**" for pair in pairs]
         body = "\n\n".join(
-            _source_block(chunk, index)
-            for index, chunk in enumerate(
-                ordered[len(scaffold) + len(core) :],
-                start=len(scaffold) + len(core) + 1,
-            )
+            _source_block(chunk, chunk["source_index"]) for chunk in contrast
         )
         sections.append(
             "### 【概念辨析对比矩阵】\n"

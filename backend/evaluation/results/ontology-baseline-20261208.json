@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T10:01:43.885945+00:00",
+  "generated_at": "2026-12-08T12:02:44.643939+00:00",
   "mode": "P-Base",
   "temperature": 0.0,
   "top_k": 5,
@@ -43,7 +43,7 @@
   "question_sets": {
     "Group-Pub": {
       "path": "/Users/wweiqi/Desktop/update plan/Study-copilot/backend/evaluation/datasets/ontology_pub_40.jsonl",
-      "sha256": "4cd0a8698ec9acbfdc6993b37225cbb36c5b560a8e61f727c24ebd50d91a40be",
+      "sha256": "a8b619452ee8e0fa639ab428af56ef9659acf9423e0b13d06172b92cf7eb2286",
       "n_questions": 40,
       "selection": "all questions"
     },
@@ -75,10 +75,10 @@
       "metrics": {
         "hit@1": 0.15,
         "hit@5": 0.5,
-        "recall@5": 0.2683,
+        "recall@5": 0.1967,
         "mrr@5": 0.3,
-        "avg_latency_ms": 30.92,
-        "p95_latency_ms": 131.19
+        "avg_latency_ms": 9.52,
+        "p95_latency_ms": 16.63
       },
       "results": [
         {
@@ -93,7 +93,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 131.19,
+          "latency_ms": 58.23,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "9b4c7d17-3298-45e4-8d6f-ec86f2f5cbb1",
@@ -138,7 +140,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 134.46,
+          "latency_ms": 16.63,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "9b4c7d17-3298-45e4-8d6f-ec86f2f5cbb1",
@@ -183,7 +187,9 @@
           "hit@5": true,
           "recall@5": 0.6667,
           "mrr@5": 1.0,
-          "latency_ms": 100.84,
+          "latency_ms": 11.43,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "9b4c7d17-3298-45e4-8d6f-ec86f2f5cbb1",
@@ -228,7 +234,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 59.39,
+          "latency_ms": 11.03,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "9b4c7d17-3298-45e4-8d6f-ec86f2f5cbb1",
@@ -274,7 +282,9 @@
           "hit@5": true,
           "recall@5": 0.75,
           "mrr@5": 0.5,
-          "latency_ms": 41.72,
+          "latency_ms": 9.96,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "b21593cb-3e7b-4f30-80ab-0bfa5b69f573",
@@ -312,13 +322,19 @@
           "question": "为什么 TCP 建立连接需要三次握手而不是两次？序号与确认号在其中起什么作用？",
           "expected": [
             "530be57e-acd5-412e-837e-babbc15806af",
-            "5ae563b2-af24-4796-b4b7-627a7d8ceb57"
+            "5ae563b2-af24-4796-b4b7-627a7d8ceb57",
+            "90cc2a89-8118-475e-ac70-622676626457",
+            "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+            "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+            "dfbbe1e8-5c48-4ea4-9bd3-728e376024ea"
           ],
           "hit@1": true,
           "hit@5": true,
-          "recall@5": 0.5,
+          "recall@5": 0.1667,
           "mrr@5": 1.0,
-          "latency_ms": 27.65,
+          "latency_ms": 9.95,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -355,14 +371,20 @@
         {
           "question": "TCP 拥塞控制中的慢开始算法为什么依赖往返时延 RTT 和确认机制？",
           "expected": [
+            "3ab45ff7-b515-4dca-8c67-87454acc2152",
             "5758be93-a094-485d-afb3-7347d603a79d",
-            "eda93628-92bc-40ed-999f-e5fff3b813ab"
+            "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+            "b9c44899-a691-46ac-8629-94b4aeaea4c2",
+            "eda93628-92bc-40ed-999f-e5fff3b813ab",
+            "f5e72d74-ed61-4704-aec8-9927e8aef270"
           ],
           "hit@1": false,
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 8.58,
+          "latency_ms": 6.9,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -399,14 +421,20 @@
         {
           "question": "深入解释快重传算法原理：为什么收到 3 个重复确认 ACK 就判断发生了丢包？",
           "expected": [
+            "648e7c0c-fe3a-4e5c-aa04-1a4ec275df70",
+            "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+            "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+            "b9c44899-a691-46ac-8629-94b4aeaea4c2",
             "eda93628-92bc-40ed-999f-e5fff3b813ab",
             "f27c53a6-95c9-439c-b6d9-0be923a95cbd"
           ],
           "hit@1": false,
           "hit@5": true,
-          "recall@5": 0.5,
+          "recall@5": 0.3333,
           "mrr@5": 0.5,
-          "latency_ms": 18.25,
+          "latency_ms": 6.3,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -443,14 +471,19 @@
         {
           "question": "滑动窗口流量控制机制是如何依据接收窗口 rwnd 调整发送端发送速率的？",
           "expected": [
+            "5a3aab9c-b197-48c3-b5f6-719a3f06a2c5",
+            "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+            "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
             "b9c44899-a691-46ac-8629-94b4aeaea4c2",
             "ba85e303-8c5e-40f2-b09a-7bdc50d3cbb0"
           ],
           "hit@1": true,
           "hit@5": true,
-          "recall@5": 1.0,
+          "recall@5": 0.4,
           "mrr@5": 1.0,
-          "latency_ms": 8.88,
+          "latency_ms": 4.8,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -488,13 +521,19 @@
           "question": "连续 ARQ 协议为什么必须采用累积确认机制？它与停止等待协议有什么先修继承关系？",
           "expected": [
             "09fa4958-a4d8-4dc7-8a03-0313b210b51f",
-            "509c3fdc-d071-4e61-828c-2e12ed6433f6"
+            "509c3fdc-d071-4e61-828c-2e12ed6433f6",
+            "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+            "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+            "af096fa5-304f-4307-9d93-ddd92a843779",
+            "b9c44899-a691-46ac-8629-94b4aeaea4c2"
           ],
           "hit@1": false,
           "hit@5": true,
-          "recall@5": 0.5,
+          "recall@5": 0.1667,
           "mrr@5": 0.3333,
-          "latency_ms": 27.07,
+          "latency_ms": 7.63,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -538,7 +577,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 6.64,
+          "latency_ms": 4.76,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -582,7 +623,9 @@
           "hit@5": true,
           "recall@5": 0.5,
           "mrr@5": 0.5,
-          "latency_ms": 6.38,
+          "latency_ms": 3.23,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "9b4c7d17-3298-45e4-8d6f-ec86f2f5cbb1",
@@ -625,7 +668,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 5.85,
+          "latency_ms": 2.65,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "38501199-2778-405f-a6f0-50002caa5b88",
@@ -669,7 +714,9 @@
           "hit@5": true,
           "recall@5": 0.5,
           "mrr@5": 0.3333,
-          "latency_ms": 5.55,
+          "latency_ms": 5.94,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -713,7 +760,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 5.42,
+          "latency_ms": 5.31,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "38501199-2778-405f-a6f0-50002caa5b88",
@@ -759,7 +808,9 @@
           "hit@5": true,
           "recall@5": 0.25,
           "mrr@5": 0.5,
-          "latency_ms": 8.07,
+          "latency_ms": 6.21,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "6409d568-820f-4199-b95c-7ff8f8746cb0",
@@ -805,7 +856,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 6.45,
+          "latency_ms": 4.54,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "38501199-2778-405f-a6f0-50002caa5b88",
@@ -851,7 +904,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 6.64,
+          "latency_ms": 4.45,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "38501199-2778-405f-a6f0-50002caa5b88",
@@ -898,7 +953,9 @@
           "hit@5": false,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 5.27,
+          "latency_ms": 5.57,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "38501199-2778-405f-a6f0-50002caa5b88",
@@ -945,7 +1002,9 @@
           "hit@5": true,
           "recall@5": 0.2,
           "mrr@5": 0.3333,
-          "latency_ms": 4.1,
+          "latency_ms": 4.88,
+          "scaffold_concepts": [],
+          "scaffold_hit": false,
           "top": [
             {
               "document_id": "17817d4d-b254-43cc-9417-d036c7d648a0",
@@ -1078,12 +1137,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_CON_ThreeWayHandshake": "530be57e-acd5-412e-837e-babbc15806af",
-              "NET_ALG_TCP": "5ae563b2-af24-4796-b4b7-627a7d8ceb57"
+              "NET_ALG_TCP": "5ae563b2-af24-4796-b4b7-627a7d8ceb57",
+              "NET_CON_SequenceNum": "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "NET_CON_Ack": "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+              "NET_CON_Header": "90cc2a89-8118-475e-ac70-622676626457",
+              "NET_DS_TCPHeader": "dfbbe1e8-5c48-4ea4-9bd3-728e376024ea"
             },
             "missing_concepts": [],
             "expected_ids": [
               "530be57e-acd5-412e-837e-babbc15806af",
-              "5ae563b2-af24-4796-b4b7-627a7d8ceb57"
+              "5ae563b2-af24-4796-b4b7-627a7d8ceb57",
+              "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+              "90cc2a89-8118-475e-ac70-622676626457",
+              "dfbbe1e8-5c48-4ea4-9bd3-728e376024ea"
             ]
           },
           {
@@ -1092,12 +1159,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_ALG_SlowStart": "5758be93-a094-485d-afb3-7347d603a79d",
-              "NET_CON_CongestionControl": "eda93628-92bc-40ed-999f-e5fff3b813ab"
+              "NET_CON_CongestionControl": "eda93628-92bc-40ed-999f-e5fff3b813ab",
+              "NET_CON_RTT": "3ab45ff7-b515-4dca-8c67-87454acc2152",
+              "NET_CON_Ack": "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+              "NET_CON_SlidingWindow": "b9c44899-a691-46ac-8629-94b4aeaea4c2",
+              "NET_CON_CongestionWindow": "f5e72d74-ed61-4704-aec8-9927e8aef270"
             },
             "missing_concepts": [],
             "expected_ids": [
               "5758be93-a094-485d-afb3-7347d603a79d",
-              "eda93628-92bc-40ed-999f-e5fff3b813ab"
+              "eda93628-92bc-40ed-999f-e5fff3b813ab",
+              "3ab45ff7-b515-4dca-8c67-87454acc2152",
+              "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+              "b9c44899-a691-46ac-8629-94b4aeaea4c2",
+              "f5e72d74-ed61-4704-aec8-9927e8aef270"
             ]
           },
           {
@@ -1106,12 +1181,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_ALG_FastRetransmit": "f27c53a6-95c9-439c-b6d9-0be923a95cbd",
-              "NET_CON_CongestionControl": "eda93628-92bc-40ed-999f-e5fff3b813ab"
+              "NET_CON_CongestionControl": "eda93628-92bc-40ed-999f-e5fff3b813ab",
+              "NET_CON_Ack": "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+              "NET_CON_SequenceNum": "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "NET_CON_TripleDupACK": "648e7c0c-fe3a-4e5c-aa04-1a4ec275df70",
+              "NET_CON_SlidingWindow": "b9c44899-a691-46ac-8629-94b4aeaea4c2"
             },
             "missing_concepts": [],
             "expected_ids": [
               "f27c53a6-95c9-439c-b6d9-0be923a95cbd",
-              "eda93628-92bc-40ed-999f-e5fff3b813ab"
+              "eda93628-92bc-40ed-999f-e5fff3b813ab",
+              "a86dd9e2-d700-45fe-8bc6-2e937757ccec",
+              "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "648e7c0c-fe3a-4e5c-aa04-1a4ec275df70",
+              "b9c44899-a691-46ac-8629-94b4aeaea4c2"
             ]
           },
           {
@@ -1120,12 +1203,19 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_CON_FlowControl": "ba85e303-8c5e-40f2-b09a-7bdc50d3cbb0",
-              "NET_CON_SlidingWindow": "b9c44899-a691-46ac-8629-94b4aeaea4c2"
+              "NET_CON_SlidingWindow": "b9c44899-a691-46ac-8629-94b4aeaea4c2",
+              "NET_CON_SendWindow": "5a3aab9c-b197-48c3-b5f6-719a3f06a2c5",
+              "NET_CON_RecvWindow": "5a3aab9c-b197-48c3-b5f6-719a3f06a2c5",
+              "NET_CON_SequenceNum": "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "NET_CON_Ack": "a86dd9e2-d700-45fe-8bc6-2e937757ccec"
             },
             "missing_concepts": [],
             "expected_ids": [
               "ba85e303-8c5e-40f2-b09a-7bdc50d3cbb0",
-              "b9c44899-a691-46ac-8629-94b4aeaea4c2"
+              "b9c44899-a691-46ac-8629-94b4aeaea4c2",
+              "5a3aab9c-b197-48c3-b5f6-719a3f06a2c5",
+              "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "a86dd9e2-d700-45fe-8bc6-2e937757ccec"
             ]
           },
           {
@@ -1134,12 +1224,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_CON_ContinuousARQ": "09fa4958-a4d8-4dc7-8a03-0313b210b51f",
-              "NET_CON_ARQ": "509c3fdc-d071-4e61-828c-2e12ed6433f6"
+              "NET_CON_ARQ": "509c3fdc-d071-4e61-828c-2e12ed6433f6",
+              "NET_ALG_StopWait": "af096fa5-304f-4307-9d93-ddd92a843779",
+              "NET_CON_SlidingWindow": "b9c44899-a691-46ac-8629-94b4aeaea4c2",
+              "NET_CON_SequenceNum": "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "NET_CON_Ack": "a86dd9e2-d700-45fe-8bc6-2e937757ccec"
             },
             "missing_concepts": [],
             "expected_ids": [
               "09fa4958-a4d8-4dc7-8a03-0313b210b51f",
-              "509c3fdc-d071-4e61-828c-2e12ed6433f6"
+              "509c3fdc-d071-4e61-828c-2e12ed6433f6",
+              "af096fa5-304f-4307-9d93-ddd92a843779",
+              "b9c44899-a691-46ac-8629-94b4aeaea4c2",
+              "a6abf755-d06e-44a6-9b81-9ceb2f8c7be7",
+              "a86dd9e2-d700-45fe-8bc6-2e937757ccec"
             ]
           },
           {
@@ -1335,12 +1433,12 @@
       "temperature": 0.0,
       "fts_config": "zh",
       "metrics": {
-        "hit@1": 0.125,
-        "hit@5": 0.325,
-        "recall@5": 0.1196,
-        "mrr@5": 0.1954,
-        "avg_latency_ms": 926.9,
-        "p95_latency_ms": 1488.46
+        "hit@1": 0.15,
+        "hit@5": 0.375,
+        "recall@5": 0.1121,
+        "mrr@5": 0.2254,
+        "avg_latency_ms": 350.33,
+        "p95_latency_ms": 389.61
       },
       "derivation": {
         "source_table": "exp_netqa_chunk_concepts",
@@ -1523,12 +1621,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_CON_ThreeWayHandshake": "c3814484-81b1-5c81-b4d6-98c3dc992a4c:section:4:0",
-              "NET_ALG_TCP": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:219:0"
+              "NET_ALG_TCP": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:219:0",
+              "NET_CON_SequenceNum": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "NET_CON_Ack": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+              "NET_CON_Header": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:356:5",
+              "NET_DS_TCPHeader": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:225:9"
             },
             "missing_concepts": [],
             "expected_ids": [
               "c3814484-81b1-5c81-b4d6-98c3dc992a4c:section:4:0",
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:219:0"
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:219:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:356:5",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:225:9"
             ]
           },
           {
@@ -1537,12 +1643,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_ALG_SlowStart": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:11:0",
-              "NET_CON_CongestionControl": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0"
+              "NET_CON_CongestionControl": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
+              "NET_CON_RTT": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:33:1",
+              "NET_CON_Ack": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+              "NET_CON_SlidingWindow": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+              "NET_CON_CongestionWindow": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:242:6"
             },
             "missing_concepts": [],
             "expected_ids": [
               "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:11:0",
-              "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0"
+              "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
+              "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:33:1",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:242:6"
             ]
           },
           {
@@ -1551,12 +1665,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_ALG_FastRetransmit": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:17:0",
-              "NET_CON_CongestionControl": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0"
+              "NET_CON_CongestionControl": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
+              "NET_CON_Ack": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+              "NET_CON_SequenceNum": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "NET_CON_TripleDupACK": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:159:1",
+              "NET_CON_SlidingWindow": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0"
             },
             "missing_concepts": [],
             "expected_ids": [
               "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:17:0",
-              "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0"
+              "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:159:1",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0"
             ]
           },
           {
@@ -1565,12 +1687,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_CON_FlowControl": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
-              "NET_CON_SlidingWindow": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0"
+              "NET_CON_SlidingWindow": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+              "NET_CON_SendWindow": "c3814484-81b1-5c81-b4d6-98c3dc992a4c:section:25:0",
+              "NET_CON_RecvWindow": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:175:1",
+              "NET_CON_SequenceNum": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "NET_CON_Ack": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3"
             },
             "missing_concepts": [],
             "expected_ids": [
               "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
-              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0"
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+              "c3814484-81b1-5c81-b4d6-98c3dc992a4c:section:25:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:175:1",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3"
             ]
           },
           {
@@ -1579,26 +1709,19 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_CON_ContinuousARQ": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:225:3",
-              "NET_CON_ARQ": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:433:16"
+              "NET_CON_ARQ": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:433:16",
+              "NET_ALG_StopWait": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+              "NET_CON_SlidingWindow": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+              "NET_CON_SequenceNum": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "NET_CON_Ack": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3"
             },
             "missing_concepts": [],
             "expected_ids": [
               "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:225:3",
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:433:16"
-            ]
-          },
-          {
-            "question_id": "eval:B:06",
-            "subset": "B",
-            "method": "highest_weight_chunk_per_concept",
-            "concept_to_chunk": {
-              "NET_CON_CIDR": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:125:9",
-              "NET_CON_Subnet": "a2f20ef0-8018-57f5-bbf7-255b6c5879e1:section:2:2"
-            },
-            "missing_concepts": [],
-            "expected_ids": [
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:125:9",
-              "a2f20ef0-8018-57f5-bbf7-255b6c5879e1:section:2:2"
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:433:16",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3"
             ]
           },
           {
@@ -1607,40 +1730,20 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_ALG_LongestPrefix": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:143:5",
-              "NET_CON_Forwarding": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:1"
+              "NET_CON_Forwarding": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:1",
+              "NET_CON_CIDR": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:125:9",
+              "NET_CON_RouteTable": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:6",
+              "NET_HW_Router": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:118:2",
+              "NET_DS_BinaryTrie": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:145:7"
             },
             "missing_concepts": [],
             "expected_ids": [
               "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:143:5",
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:1"
-            ]
-          },
-          {
-            "question_id": "eval:B:09",
-            "subset": "B",
-            "method": "highest_weight_chunk_per_concept",
-            "concept_to_chunk": {
-              "NET_CON_NAPT": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:189:12",
-              "NET_CON_NAT": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:109:0"
-            },
-            "missing_concepts": [],
-            "expected_ids": [
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:189:12",
-              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:109:0"
-            ]
-          },
-          {
-            "question_id": "eval:B:10",
-            "subset": "B",
-            "method": "highest_weight_chunk_per_concept",
-            "concept_to_chunk": {
-              "NET_CON_Fragmentation": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:138:1",
-              "NET_DS_IPDatagram": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:192:4"
-            },
-            "missing_concepts": [],
-            "expected_ids": [
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:138:1",
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:192:4"
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:1",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:125:9",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:6",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:118:2",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:145:7"
             ]
           },
           {
@@ -1649,12 +1752,79 @@
             "method": "highest_weight_chunk_per_concept",
             "concept_to_chunk": {
               "NET_STATE_BadNewsSlow": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:163:0",
-              "NET_ALG_DistanceVector": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:1"
+              "NET_ALG_DistanceVector": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:1",
+              "NET_STATE_RoutingLoop": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:8",
+              "NET_ALG_RIP": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:166:0",
+              "NET_DS_DistVectorTable": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:159:8"
             },
             "missing_concepts": [],
             "expected_ids": [
               "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:163:0",
-              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:1"
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:1",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:8",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:166:0",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:159:8"
+            ]
+          },
+          {
+            "question_id": "eval:B:14",
+            "subset": "B",
+            "method": "highest_weight_chunk_per_concept",
+            "concept_to_chunk": {
+              "NET_ALG_STP": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:7",
+              "NET_STATE_BroadcastStorm": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:7",
+              "NET_STATE_RoutingLoop": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:8",
+              "NET_CON_BroadcastFrame": "c0a1b7c4-6164-54df-a881-8b05c09873fa:section:26:0",
+              "NET_HW_Switch": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:6"
+            },
+            "missing_concepts": [],
+            "expected_ids": [
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:7",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:8",
+              "c0a1b7c4-6164-54df-a881-8b05c09873fa:section:26:0",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:6"
+            ]
+          },
+          {
+            "question_id": "eval:B:15",
+            "subset": "B",
+            "method": "highest_weight_chunk_per_concept",
+            "concept_to_chunk": {
+              "NET_CON_PPP": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:79:0",
+              "NET_DS_PPPFrame": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:112:7",
+              "NET_CON_LCP": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:83:1",
+              "NET_CON_NCP": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:82:5",
+              "NET_STATE_LinkDead": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:82:6",
+              "NET_CON_DataLink": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:33:0"
+            },
+            "missing_concepts": [],
+            "expected_ids": [
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:79:0",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:112:7",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:83:1",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:82:5",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:82:6",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:33:0"
+            ]
+          },
+          {
+            "question_id": "eval:B:16",
+            "subset": "B",
+            "method": "highest_weight_chunk_per_concept",
+            "concept_to_chunk": {
+              "NET_ALG_BinaryBackoff": "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:34:0",
+              "NET_ALG_CSMACD": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:88:0",
+              "NET_CON_Contention": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:90:3",
+              "NET_CON_PropDelay": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:23:0",
+              "NET_CON_MinFrameLen": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:49:2"
+            },
+            "missing_concepts": [],
+            "expected_ids": [
+              "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:34:0",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:88:0",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:90:3",
+              "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:23:0",
+              "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:49:2"
             ]
           },
           {
@@ -2001,7 +2171,7 @@
           "hit@5": 1.0,
           "recall@5": 0.25,
           "mrr@5": 1.0,
-          "latency_ms": 2641.81,
+          "latency_ms": 1390.43,
           "top": [
             {
               "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:7:0",
@@ -2043,7 +2213,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 1426.08,
+          "latency_ms": 337.48,
           "top": [
             {
               "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:20:0",
@@ -2086,7 +2256,7 @@
           "hit@5": 1.0,
           "recall@5": 0.25,
           "mrr@5": 1.0,
-          "latency_ms": 1541.36,
+          "latency_ms": 325.69,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:34:15",
@@ -2128,7 +2298,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 1488.46,
+          "latency_ms": 315.26,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:25:10",
@@ -2171,7 +2341,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 989.84,
+          "latency_ms": 294.31,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:253:4",
@@ -2213,7 +2383,7 @@
           "hit@5": 1.0,
           "recall@5": 0.3333333333333333,
           "mrr@5": 0.5,
-          "latency_ms": 785.2,
+          "latency_ms": 308.93,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:48:4",
@@ -2255,7 +2425,7 @@
           "hit@5": 1.0,
           "recall@5": 0.3333333333333333,
           "mrr@5": 1.0,
-          "latency_ms": 701.7,
+          "latency_ms": 312.07,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:51:3",
@@ -2297,7 +2467,7 @@
           "hit@5": 1.0,
           "recall@5": 0.3333333333333333,
           "mrr@5": 0.5,
-          "latency_ms": 906.95,
+          "latency_ms": 325.79,
           "top": [
             {
               "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:39:3",
@@ -2339,7 +2509,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 997.24,
+          "latency_ms": 283.86,
           "top": [
             {
               "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:39:7",
@@ -2382,7 +2552,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 892.48,
+          "latency_ms": 303.45,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:111:3",
@@ -2417,13 +2587,17 @@
           "question": "为什么 TCP 建立连接需要三次握手而不是两次？序号与确认号在其中起什么作用？",
           "expected": [
             "c3814484-81b1-5c81-b4d6-98c3dc992a4c:section:4:0",
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:219:0"
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:219:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:356:5",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:225:9"
           ],
           "hit@1": 0.0,
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 987.18,
+          "latency_ms": 369.53,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:247:3",
@@ -2458,13 +2632,17 @@
           "question": "TCP 拥塞控制中的慢开始算法为什么依赖往返时延 RTT 和确认机制？",
           "expected": [
             "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:11:0",
-            "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0"
+            "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
+            "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:33:1",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:242:6"
           ],
           "hit@1": 0.0,
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 878.37,
+          "latency_ms": 389.61,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:243:4",
@@ -2499,13 +2677,17 @@
           "question": "深入解释快重传算法原理：为什么收到 3 个重复确认 ACK 就判断发生了丢包？",
           "expected": [
             "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:17:0",
-            "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0"
+            "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:159:1",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0"
           ],
           "hit@1": 0.0,
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 707.79,
+          "latency_ms": 324.0,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:244:3",
@@ -2540,13 +2722,17 @@
           "question": "滑动窗口流量控制机制是如何依据接收窗口 rwnd 调整发送端发送速率的？",
           "expected": [
             "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:27:0",
-            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0"
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+            "c3814484-81b1-5c81-b4d6-98c3dc992a4c:section:25:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:175:1",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3"
           ],
           "hit@1": 0.0,
           "hit@5": 1.0,
-          "recall@5": 0.5,
+          "recall@5": 0.16666666666666666,
           "mrr@5": 0.2,
-          "latency_ms": 697.71,
+          "latency_ms": 294.65,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:259:6",
@@ -2581,13 +2767,16 @@
           "question": "连续 ARQ 协议为什么必须采用累积确认机制？它与停止等待协议有什么先修继承关系？",
           "expected": [
             "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:225:3",
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:433:16"
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:433:16",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:165:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:140:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:151:3"
           ],
           "hit@1": 0.0,
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 922.34,
+          "latency_ms": 301.17,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:252:6",
@@ -2617,59 +2806,22 @@
           ]
         },
         {
-          "question_id": "eval:B:06",
-          "subset": "B",
-          "question": "为什么子网划分和 CIDR 无分类编址必须先理解子网掩码的作用？",
-          "expected": [
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:125:9",
-            "a2f20ef0-8018-57f5-bbf7-255b6c5879e1:section:2:2"
-          ],
-          "hit@1": 0.0,
-          "hit@5": 0.0,
-          "recall@5": 0.0,
-          "mrr@5": 0.0,
-          "latency_ms": 795.25,
-          "top": [
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:126:12",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.03278688524590164
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:141:7",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.03149801587301587
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:127:0",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.030117753623188404
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:144:12",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.02928692699490662
-            },
-            {
-              "chunk_id": "a2f20ef0-8018-57f5-bbf7-255b6c5879e1:section:9:2",
-              "document_id": "a2f20ef0-8018-57f5-bbf7-255b6c5879e1",
-              "score": 0.0266900790166813
-            }
-          ]
-        },
-        {
           "question_id": "eval:B:07",
           "subset": "B",
           "question": "路由器执行最长前缀匹配算法的前提是什么？它与二叉线索树查找有什么关联？",
           "expected": [
             "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:143:5",
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:1"
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:1",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:125:9",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:6",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:118:2",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:145:7"
           ],
           "hit@1": 0.0,
           "hit@5": 1.0,
-          "recall@5": 0.5,
+          "recall@5": 0.16666666666666666,
           "mrr@5": 0.3333333333333333,
-          "latency_ms": 1050.95,
+          "latency_ms": 427.71,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:144:13",
@@ -2699,100 +2851,21 @@
           ]
         },
         {
-          "question_id": "eval:B:09",
-          "subset": "B",
-          "question": "NAT 网络地址转换机制为什么必须记录并重写 TCP/UDP 传输层端口号？",
-          "expected": [
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:189:12",
-            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:109:0"
-          ],
-          "hit@1": 0.0,
-          "hit@5": 0.0,
-          "recall@5": 0.0,
-          "mrr@5": 0.0,
-          "latency_ms": 715.49,
-          "top": [
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:189:10",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.031746031746031744
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:189:11",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.031099324975891997
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:189:3",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.030621785881252923
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:189:9",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.03055037313432836
-            },
-            {
-              "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:109:5",
-              "document_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5",
-              "score": 0.029827662395050816
-            }
-          ]
-        },
-        {
-          "question_id": "eval:B:10",
-          "subset": "B",
-          "question": "IP 数据报在传输过程中发生分片的前提是什么？DF、MF 与片偏移字段如何协同？",
-          "expected": [
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:138:1",
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:192:4"
-          ],
-          "hit@1": 0.0,
-          "hit@5": 0.0,
-          "recall@5": 0.0,
-          "mrr@5": 0.0,
-          "latency_ms": 893.98,
-          "top": [
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:137:8",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.0317780580075662
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:228:10",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.0266900790166813
-            },
-            {
-              "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:73:4",
-              "document_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5",
-              "score": 0.026545698924731184
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:139:2",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.02459499263622975
-            },
-            {
-              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:136:4",
-              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
-              "score": 0.02388888888888889
-            }
-          ]
-        },
-        {
           "question_id": "eval:B:11",
           "subset": "B",
           "question": "距离矢量算法中'坏消息传播得慢'导致路由环路的根本原因是什么？水平分割如何解决它？",
           "expected": [
             "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:163:0",
-            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:1"
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:161:1",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:8",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:166:0",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:159:8"
           ],
           "hit@1": 0.0,
           "hit@5": 1.0,
-          "recall@5": 0.5,
+          "recall@5": 0.2,
           "mrr@5": 0.5,
-          "latency_ms": 658.76,
+          "latency_ms": 299.07,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:164:2",
@@ -2822,6 +2895,138 @@
           ]
         },
         {
+          "question_id": "eval:B:14",
+          "subset": "B",
+          "question": "生成树协议 STP 为什么必须消除二层网络环路？二层环路为什么会引发广播风暴？",
+          "expected": [
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:7",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:8",
+            "c0a1b7c4-6164-54df-a881-8b05c09873fa:section:26:0",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:102:6"
+          ],
+          "hit@1": 1.0,
+          "hit@5": 1.0,
+          "recall@5": 0.5,
+          "mrr@5": 1.0,
+          "latency_ms": 289.48,
+          "top": [
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:8",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.03200204813108039
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:103:7",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.03009207275993712
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:104:5",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.01639344262295082
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:101:4",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.016129032258064516
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:49:5",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.015873015873015872
+            }
+          ]
+        },
+        {
+          "question_id": "eval:B:15",
+          "subset": "B",
+          "question": "PPP 协议在建立物理连接后，为什么必须依次经历 LCP 协商和 NCP 协商阶段？",
+          "expected": [
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:79:0",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:112:7",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:83:1",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:82:5",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:82:6",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:33:0"
+          ],
+          "hit@1": 0.0,
+          "hit@5": 1.0,
+          "recall@5": 0.16666666666666666,
+          "mrr@5": 0.2,
+          "latency_ms": 358.41,
+          "top": [
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:82:4",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.032266458495966696
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:83:4",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.02967032967032967
+            },
+            {
+              "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:62:1",
+              "document_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5",
+              "score": 0.02938045560996381
+            },
+            {
+              "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:62:2",
+              "document_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5",
+              "score": 0.028787260106165783
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:83:1",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.028782894736842105
+            }
+          ]
+        },
+        {
+          "question_id": "eval:B:16",
+          "subset": "B",
+          "question": "CSMA/CD 协议中的二进制指数退避算法为什么依赖争用期和往返时延 2τ？",
+          "expected": [
+            "4f3ac2d5-a724-5527-a12c-f7ae6abfb759:section:34:0",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:88:0",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:90:3",
+            "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:23:0",
+            "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:49:2"
+          ],
+          "hit@1": 0.0,
+          "hit@5": 0.0,
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "latency_ms": 363.09,
+          "top": [
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:415:10",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.032266458495966696
+            },
+            {
+              "chunk_id": "a2f20ef0-8018-57f5-bbf7-255b6c5879e1:section:8:1",
+              "document_id": "a2f20ef0-8018-57f5-bbf7-255b6c5879e1",
+              "score": 0.030017921146953404
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:442:3",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.02701252236135957
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:416:3",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.01639344262295082
+            },
+            {
+              "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:104:0",
+              "document_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992",
+              "score": 0.016129032258064516
+            }
+          ]
+        },
+        {
           "question_id": "eval:C:01",
           "subset": "C",
           "question": "比较 TCP 与 UDP 在连接性、可靠性、传输开销、首部大小与适用场景上的主要差异。",
@@ -2833,7 +3038,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 833.2,
+          "latency_ms": 323.33,
           "top": [
             {
               "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:126:3",
@@ -2874,7 +3079,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 875.1,
+          "latency_ms": 295.51,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:17:2",
@@ -2915,7 +3120,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 1034.06,
+          "latency_ms": 306.45,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:118:1",
@@ -2955,7 +3160,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 1208.61,
+          "latency_ms": 287.6,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:239:4",
@@ -2996,7 +3201,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 984.33,
+          "latency_ms": 344.5,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:201:8",
@@ -3037,7 +3242,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 825.55,
+          "latency_ms": 313.93,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:101:4",
@@ -3078,7 +3283,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 947.62,
+          "latency_ms": 344.4,
           "top": [
             {
               "chunk_id": "afe0f4b1-fed7-57c1-adee-a42b93d29cc5:section:76:1",
@@ -3119,7 +3324,7 @@
           "hit@5": 1.0,
           "recall@5": 0.5,
           "mrr@5": 0.3333333333333333,
-          "latency_ms": 1123.02,
+          "latency_ms": 285.01,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:157:5",
@@ -3161,7 +3366,7 @@
           "hit@5": 1.0,
           "recall@5": 0.3333333333333333,
           "mrr@5": 0.25,
-          "latency_ms": 908.2,
+          "latency_ms": 311.9,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:260:3",
@@ -3202,7 +3407,7 @@
           "hit@5": 1.0,
           "recall@5": 0.5,
           "mrr@5": 1.0,
-          "latency_ms": 982.22,
+          "latency_ms": 352.68,
           "top": [
             {
               "chunk_id": "a2f20ef0-8018-57f5-bbf7-255b6c5879e1:section:11:3",
@@ -3245,7 +3450,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 914.7,
+          "latency_ms": 341.16,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:331:2",
@@ -3288,7 +3493,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 796.62,
+          "latency_ms": 325.03,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:133:9",
@@ -3332,7 +3537,7 @@
           "hit@5": 1.0,
           "recall@5": 0.2,
           "mrr@5": 0.2,
-          "latency_ms": 787.4,
+          "latency_ms": 344.76,
           "top": [
             {
               "chunk_id": "c39ddd01-1f8d-52b1-bf51-0ecb3c7b6953:section:17:1",
@@ -3376,7 +3581,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 628.43,
+          "latency_ms": 311.94,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:241:2",
@@ -3419,7 +3624,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 704.8,
+          "latency_ms": 362.22,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:220:2",
@@ -3462,7 +3667,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 566.17,
+          "latency_ms": 292.6,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:360:0",
@@ -3505,7 +3710,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 559.1,
+          "latency_ms": 293.85,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:162:5",
@@ -3548,7 +3753,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 549.36,
+          "latency_ms": 321.23,
           "top": [
             {
               "chunk_id": "c0a1b7c4-6164-54df-a881-8b05c09873fa:section:9:2",
@@ -3592,7 +3797,7 @@
           "hit@5": 0.0,
           "recall@5": 0.0,
           "mrr@5": 0.0,
-          "latency_ms": 565.68,
+          "latency_ms": 316.64,
           "top": [
             {
               "chunk_id": "a2f20ef0-8018-57f5-bbf7-255b6c5879e1:section:13:0",
@@ -3635,7 +3840,7 @@
           "hit@5": 1.0,
           "recall@5": 0.25,
           "mrr@5": 1.0,
-          "latency_ms": 602.99,
+          "latency_ms": 324.28,
           "top": [
             {
               "chunk_id": "5f6b5d96-f363-59d8-8c92-1fcb5ead0992:section:198:2",
