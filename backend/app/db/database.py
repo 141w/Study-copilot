@@ -809,6 +809,28 @@ class OntologyChunkConcept(Base):
     weight: Mapped[float] = mapped_column(Float, default=0.0)
 
 
+class OntologySyncState(Base):
+    """PostgreSQL-to-Neo4j synchronization cursor for one ontology scope."""
+
+    __tablename__ = "ontology_sync_state"
+    __table_args__ = (
+        PrimaryKeyConstraint("domain", "scope_id", name="pk_ontology_sync_state"),
+    )
+
+    domain: Mapped[str] = mapped_column(String(32))
+    scope_id: Mapped[str] = mapped_column(String(64))
+    pg_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    neo4j_synced_revision: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=_utcnow_naive, onupdate=_utcnow_naive
+    )
+
+
 # ── 双端（教师/学生）应用层数据（Palantir 动能层 + 学情闭环）────────────────
 # 三张表服务 Wave 1/3：问答结构化日志、T-Box 受控扩展、Action 统一审计。
 # 与 exp_netqa_* 语料表同库但语义独立；沿用 JSON 类型以兼容 SQLite 单测。

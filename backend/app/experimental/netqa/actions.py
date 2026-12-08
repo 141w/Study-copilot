@@ -74,6 +74,28 @@ async def write_audit(
     return row
 
 
+async def _record_and_enqueue_sync(
+    db: AsyncSession,
+    *,
+    actor: User,
+    domain: str,
+    scope_id: str,
+    causation_id: str | None = None,
+) -> None:
+    if not settings.ontology_neo4j_outbox_enabled:
+        return
+    from app.ontology.outbox import enqueue_compensation, record_pg_revision
+
+    await record_pg_revision(db, domain=domain, scope_id=scope_id)
+    await enqueue_compensation(
+        db,
+        domain=domain,
+        scope_id=scope_id,
+        user_id=actor.id,
+        causation_id=causation_id,
+    )
+
+
 # ── C1-C3 公理护栏 ────────────────────────────────────────────────────────
 
 
@@ -305,6 +327,13 @@ async def review_relation_action(
         new_status=new_status,
     )
     await db.commit()
+    await _record_and_enqueue_sync(
+        db,
+        actor=actor,
+        domain=domain,
+        scope_id=scope_id,
+        causation_id=target_key,
+    )
 
     from app.experimental.netqa.concept_index import invalidate_concept_index
 
@@ -430,6 +459,13 @@ async def curate_concept_action(
             concept_active=concept.status == "active",
         )
     await db.commit()
+    await _record_and_enqueue_sync(
+        db,
+        actor=actor,
+        domain="netqa_exp",
+        scope_id="netqa_v2_ed8",
+        causation_id=concept_id,
+    )
 
     from app.experimental.netqa.concept_index import invalidate_concept_index
 
@@ -543,12 +579,47 @@ async def publish_ontology_action(db: AsyncSession, *, actor: User) -> dict[str,
 
     export_res: dict[str, Any] = {}
     sync_res: dict[str, Any] = {}
+    sync_state = None
     try:
         from app.experimental.netqa.router import ARTIFACT_DIR
 
         out_dir = ARTIFACT_DIR / "netqa_owl_v2"
         export_res = await netqa_service.export_ontology_files(db, out_dir, include_pending=False)
-        sync_res = await netqa_service.sync_ontology_to_neo4j(db)
+        if settings.ontology_neo4j_outbox_enabled:
+            from app.ontology.outbox import record_pg_revision
+
+            sync_state = await record_pg_revision(
+                db, domain="netqa_exp", scope_id="netqa_v2_ed8"
+            )
+        try:
+            sync_res = await netqa_service.sync_ontology_to_neo4j(db)
+        except Exception as sync_exc:
+            if not settings.ontology_neo4j_outbox_enabled:
+                raise
+            sync_res = {
+                "ok": False,
+                "degraded": True,
+                "reason": "neo4j_sync_failed",
+                "error": str(sync_exc),
+            }
+        if sync_state is not None:
+            from app.ontology.outbox import enqueue_compensation, mark_neo4j_synced
+
+            if sync_res.get("ok"):
+                await mark_neo4j_synced(
+                    db,
+                    domain="netqa_exp",
+                    scope_id="netqa_v2_ed8",
+                    revision=sync_state.pg_revision,
+                )
+            else:
+                await enqueue_compensation(
+                    db,
+                    domain="netqa_exp",
+                    scope_id="netqa_v2_ed8",
+                    user_id=actor.id,
+                    causation_id="publish_ontology",
+                )
     except Exception as exc:  # 导出/同步失败不改变「校验已过」的事实，但审计留痕
         await write_audit(
             db,

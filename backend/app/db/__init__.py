@@ -19,6 +19,7 @@ from app.db.database import (
     OntologyEntityLink,
     OntologyInferredRelation,
     OntologyRelation,
+    OntologySyncState,
     Quiz,
     QuizResult,
     Tag,

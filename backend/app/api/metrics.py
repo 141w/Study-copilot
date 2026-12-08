@@ -17,6 +17,7 @@ from app.api.auth import get_current_user
 from app.core import metrics_counters
 from app.db import AsyncTask, User, get_db
 from app.ontology.metrics_registry import metric_catalog
+from app.ontology.outbox import ontology_neo4j_lag
 
 router = APIRouter()
 
@@ -72,4 +73,5 @@ async def get_metrics(
             "cancelled": counts.get("cancelled", 0),
         },
         "rag": metrics_counters.snapshot(),
+        "ontology_neo4j_lag": await ontology_neo4j_lag(db),
     }

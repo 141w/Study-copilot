@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T12:06:17.818390+00:00",
+  "generated_at": "2026-12-08T12:28:28.280104+00:00",
   "mode_order": [
     "off",
     "scaffold",
@@ -763,8 +763,10 @@
             "mrr@5": 0.2458,
             "scaffold_hit_rate": 0.0,
             "matched_concept_coverage": 0.0,
-            "avg_latency_ms": 494.68,
-            "p95_latency_ms": 913.52,
+            "avg_latency_ms": 720.35,
+            "p95_latency_ms": 1769.86,
+            "ontology_avg_latency_ms": 0.0,
+            "ontology_p95_latency_ms": 0.0,
             "scaffold_gain_hit@k": null
           },
           "scaffold_gain_reason": "not_applicable_off",
@@ -788,8 +790,8 @@
               "recall@5": 0.12,
               "mrr@5": 0.2667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 517.95,
-              "p95_latency_ms": 976.46,
+              "avg_latency_ms": 721.67,
+              "p95_latency_ms": 1276.99,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -799,7 +801,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -809,8 +813,8 @@
               "recall@5": 0.1333,
               "mrr@5": 0.1833,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 355.19,
-              "p95_latency_ms": 449.08,
+              "avg_latency_ms": 746.22,
+              "p95_latency_ms": 2269.55,
               "contrast_pair_recall@5": 0.0,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -821,7 +825,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.0,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -831,8 +837,8 @@
               "recall@5": 0.045,
               "mrr@5": 0.1333,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 470.2,
-              "p95_latency_ms": 913.52,
+              "avg_latency_ms": 515.37,
+              "p95_latency_ms": 787.82,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -842,7 +848,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -852,8 +860,8 @@
               "recall@5": 0.0825,
               "mrr@5": 0.2,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 494.08,
-              "p95_latency_ms": 913.52,
+              "avg_latency_ms": 618.52,
+              "p95_latency_ms": 1015.38,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -863,7 +871,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -882,7 +892,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 2214.38,
+              "latency_ms": 1769.86,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -931,7 +942,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 561.74,
+              "latency_ms": 528.7,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -981,7 +993,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 567.95,
+              "latency_ms": 612.49,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1030,7 +1043,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 644.95,
+              "latency_ms": 1157.98,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1080,7 +1094,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 341.67,
+              "latency_ms": 1925.15,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1129,7 +1144,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 316.66,
+              "latency_ms": 683.91,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1178,7 +1194,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 1.0,
-              "latency_ms": 401.6,
+              "latency_ms": 566.0,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1227,7 +1244,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 431.18,
+              "latency_ms": 602.95,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1276,7 +1294,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 459.64,
+              "latency_ms": 472.62,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1326,7 +1345,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 413.93,
+              "latency_ms": 661.88,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1378,7 +1398,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 458.84,
+              "latency_ms": 854.78,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1430,7 +1451,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 375.74,
+              "latency_ms": 957.75,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1482,7 +1504,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 448.07,
+              "latency_ms": 1276.99,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1534,7 +1557,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 401.82,
+              "latency_ms": 658.63,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1585,7 +1609,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 387.52,
+              "latency_ms": 667.44,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1637,7 +1662,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.5,
-              "latency_ms": 976.46,
+              "latency_ms": 1015.38,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1688,7 +1714,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.5,
-              "latency_ms": 454.32,
+              "latency_ms": 511.51,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1738,7 +1765,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 422.85,
+              "latency_ms": 446.19,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1790,7 +1818,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 827.74,
+              "latency_ms": 416.04,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1841,7 +1870,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 426.13,
+              "latency_ms": 412.04,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1889,7 +1919,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 391.83,
+              "latency_ms": 498.29,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1937,7 +1968,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 342.49,
+              "latency_ms": 2269.55,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -1985,7 +2017,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 330.33,
+              "latency_ms": 1022.17,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2032,7 +2065,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 322.99,
+              "latency_ms": 616.32,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2080,7 +2114,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 341.43,
+              "latency_ms": 456.43,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2128,7 +2163,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 350.68,
+              "latency_ms": 559.79,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2176,7 +2212,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 449.08,
+              "latency_ms": 515.59,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2224,7 +2261,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 331.63,
+              "latency_ms": 542.3,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2273,7 +2311,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 322.05,
+              "latency_ms": 416.09,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2321,7 +2360,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 369.37,
+              "latency_ms": 565.63,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2371,7 +2411,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 458.56,
+              "latency_ms": 787.82,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2421,7 +2462,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 426.58,
+              "latency_ms": 577.75,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2472,7 +2514,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.3333,
-              "latency_ms": 397.25,
+              "latency_ms": 739.24,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2523,7 +2566,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 389.0,
+              "latency_ms": 541.51,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2573,7 +2617,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 913.52,
+              "latency_ms": 492.99,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2623,7 +2668,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 559.11,
+              "latency_ms": 423.56,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2673,7 +2719,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 393.87,
+              "latency_ms": 405.91,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2723,7 +2770,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 408.87,
+              "latency_ms": 410.63,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2774,7 +2822,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 379.23,
+              "latency_ms": 391.13,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2824,7 +2873,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 376.05,
+              "latency_ms": 383.2,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -2870,7 +2920,9 @@
             "matched_concept_coverage": 0.0,
             "contrast_pair_recall@5": null,
             "avg_latency_ms": 0.0,
-            "p95_latency_ms": 0.0
+            "p95_latency_ms": 0.0,
+            "ontology_avg_latency_ms": 0.0,
+            "ontology_p95_latency_ms": 0.0
           }
         },
         "scaffold": {
@@ -2881,8 +2933,10 @@
             "mrr@5": 0.2562,
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6581,
-            "avg_latency_ms": 425.93,
-            "p95_latency_ms": 581.35,
+            "avg_latency_ms": 774.61,
+            "p95_latency_ms": 1930.82,
+            "ontology_avg_latency_ms": 27.63,
+            "ontology_p95_latency_ms": 108.85,
             "scaffold_gain_hit@k": 0.0625,
             "scaffold_raw_group_gap": -0.3542
           },
@@ -2907,8 +2961,8 @@
               "recall@5": 0.1367,
               "mrr@5": 0.3167,
               "scaffold_hit_rate": 0.3,
-              "avg_latency_ms": 434.59,
-              "p95_latency_ms": 581.35,
+              "avg_latency_ms": 523.27,
+              "p95_latency_ms": 714.96,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.1,
@@ -2917,8 +2971,10 @@
                 "scaffold_hit_rate": 0.3,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -83.36,
-                "p95_latency_ms": -395.11
+                "avg_latency_ms": -198.4,
+                "p95_latency_ms": -562.03,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -2928,8 +2984,8 @@
               "recall@5": 0.1333,
               "mrr@5": 0.1833,
               "scaffold_hit_rate": 0.4,
-              "avg_latency_ms": 428.61,
-              "p95_latency_ms": 689.55,
+              "avg_latency_ms": 675.56,
+              "p95_latency_ms": 1992.15,
               "contrast_pair_recall@5": 0.0,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -2939,8 +2995,10 @@
                 "scaffold_hit_rate": 0.4,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.0,
-                "avg_latency_ms": 73.42,
-                "p95_latency_ms": 240.47
+                "avg_latency_ms": -70.66,
+                "p95_latency_ms": -277.4,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -2950,8 +3008,8 @@
               "recall@5": 0.045,
               "mrr@5": 0.125,
               "scaffold_hit_rate": 0.7,
-              "avg_latency_ms": 450.32,
-              "p95_latency_ms": 815.99,
+              "avg_latency_ms": 1369.56,
+              "p95_latency_ms": 2775.64,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -2960,8 +3018,10 @@
                 "scaffold_hit_rate": 0.7,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -19.88,
-                "p95_latency_ms": -97.53
+                "avg_latency_ms": 854.19,
+                "p95_latency_ms": 1987.82,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -2971,8 +3031,8 @@
               "recall@5": 0.0908,
               "mrr@5": 0.2208,
               "scaffold_hit_rate": 0.5,
-              "avg_latency_ms": 442.46,
-              "p95_latency_ms": 581.35,
+              "avg_latency_ms": 946.41,
+              "p95_latency_ms": 1930.82,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.05,
@@ -2981,8 +3041,10 @@
                 "scaffold_hit_rate": 0.5,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -51.62,
-                "p95_latency_ms": -332.17
+                "avg_latency_ms": 327.89,
+                "p95_latency_ms": 915.44,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -3001,7 +3063,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 433.64,
+              "latency_ms": 403.9,
+              "ontology_latency_ms": 434.92,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3050,7 +3113,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 409.87,
+              "latency_ms": 585.17,
+              "ontology_latency_ms": 12.37,
               "scaffold_concepts": [
                 "NET_CON_OSI",
                 "NET_CON_ARPANET"
@@ -3109,7 +3173,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 358.59,
+              "latency_ms": 841.61,
+              "ontology_latency_ms": 6.02,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3158,7 +3223,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 387.43,
+              "latency_ms": 843.17,
+              "ontology_latency_ms": 6.99,
               "scaffold_concepts": [
                 "NET_CON_PropDelay"
               ],
@@ -3210,7 +3276,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 328.6,
+              "latency_ms": 464.86,
+              "ontology_latency_ms": 2.74,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3259,7 +3326,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 351.56,
+              "latency_ms": 420.44,
+              "ontology_latency_ms": 1.99,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3308,7 +3376,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 1.0,
-              "latency_ms": 384.97,
+              "latency_ms": 404.31,
+              "ontology_latency_ms": 1.59,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3357,7 +3426,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 441.49,
+              "latency_ms": 501.53,
+              "ontology_latency_ms": 9.52,
               "scaffold_concepts": [
                 "NET_CON_SlidingWindow",
                 "NET_CON_Ack",
@@ -3410,7 +3480,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 385.37,
+              "latency_ms": 369.5,
+              "ontology_latency_ms": 1.36,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3460,7 +3531,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 420.48,
+              "latency_ms": 466.08,
+              "ontology_latency_ms": 11.7,
               "scaffold_concepts": [
                 "NET_CON_Channel",
                 "NET_CON_PhysicalLayer",
@@ -3529,7 +3601,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 581.35,
+              "latency_ms": 486.71,
+              "ontology_latency_ms": 25.09,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -3595,7 +3668,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.5,
-              "latency_ms": 416.48,
+              "latency_ms": 494.5,
+              "ontology_latency_ms": 28.08,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -3673,7 +3747,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 403.78,
+              "latency_ms": 459.72,
+              "ontology_latency_ms": 4.54,
               "scaffold_concepts": [
                 "NET_V2_957ecb6964"
               ],
@@ -3727,7 +3802,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 391.78,
+              "latency_ms": 672.19,
+              "ontology_latency_ms": 11.64,
               "scaffold_concepts": [
                 "NET_CON_Ack",
                 "NET_CON_SendWindow",
@@ -3782,7 +3858,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 401.73,
+              "latency_ms": 650.41,
+              "ontology_latency_ms": 3.53,
               "scaffold_concepts": [
                 "NET_V2_a9c4c8ebd3"
               ],
@@ -3836,7 +3913,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.5,
-              "latency_ms": 572.21,
+              "latency_ms": 714.96,
+              "ontology_latency_ms": 2.22,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3887,7 +3965,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.5,
-              "latency_ms": 415.69,
+              "latency_ms": 383.43,
+              "ontology_latency_ms": 1.83,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3937,7 +4016,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 419.99,
+              "latency_ms": 398.71,
+              "ontology_latency_ms": 2.78,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -3989,7 +4069,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 348.48,
+              "latency_ms": 498.46,
+              "ontology_latency_ms": 2.54,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -4040,7 +4121,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 394.44,
+              "latency_ms": 473.6,
+              "ontology_latency_ms": 4.43,
               "scaffold_concepts": [
                 "NET_CON_MinFrameLen",
                 "NET_STATE_FrameCollision",
@@ -4098,7 +4180,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 424.49,
+              "latency_ms": 443.77,
+              "ontology_latency_ms": 20.81,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -4161,7 +4244,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 383.97,
+              "latency_ms": 370.92,
+              "ontology_latency_ms": 7.26,
               "scaffold_concepts": [
                 "NET_CON_SlidingWindow",
                 "NET_CON_Ack",
@@ -4213,7 +4297,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 401.49,
+              "latency_ms": 348.04,
+              "ontology_latency_ms": 1.39,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -4260,7 +4345,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 372.9,
+              "latency_ms": 341.32,
+              "ontology_latency_ms": 9.7,
               "scaffold_concepts": [
                 "NET_CON_Ack",
                 "NET_CON_CongestionWindow",
@@ -4328,7 +4414,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 689.55,
+              "latency_ms": 379.62,
+              "ontology_latency_ms": 1.67,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -4376,7 +4463,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 483.2,
+              "latency_ms": 391.34,
+              "ontology_latency_ms": 1.26,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -4424,7 +4512,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 411.2,
+              "latency_ms": 521.39,
+              "ontology_latency_ms": 3.49,
               "scaffold_concepts": [
                 "NET_CON_ARPANET"
               ],
@@ -4480,7 +4569,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 357.95,
+              "latency_ms": 553.4,
+              "ontology_latency_ms": 2.08,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -4529,7 +4619,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 379.64,
+              "latency_ms": 1992.15,
+              "ontology_latency_ms": 7.86,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -4577,7 +4668,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 381.67,
+              "latency_ms": 1413.66,
+              "ontology_latency_ms": 108.85,
               "scaffold_concepts": [
                 "NET_ALG_TCP",
                 "NET_ALG_UDP",
@@ -4648,7 +4740,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 410.1,
+              "latency_ms": 1354.23,
+              "ontology_latency_ms": 60.11,
               "scaffold_concepts": [
                 "NET_ALG_PING",
                 "NET_CON_IP",
@@ -4742,7 +4835,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 436.78,
+              "latency_ms": 898.93,
+              "ontology_latency_ms": 23.81,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Ethernet",
@@ -4818,7 +4912,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.25,
-              "latency_ms": 432.28,
+              "latency_ms": 1005.82,
+              "ontology_latency_ms": 22.47,
               "scaffold_concepts": [
                 "NET_ALG_PING",
                 "NET_CON_MACAddress",
@@ -4901,7 +4996,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 403.46,
+              "latency_ms": 1930.82,
+              "ontology_latency_ms": 109.66,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -4986,7 +5082,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 481.7,
+              "latency_ms": 1143.81,
+              "ontology_latency_ms": 26.98,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Ethernet",
@@ -5054,7 +5151,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 375.37,
+              "latency_ms": 963.82,
+              "ontology_latency_ms": 60.38,
               "scaffold_concepts": [
                 "NET_CON_CA",
                 "NET_CON_PlaintextMsg",
@@ -5126,7 +5224,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 394.79,
+              "latency_ms": 886.13,
+              "ontology_latency_ms": 3.01,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5176,7 +5275,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 398.55,
+              "latency_ms": 981.05,
+              "ontology_latency_ms": 2.55,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5227,7 +5327,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 815.99,
+              "latency_ms": 2775.64,
+              "ontology_latency_ms": 49.82,
               "scaffold_concepts": [
                 "NET_ALG_UDP",
                 "NET_CON_DataLink",
@@ -5298,7 +5399,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 354.15,
+              "latency_ms": 1755.32,
+              "ontology_latency_ms": 6.13,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5343,8 +5445,10 @@
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6581,
             "contrast_pair_recall@5": null,
-            "avg_latency_ms": -68.75,
-            "p95_latency_ms": -332.17
+            "avg_latency_ms": 54.26,
+            "p95_latency_ms": 160.96,
+            "ontology_avg_latency_ms": 27.63,
+            "ontology_p95_latency_ms": 108.85
           }
         },
         "contrast": {
@@ -5355,8 +5459,10 @@
             "mrr@5": 0.2979,
             "scaffold_hit_rate": 0.0,
             "matched_concept_coverage": 0.6581,
-            "avg_latency_ms": 422.76,
-            "p95_latency_ms": 583.72,
+            "avg_latency_ms": 932.32,
+            "p95_latency_ms": 2110.95,
+            "ontology_avg_latency_ms": 18.95,
+            "ontology_p95_latency_ms": 50.51,
             "scaffold_gain_hit@k": null,
             "scaffold_raw_group_gap": null
           },
@@ -5381,8 +5487,8 @@
               "recall@5": 0.17,
               "mrr@5": 0.3,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 471.59,
-              "p95_latency_ms": 603.93,
+              "avg_latency_ms": 607.84,
+              "p95_latency_ms": 1160.33,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.1,
@@ -5391,8 +5497,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -46.36,
-                "p95_latency_ms": -372.53
+                "avg_latency_ms": -113.83,
+                "p95_latency_ms": -116.66,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -5402,8 +5510,8 @@
               "recall@5": 0.4667,
               "mrr@5": 0.325,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 415.56,
-              "p95_latency_ms": 651.41,
+              "avg_latency_ms": 875.66,
+              "p95_latency_ms": 2597.71,
               "contrast_pair_recall@5": 0.2,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -5413,8 +5521,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.2,
-                "avg_latency_ms": 60.37,
-                "p95_latency_ms": 202.33
+                "avg_latency_ms": 129.44,
+                "p95_latency_ms": 328.16,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -5424,8 +5534,8 @@
               "recall@5": 0.095,
               "mrr@5": 0.1667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 413.63,
-              "p95_latency_ms": 469.75,
+              "avg_latency_ms": 1065.54,
+              "p95_latency_ms": 2110.95,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.1,
@@ -5434,8 +5544,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -56.57,
-                "p95_latency_ms": -443.77
+                "avg_latency_ms": 550.17,
+                "p95_latency_ms": 1323.13,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -5445,8 +5557,8 @@
               "recall@5": 0.1325,
               "mrr@5": 0.2333,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 442.61,
-              "p95_latency_ms": 583.72,
+              "avg_latency_ms": 836.69,
+              "p95_latency_ms": 1994.82,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.1,
@@ -5455,8 +5567,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -51.47,
-                "p95_latency_ms": -329.8
+                "avg_latency_ms": 218.17,
+                "p95_latency_ms": 979.44,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -5475,7 +5589,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 396.27,
+              "latency_ms": 3192.26,
+              "ontology_latency_ms": 176.58,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5524,7 +5639,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 348.61,
+              "latency_ms": 1179.73,
+              "ontology_latency_ms": 6.3,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5574,7 +5690,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 404.52,
+              "latency_ms": 1174.38,
+              "ontology_latency_ms": 7.65,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5623,7 +5740,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 408.87,
+              "latency_ms": 864.45,
+              "ontology_latency_ms": 2.21,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5673,7 +5791,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 385.65,
+              "latency_ms": 1399.49,
+              "ontology_latency_ms": 32.48,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5722,7 +5841,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 0.5,
-              "latency_ms": 368.57,
+              "latency_ms": 1797.28,
+              "ontology_latency_ms": 9.01,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5777,7 +5897,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 1.0,
-              "latency_ms": 396.73,
+              "latency_ms": 626.58,
+              "ontology_latency_ms": 6.03,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5826,7 +5947,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 453.26,
+              "latency_ms": 615.97,
+              "ontology_latency_ms": 4.85,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5875,7 +5997,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 379.81,
+              "latency_ms": 439.37,
+              "ontology_latency_ms": 1.92,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5925,7 +6048,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 360.38,
+              "latency_ms": 512.95,
+              "ontology_latency_ms": 9.63,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -5977,7 +6101,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 418.75,
+              "latency_ms": 516.56,
+              "ontology_latency_ms": 16.09,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6035,7 +6160,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 518.25,
+              "latency_ms": 506.96,
+              "ontology_latency_ms": 15.25,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6087,7 +6213,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 546.54,
+              "latency_ms": 542.2,
+              "ontology_latency_ms": 3.52,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6145,7 +6272,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.3333,
-              "latency_ms": 411.08,
+              "latency_ms": 466.87,
+              "ontology_latency_ms": 6.49,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6208,7 +6336,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 382.67,
+              "latency_ms": 459.65,
+              "ontology_latency_ms": 5.5,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6260,7 +6389,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 603.93,
+              "latency_ms": 897.47,
+              "ontology_latency_ms": 18.39,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6323,7 +6453,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.5,
-              "latency_ms": 376.16,
+              "latency_ms": 522.48,
+              "ontology_latency_ms": 3.87,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6379,7 +6510,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 446.14,
+              "latency_ms": 1160.33,
+              "ontology_latency_ms": 10.11,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6431,7 +6563,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 428.69,
+              "latency_ms": 568.46,
+              "ontology_latency_ms": 2.94,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6482,7 +6615,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 583.72,
+              "latency_ms": 437.4,
+              "ontology_latency_ms": 6.41,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6530,7 +6664,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 405.3,
+              "latency_ms": 454.78,
+              "ontology_latency_ms": 12.53,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6578,7 +6713,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.5,
-              "latency_ms": 360.92,
+              "latency_ms": 384.2,
+              "ontology_latency_ms": 4.45,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6632,7 +6768,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 651.41,
+              "latency_ms": 350.56,
+              "ontology_latency_ms": 9.51,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6685,7 +6822,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 360.77,
+              "latency_ms": 336.23,
+              "ontology_latency_ms": 5.01,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6733,7 +6871,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.25,
-              "latency_ms": 380.13,
+              "latency_ms": 358.83,
+              "ontology_latency_ms": 4.66,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6793,7 +6932,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 371.63,
+              "latency_ms": 536.04,
+              "ontology_latency_ms": 14.77,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6853,7 +6993,8 @@
               "hit@5": true,
               "recall@5": 1.0,
               "mrr@5": 0.3333,
-              "latency_ms": 488.97,
+              "latency_ms": 803.33,
+              "ontology_latency_ms": 21.9,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6913,7 +7054,8 @@
               "hit@5": true,
               "recall@5": 1.0,
               "mrr@5": 0.3333,
-              "latency_ms": 369.25,
+              "latency_ms": 2597.71,
+              "ontology_latency_ms": 11.9,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -6968,7 +7110,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 0.5,
-              "latency_ms": 415.15,
+              "latency_ms": 921.09,
+              "ontology_latency_ms": 7.17,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7022,7 +7165,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 352.05,
+              "latency_ms": 2013.82,
+              "ontology_latency_ms": 10.31,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7072,7 +7216,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 0.3333,
-              "latency_ms": 425.94,
+              "latency_ms": 1125.11,
+              "ontology_latency_ms": 50.51,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7128,7 +7273,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 412.44,
+              "latency_ms": 1421.06,
+              "ontology_latency_ms": 42.18,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7185,7 +7331,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.3333,
-              "latency_ms": 450.09,
+              "latency_ms": 1673.88,
+              "ontology_latency_ms": 100.3,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7242,7 +7389,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 393.43,
+              "latency_ms": 2110.95,
+              "ontology_latency_ms": 35.37,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7292,7 +7440,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 469.75,
+              "latency_ms": 1994.82,
+              "ontology_latency_ms": 34.35,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7348,7 +7497,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 383.02,
+              "latency_ms": 617.24,
+              "ontology_latency_ms": 2.02,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7398,7 +7548,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 370.48,
+              "latency_ms": 512.7,
+              "ontology_latency_ms": 19.08,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7460,7 +7611,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 398.84,
+              "latency_ms": 422.57,
+              "ontology_latency_ms": 1.56,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7511,7 +7663,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 365.08,
+              "latency_ms": 397.8,
+              "ontology_latency_ms": 14.79,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7567,7 +7720,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 467.24,
+              "latency_ms": 379.31,
+              "ontology_latency_ms": 10.48,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7624,8 +7778,10 @@
             "scaffold_hit_rate": 0.0,
             "matched_concept_coverage": 0.6581,
             "contrast_pair_recall@5": null,
-            "avg_latency_ms": -71.92,
-            "p95_latency_ms": -329.8
+            "avg_latency_ms": 211.97,
+            "p95_latency_ms": 341.09,
+            "ontology_avg_latency_ms": 18.95,
+            "ontology_p95_latency_ms": 50.51
           }
         },
         "full": {
@@ -7636,8 +7792,10 @@
             "mrr@5": 0.2979,
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6581,
-            "avg_latency_ms": 438.84,
-            "p95_latency_ms": 632.27,
+            "avg_latency_ms": 658.14,
+            "p95_latency_ms": 1085.75,
+            "ontology_avg_latency_ms": 28.03,
+            "ontology_p95_latency_ms": 56.1,
             "scaffold_gain_hit@k": null,
             "scaffold_raw_group_gap": -0.4583
           },
@@ -7662,8 +7820,8 @@
               "recall@5": 0.1867,
               "mrr@5": 0.35,
               "scaffold_hit_rate": 0.3,
-              "avg_latency_ms": 453.0,
-              "p95_latency_ms": 754.82,
+              "avg_latency_ms": 685.04,
+              "p95_latency_ms": 1220.02,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.2,
@@ -7672,8 +7830,10 @@
                 "scaffold_hit_rate": 0.3,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -64.95,
-                "p95_latency_ms": -221.64
+                "avg_latency_ms": -36.63,
+                "p95_latency_ms": -56.97,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -7683,8 +7843,8 @@
               "recall@5": 0.4667,
               "mrr@5": 0.3167,
               "scaffold_hit_rate": 0.4,
-              "avg_latency_ms": 391.36,
-              "p95_latency_ms": 460.46,
+              "avg_latency_ms": 543.68,
+              "p95_latency_ms": 822.4,
               "contrast_pair_recall@5": 0.2,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -7694,8 +7854,10 @@
                 "scaffold_hit_rate": 0.4,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.2,
-                "avg_latency_ms": 36.17,
-                "p95_latency_ms": 11.38
+                "avg_latency_ms": -202.54,
+                "p95_latency_ms": -1447.15,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -7705,8 +7867,8 @@
               "recall@5": 0.07,
               "mrr@5": 0.125,
               "scaffold_hit_rate": 0.7,
-              "avg_latency_ms": 483.98,
-              "p95_latency_ms": 739.1,
+              "avg_latency_ms": 881.7,
+              "p95_latency_ms": 1998.0,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -7715,8 +7877,10 @@
                 "scaffold_hit_rate": 0.7,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": 13.78,
-                "p95_latency_ms": -174.42
+                "avg_latency_ms": 366.33,
+                "p95_latency_ms": 1210.18,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -7726,8 +7890,8 @@
               "recall@5": 0.1283,
               "mrr@5": 0.2375,
               "scaffold_hit_rate": 0.5,
-              "avg_latency_ms": 468.49,
-              "p95_latency_ms": 739.1,
+              "avg_latency_ms": 783.37,
+              "p95_latency_ms": 1220.02,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.1,
@@ -7736,8 +7900,10 @@
                 "scaffold_hit_rate": 0.5,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -25.59,
-                "p95_latency_ms": -174.42
+                "avg_latency_ms": 164.85,
+                "p95_latency_ms": 204.64,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -7756,7 +7922,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 563.76,
+              "latency_ms": 440.4,
+              "ontology_latency_ms": 351.62,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7805,7 +7972,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 404.97,
+              "latency_ms": 532.86,
+              "ontology_latency_ms": 6.0,
               "scaffold_concepts": [
                 "NET_CON_OSI",
                 "NET_CON_ARPANET"
@@ -7864,7 +8032,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 1.0,
-              "latency_ms": 385.63,
+              "latency_ms": 506.91,
+              "ontology_latency_ms": 6.37,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -7913,7 +8082,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 432.46,
+              "latency_ms": 508.23,
+              "ontology_latency_ms": 4.67,
               "scaffold_concepts": [
                 "NET_CON_PropDelay"
               ],
@@ -7965,7 +8135,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 431.87,
+              "latency_ms": 721.11,
+              "ontology_latency_ms": 4.31,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8014,7 +8185,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 0.5,
-              "latency_ms": 408.2,
+              "latency_ms": 549.67,
+              "ontology_latency_ms": 7.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8069,7 +8241,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 1.0,
-              "latency_ms": 399.39,
+              "latency_ms": 543.98,
+              "ontology_latency_ms": 2.97,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8118,7 +8291,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 478.67,
+              "latency_ms": 491.69,
+              "ontology_latency_ms": 10.69,
               "scaffold_concepts": [
                 "NET_CON_SlidingWindow",
                 "NET_CON_Ack",
@@ -8171,7 +8345,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 374.53,
+              "latency_ms": 455.71,
+              "ontology_latency_ms": 2.33,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8221,7 +8396,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 390.8,
+              "latency_ms": 470.94,
+              "ontology_latency_ms": 16.87,
               "scaffold_concepts": [
                 "NET_CON_Channel",
                 "NET_CON_PhysicalLayer",
@@ -8290,7 +8466,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 397.54,
+              "latency_ms": 424.22,
+              "ontology_latency_ms": 30.18,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -8362,7 +8539,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.5,
-              "latency_ms": 427.44,
+              "latency_ms": 542.02,
+              "ontology_latency_ms": 41.76,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -8440,7 +8618,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 411.25,
+              "latency_ms": 691.79,
+              "ontology_latency_ms": 7.0,
               "scaffold_concepts": [
                 "NET_V2_957ecb6964"
               ],
@@ -8500,7 +8679,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.3333,
-              "latency_ms": 425.98,
+              "latency_ms": 1220.02,
+              "ontology_latency_ms": 43.61,
               "scaffold_concepts": [
                 "NET_CON_Ack",
                 "NET_CON_SendWindow",
@@ -8567,7 +8747,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 495.52,
+              "latency_ms": 1085.75,
+              "ontology_latency_ms": 12.29,
               "scaffold_concepts": [
                 "NET_V2_a9c4c8ebd3"
               ],
@@ -8621,7 +8802,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 754.82,
+              "latency_ms": 948.5,
+              "ontology_latency_ms": 16.06,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8684,7 +8866,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.5,
-              "latency_ms": 494.86,
+              "latency_ms": 582.12,
+              "ontology_latency_ms": 3.38,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8740,7 +8923,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 375.86,
+              "latency_ms": 518.95,
+              "ontology_latency_ms": 5.22,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8792,7 +8976,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 364.62,
+              "latency_ms": 441.28,
+              "ontology_latency_ms": 2.17,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -8843,7 +9028,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 382.16,
+              "latency_ms": 395.71,
+              "ontology_latency_ms": 7.54,
               "scaffold_concepts": [
                 "NET_CON_MinFrameLen",
                 "NET_STATE_FrameCollision",
@@ -8901,7 +9087,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 415.66,
+              "latency_ms": 485.62,
+              "ontology_latency_ms": 48.64,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -8964,7 +9151,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.5,
-              "latency_ms": 384.28,
+              "latency_ms": 559.25,
+              "ontology_latency_ms": 10.67,
               "scaffold_concepts": [
                 "NET_CON_SlidingWindow",
                 "NET_CON_Ack",
@@ -9022,7 +9210,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 357.89,
+              "latency_ms": 424.62,
+              "ontology_latency_ms": 10.76,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -9075,7 +9264,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 339.82,
+              "latency_ms": 394.64,
+              "ontology_latency_ms": 13.8,
               "scaffold_concepts": [
                 "NET_CON_Ack",
                 "NET_CON_CongestionWindow",
@@ -9143,7 +9333,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.25,
-              "latency_ms": 387.24,
+              "latency_ms": 434.44,
+              "ontology_latency_ms": 5.32,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -9203,7 +9394,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 380.43,
+              "latency_ms": 822.4,
+              "ontology_latency_ms": 17.29,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -9263,7 +9455,8 @@
               "hit@5": true,
               "recall@5": 1.0,
               "mrr@5": 0.25,
-              "latency_ms": 460.46,
+              "latency_ms": 589.6,
+              "ontology_latency_ms": 17.52,
               "scaffold_concepts": [
                 "NET_CON_ARPANET"
               ],
@@ -9331,7 +9524,8 @@
               "hit@5": true,
               "recall@5": 1.0,
               "mrr@5": 0.3333,
-              "latency_ms": 401.47,
+              "latency_ms": 648.75,
+              "ontology_latency_ms": 5.63,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -9386,7 +9580,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 0.5,
-              "latency_ms": 416.63,
+              "latency_ms": 639.69,
+              "ontology_latency_ms": 5.04,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -9440,7 +9635,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 369.74,
+              "latency_ms": 437.81,
+              "ontology_latency_ms": 29.38,
               "scaffold_concepts": [
                 "NET_ALG_TCP",
                 "NET_ALG_UDP",
@@ -9511,7 +9707,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 739.1,
+              "latency_ms": 454.3,
+              "ontology_latency_ms": 37.65,
               "scaffold_concepts": [
                 "NET_ALG_PING",
                 "NET_CON_IP",
@@ -9611,7 +9808,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 503.97,
+              "latency_ms": 414.37,
+              "ontology_latency_ms": 23.18,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Ethernet",
@@ -9693,7 +9891,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.25,
-              "latency_ms": 440.37,
+              "latency_ms": 454.9,
+              "ontology_latency_ms": 40.31,
               "scaffold_concepts": [
                 "NET_ALG_PING",
                 "NET_CON_MACAddress",
@@ -9782,7 +9981,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 360.15,
+              "latency_ms": 774.5,
+              "ontology_latency_ms": 63.99,
               "scaffold_concepts": [
                 "NET_CON_FourWayTeardown",
                 "NET_CON_IP",
@@ -9867,7 +10067,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 632.27,
+              "latency_ms": 1998.0,
+              "ontology_latency_ms": 51.03,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Ethernet",
@@ -9941,7 +10142,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 483.93,
+              "latency_ms": 840.77,
+              "ontology_latency_ms": 38.55,
               "scaffold_concepts": [
                 "NET_CON_CA",
                 "NET_CON_PlaintextMsg",
@@ -10013,7 +10215,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 411.05,
+              "latency_ms": 937.53,
+              "ontology_latency_ms": 33.36,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -10075,7 +10278,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 460.31,
+              "latency_ms": 994.02,
+              "ontology_latency_ms": 12.53,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -10126,7 +10330,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 406.19,
+              "latency_ms": 1078.35,
+              "ontology_latency_ms": 56.1,
               "scaffold_concepts": [
                 "NET_ALG_UDP",
                 "NET_CON_DataLink",
@@ -10203,7 +10408,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 1.0,
-              "latency_ms": 402.42,
+              "latency_ms": 870.28,
+              "ontology_latency_ms": 18.31,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -10260,8 +10466,10 @@
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6581,
             "contrast_pair_recall@5": null,
-            "avg_latency_ms": -55.84,
-            "p95_latency_ms": -281.25
+            "avg_latency_ms": -62.21,
+            "p95_latency_ms": -684.11,
+            "ontology_avg_latency_ms": 28.03,
+            "ontology_p95_latency_ms": 56.1
           }
         }
       }
@@ -10670,8 +10878,10 @@
             "mrr@5": 0.3,
             "scaffold_hit_rate": 0.0,
             "matched_concept_coverage": 0.0,
-            "avg_latency_ms": 6.6,
-            "p95_latency_ms": 12.71,
+            "avg_latency_ms": 6.67,
+            "p95_latency_ms": 9.04,
+            "ontology_avg_latency_ms": 0.0,
+            "ontology_p95_latency_ms": 0.0,
             "scaffold_gain_hit@k": null
           },
           "scaffold_gain_reason": "not_applicable_off",
@@ -10695,8 +10905,8 @@
               "recall@5": 0.2133,
               "mrr@5": 0.5667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 5.5,
-              "p95_latency_ms": 7.96,
+              "avg_latency_ms": 5.78,
+              "p95_latency_ms": 6.7,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -10706,7 +10916,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -10716,8 +10928,8 @@
               "recall@5": 0.2,
               "mrr@5": 0.1667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 6.38,
-              "p95_latency_ms": 7.8,
+              "avg_latency_ms": 4.82,
+              "p95_latency_ms": 6.24,
               "contrast_pair_recall@5": 0.0,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -10728,7 +10940,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.0,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -10738,8 +10952,8 @@
               "recall@5": 0.09,
               "mrr@5": 0.1667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 8.17,
-              "p95_latency_ms": 12.71,
+              "avg_latency_ms": 5.39,
+              "p95_latency_ms": 7.45,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -10749,7 +10963,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -10759,8 +10975,8 @@
               "recall@5": 0.1517,
               "mrr@5": 0.3667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 6.83,
-              "p95_latency_ms": 12.71,
+              "avg_latency_ms": 5.59,
+              "p95_latency_ms": 7.45,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -10770,7 +10986,9 @@
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
                 "avg_latency_ms": 0.0,
-                "p95_latency_ms": 0.0
+                "p95_latency_ms": 0.0,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -10789,7 +11007,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 15.51,
+              "latency_ms": 24.11,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -10838,7 +11057,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 4.54,
+              "latency_ms": 6.57,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -10887,7 +11107,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 1.0,
-              "latency_ms": 4.68,
+              "latency_ms": 8.82,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -10936,7 +11157,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.58,
+              "latency_ms": 4.78,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -10986,7 +11208,8 @@
               "hit@5": true,
               "recall@5": 0.75,
               "mrr@5": 0.5,
-              "latency_ms": 3.53,
+              "latency_ms": 9.04,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11038,7 +11261,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 1.0,
-              "latency_ms": 7.96,
+              "latency_ms": 4.81,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11090,7 +11314,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 6.0,
+              "latency_ms": 6.7,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11142,7 +11367,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 5.01,
+              "latency_ms": 6.01,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11193,7 +11419,8 @@
               "hit@5": true,
               "recall@5": 0.4,
               "mrr@5": 1.0,
-              "latency_ms": 3.26,
+              "latency_ms": 6.08,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11245,7 +11472,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 5.26,
+              "latency_ms": 5.32,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11293,7 +11521,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 5.77,
+              "latency_ms": 3.15,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11341,7 +11570,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.5,
-              "latency_ms": 7.67,
+              "latency_ms": 6.04,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11388,7 +11618,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 7.8,
+              "latency_ms": 4.44,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11436,7 +11667,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 4.56,
+              "latency_ms": 6.24,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11484,7 +11716,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 6.1,
+              "latency_ms": 4.25,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11534,7 +11767,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 0.5,
-              "latency_ms": 6.27,
+              "latency_ms": 4.73,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11584,7 +11818,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 11.56,
+              "latency_ms": 7.45,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11634,7 +11869,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 12.71,
+              "latency_ms": 3.73,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11685,7 +11921,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 6.19,
+              "latency_ms": 4.7,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11736,7 +11973,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.3333,
-              "latency_ms": 4.13,
+              "latency_ms": 6.36,
+              "ontology_latency_ms": 0.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11782,7 +12020,9 @@
             "matched_concept_coverage": 0.0,
             "contrast_pair_recall@5": null,
             "avg_latency_ms": 0.0,
-            "p95_latency_ms": 0.0
+            "p95_latency_ms": 0.0,
+            "ontology_avg_latency_ms": 0.0,
+            "ontology_p95_latency_ms": 0.0
           }
         },
         "scaffold": {
@@ -11793,8 +12033,10 @@
             "mrr@5": 0.31,
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6056,
-            "avg_latency_ms": 3.37,
-            "p95_latency_ms": 4.18,
+            "avg_latency_ms": 5.95,
+            "p95_latency_ms": 8.18,
+            "ontology_avg_latency_ms": 8.53,
+            "ontology_p95_latency_ms": 18.19,
             "scaffold_gain_hit@k": 0.125,
             "scaffold_raw_group_gap": 0.125
           },
@@ -11819,8 +12061,8 @@
               "recall@5": 0.2467,
               "mrr@5": 0.6333,
               "scaffold_hit_rate": 0.4,
-              "avg_latency_ms": 3.24,
-              "p95_latency_ms": 4.18,
+              "avg_latency_ms": 5.71,
+              "p95_latency_ms": 8.26,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.2,
@@ -11829,8 +12071,10 @@
                 "scaffold_hit_rate": 0.4,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -2.26,
-                "p95_latency_ms": -3.78
+                "avg_latency_ms": -0.07,
+                "p95_latency_ms": 1.56,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -11840,8 +12084,8 @@
               "recall@5": 0.2,
               "mrr@5": 0.1667,
               "scaffold_hit_rate": 0.4,
-              "avg_latency_ms": 4.05,
-              "p95_latency_ms": 5.6,
+              "avg_latency_ms": 6.5,
+              "p95_latency_ms": 8.14,
               "contrast_pair_recall@5": 0.0,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -11851,8 +12095,10 @@
                 "scaffold_hit_rate": 0.4,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.0,
-                "avg_latency_ms": -2.33,
-                "p95_latency_ms": -2.2
+                "avg_latency_ms": 1.68,
+                "p95_latency_ms": 1.9,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -11862,8 +12108,8 @@
               "recall@5": 0.09,
               "mrr@5": 0.14,
               "scaffold_hit_rate": 0.8,
-              "avg_latency_ms": 3.12,
-              "p95_latency_ms": 3.39,
+              "avg_latency_ms": 6.44,
+              "p95_latency_ms": 8.18,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -11872,8 +12118,10 @@
                 "scaffold_hit_rate": 0.8,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -5.05,
-                "p95_latency_ms": -9.32
+                "avg_latency_ms": 1.05,
+                "p95_latency_ms": 0.73,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -11883,8 +12131,8 @@
               "recall@5": 0.1683,
               "mrr@5": 0.3867,
               "scaffold_hit_rate": 0.6,
-              "avg_latency_ms": 3.18,
-              "p95_latency_ms": 4.18,
+              "avg_latency_ms": 6.08,
+              "p95_latency_ms": 8.26,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.1,
@@ -11893,8 +12141,10 @@
                 "scaffold_hit_rate": 0.6,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -3.65,
-                "p95_latency_ms": -8.53
+                "avg_latency_ms": 0.49,
+                "p95_latency_ms": 0.81,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -11913,7 +12163,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 2.67,
+              "latency_ms": 5.52,
+              "ontology_latency_ms": 34.97,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -11962,7 +12213,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.06,
+              "latency_ms": 6.24,
+              "ontology_latency_ms": 2.17,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12011,7 +12263,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 1.0,
-              "latency_ms": 3.93,
+              "latency_ms": 3.7,
+              "ontology_latency_ms": 2.27,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12060,7 +12313,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 2.71,
+              "latency_ms": 6.24,
+              "ontology_latency_ms": 2.49,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12110,7 +12364,8 @@
               "hit@5": true,
               "recall@5": 0.75,
               "mrr@5": 0.5,
-              "latency_ms": 2.91,
+              "latency_ms": 3.99,
+              "ontology_latency_ms": 3.73,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12162,7 +12417,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 1.0,
-              "latency_ms": 2.6,
+              "latency_ms": 4.51,
+              "ontology_latency_ms": 12.43,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -12259,7 +12515,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 2.91,
+              "latency_ms": 4.36,
+              "ontology_latency_ms": 12.46,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -12362,7 +12619,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 3.47,
+              "latency_ms": 7.37,
+              "ontology_latency_ms": 2.69,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12413,7 +12671,8 @@
               "hit@5": true,
               "recall@5": 0.4,
               "mrr@5": 1.0,
-              "latency_ms": 4.18,
+              "latency_ms": 4.04,
+              "ontology_latency_ms": 2.66,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12465,7 +12724,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 3.05,
+              "latency_ms": 8.26,
+              "ontology_latency_ms": 1.98,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12513,7 +12773,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.44,
+              "latency_ms": 5.05,
+              "ontology_latency_ms": 15.56,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -12607,7 +12868,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.5,
-              "latency_ms": 3.78,
+              "latency_ms": 6.54,
+              "ontology_latency_ms": 6.49,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12654,7 +12916,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 5.6,
+              "latency_ms": 5.85,
+              "ontology_latency_ms": 2.14,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12702,7 +12965,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 3.97,
+              "latency_ms": 6.94,
+              "ontology_latency_ms": 9.32,
               "scaffold_concepts": [
                 "NET_CON_Ack",
                 "NET_CON_CongestionWindow",
@@ -12794,7 +13058,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.47,
+              "latency_ms": 8.14,
+              "ontology_latency_ms": 2.88,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -12844,7 +13109,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 0.5,
-              "latency_ms": 3.09,
+              "latency_ms": 6.03,
+              "ontology_latency_ms": 16.33,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -12944,7 +13210,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.39,
+              "latency_ms": 7.25,
+              "ontology_latency_ms": 8.06,
               "scaffold_concepts": [
                 "NET_CON_Channel",
                 "NET_CON_DataLink",
@@ -13023,7 +13290,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.3,
+              "latency_ms": 8.18,
+              "ontology_latency_ms": 2.49,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13074,7 +13342,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 2.65,
+              "latency_ms": 4.12,
+              "ontology_latency_ms": 11.33,
               "scaffold_concepts": [
                 "NET_CON_MACAddress",
                 "NET_CON_Channel",
@@ -13161,7 +13430,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.2,
-              "latency_ms": 3.18,
+              "latency_ms": 6.64,
+              "ontology_latency_ms": 18.19,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -13259,8 +13529,10 @@
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6056,
             "contrast_pair_recall@5": null,
-            "avg_latency_ms": -3.23,
-            "p95_latency_ms": -8.53
+            "avg_latency_ms": -0.72,
+            "p95_latency_ms": -0.86,
+            "ontology_avg_latency_ms": 8.53,
+            "ontology_p95_latency_ms": 18.19
           }
         },
         "contrast": {
@@ -13271,8 +13543,10 @@
             "mrr@5": 0.3,
             "scaffold_hit_rate": 0.0,
             "matched_concept_coverage": 0.6056,
-            "avg_latency_ms": 3.35,
-            "p95_latency_ms": 4.2,
+            "avg_latency_ms": 6.66,
+            "p95_latency_ms": 8.96,
+            "ontology_avg_latency_ms": 3.29,
+            "ontology_p95_latency_ms": 4.71,
             "scaffold_gain_hit@k": null,
             "scaffold_raw_group_gap": null
           },
@@ -13297,8 +13571,8 @@
               "recall@5": 0.2133,
               "mrr@5": 0.5667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 2.99,
-              "p95_latency_ms": 3.4,
+              "avg_latency_ms": 5.62,
+              "p95_latency_ms": 8.51,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -13307,8 +13581,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -2.51,
-                "p95_latency_ms": -4.56
+                "avg_latency_ms": -0.16,
+                "p95_latency_ms": 1.81,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -13318,8 +13594,8 @@
               "recall@5": 0.2,
               "mrr@5": 0.1667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 3.54,
-              "p95_latency_ms": 4.11,
+              "avg_latency_ms": 6.75,
+              "p95_latency_ms": 7.83,
               "contrast_pair_recall@5": 0.0,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -13329,8 +13605,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.0,
-                "avg_latency_ms": -2.84,
-                "p95_latency_ms": -3.69
+                "avg_latency_ms": 1.93,
+                "p95_latency_ms": 1.59,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -13340,8 +13618,8 @@
               "recall@5": 0.09,
               "mrr@5": 0.1667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 3.62,
-              "p95_latency_ms": 4.32,
+              "avg_latency_ms": 5.88,
+              "p95_latency_ms": 6.98,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -13350,8 +13628,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -4.55,
-                "p95_latency_ms": -8.39
+                "avg_latency_ms": 0.49,
+                "p95_latency_ms": -0.47,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -13361,8 +13641,8 @@
               "recall@5": 0.1517,
               "mrr@5": 0.3667,
               "scaffold_hit_rate": 0.0,
-              "avg_latency_ms": 3.3,
-              "p95_latency_ms": 4.32,
+              "avg_latency_ms": 5.75,
+              "p95_latency_ms": 8.51,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -13371,8 +13651,10 @@
                 "scaffold_hit_rate": 0.0,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -3.53,
-                "p95_latency_ms": -8.39
+                "avg_latency_ms": 0.16,
+                "p95_latency_ms": 1.06,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -13391,7 +13673,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.47,
+              "latency_ms": 8.63,
+              "ontology_latency_ms": 2.47,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13440,7 +13723,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.31,
+              "latency_ms": 10.58,
+              "ontology_latency_ms": 2.42,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13489,7 +13773,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 1.0,
-              "latency_ms": 2.59,
+              "latency_ms": 8.76,
+              "ontology_latency_ms": 3.82,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13538,7 +13823,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.15,
+              "latency_ms": 8.96,
+              "ontology_latency_ms": 3.1,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13588,7 +13874,8 @@
               "hit@5": true,
               "recall@5": 0.75,
               "mrr@5": 0.5,
-              "latency_ms": 3.73,
+              "latency_ms": 4.93,
+              "ontology_latency_ms": 4.71,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13640,7 +13927,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 1.0,
-              "latency_ms": 2.72,
+              "latency_ms": 3.96,
+              "ontology_latency_ms": 2.81,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13692,7 +13980,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 2.44,
+              "latency_ms": 5.37,
+              "ontology_latency_ms": 2.53,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13744,7 +14033,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 3.4,
+              "latency_ms": 4.18,
+              "ontology_latency_ms": 2.3,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13795,7 +14085,8 @@
               "hit@5": true,
               "recall@5": 0.4,
               "mrr@5": 1.0,
-              "latency_ms": 3.17,
+              "latency_ms": 8.51,
+              "ontology_latency_ms": 2.13,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13847,7 +14138,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 3.22,
+              "latency_ms": 6.07,
+              "ontology_latency_ms": 4.09,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13895,7 +14187,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.75,
+              "latency_ms": 4.44,
+              "ontology_latency_ms": 3.41,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13943,7 +14236,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.5,
-              "latency_ms": 3.16,
+              "latency_ms": 6.46,
+              "ontology_latency_ms": 3.19,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -13990,7 +14284,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.2,
+              "latency_ms": 7.83,
+              "ontology_latency_ms": 2.22,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14038,7 +14333,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 4.11,
+              "latency_ms": 7.56,
+              "ontology_latency_ms": 3.88,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14086,7 +14382,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.46,
+              "latency_ms": 7.47,
+              "ontology_latency_ms": 6.17,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14136,7 +14433,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 0.5,
-              "latency_ms": 4.32,
+              "latency_ms": 4.93,
+              "ontology_latency_ms": 2.0,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14186,7 +14484,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.12,
+              "latency_ms": 6.4,
+              "ontology_latency_ms": 2.39,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14236,7 +14535,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.34,
+              "latency_ms": 4.2,
+              "ontology_latency_ms": 3.98,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14287,7 +14587,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 4.2,
+              "latency_ms": 6.88,
+              "ontology_latency_ms": 3.95,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14338,7 +14639,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.3333,
-              "latency_ms": 3.1,
+              "latency_ms": 6.98,
+              "ontology_latency_ms": 4.15,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14383,8 +14685,10 @@
             "scaffold_hit_rate": 0.0,
             "matched_concept_coverage": 0.6056,
             "contrast_pair_recall@5": null,
-            "avg_latency_ms": -3.25,
-            "p95_latency_ms": -8.51
+            "avg_latency_ms": -0.01,
+            "p95_latency_ms": -0.08,
+            "ontology_avg_latency_ms": 3.29,
+            "ontology_p95_latency_ms": 4.71
           }
         },
         "full": {
@@ -14395,8 +14699,10 @@
             "mrr@5": 0.31,
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6056,
-            "avg_latency_ms": 4.17,
-            "p95_latency_ms": 5.89,
+            "avg_latency_ms": 14.43,
+            "p95_latency_ms": 25.4,
+            "ontology_avg_latency_ms": 13.43,
+            "ontology_p95_latency_ms": 35.95,
             "scaffold_gain_hit@k": null,
             "scaffold_raw_group_gap": 0.125
           },
@@ -14421,8 +14727,8 @@
               "recall@5": 0.2467,
               "mrr@5": 0.6333,
               "scaffold_hit_rate": 0.4,
-              "avg_latency_ms": 3.87,
-              "p95_latency_ms": 4.39,
+              "avg_latency_ms": 10.33,
+              "p95_latency_ms": 13.91,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.2,
@@ -14431,8 +14737,10 @@
                 "scaffold_hit_rate": 0.4,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -1.63,
-                "p95_latency_ms": -3.57
+                "avg_latency_ms": 4.55,
+                "p95_latency_ms": 7.21,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "C": {
@@ -14442,8 +14750,8 @@
               "recall@5": 0.2,
               "mrr@5": 0.1667,
               "scaffold_hit_rate": 0.4,
-              "avg_latency_ms": 3.81,
-              "p95_latency_ms": 4.29,
+              "avg_latency_ms": 19.19,
+              "p95_latency_ms": 29.85,
               "contrast_pair_recall@5": 0.0,
               "delta_vs_off": {
                 "hit@1": 0.0,
@@ -14453,8 +14761,10 @@
                 "scaffold_hit_rate": 0.4,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": 0.0,
-                "avg_latency_ms": -2.57,
-                "p95_latency_ms": -3.51
+                "avg_latency_ms": 14.37,
+                "p95_latency_ms": 23.61,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "D": {
@@ -14464,8 +14774,8 @@
               "recall@5": 0.09,
               "mrr@5": 0.14,
               "scaffold_hit_rate": 0.8,
-              "avg_latency_ms": 4.5,
-              "p95_latency_ms": 5.61,
+              "avg_latency_ms": 14.04,
+              "p95_latency_ms": 22.02,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.0,
@@ -14474,8 +14784,10 @@
                 "scaffold_hit_rate": 0.8,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -3.67,
-                "p95_latency_ms": -7.1
+                "avg_latency_ms": 8.65,
+                "p95_latency_ms": 14.57,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             },
             "B+D": {
@@ -14485,8 +14797,8 @@
               "recall@5": 0.1683,
               "mrr@5": 0.3867,
               "scaffold_hit_rate": 0.6,
-              "avg_latency_ms": 4.18,
-              "p95_latency_ms": 5.61,
+              "avg_latency_ms": 12.19,
+              "p95_latency_ms": 22.02,
               "delta_vs_off": {
                 "hit@1": 0.0,
                 "hit@5": 0.1,
@@ -14495,8 +14807,10 @@
                 "scaffold_hit_rate": 0.6,
                 "matched_concept_coverage": null,
                 "contrast_pair_recall@5": null,
-                "avg_latency_ms": -2.65,
-                "p95_latency_ms": -7.1
+                "avg_latency_ms": 6.6,
+                "p95_latency_ms": 14.57,
+                "ontology_avg_latency_ms": null,
+                "ontology_p95_latency_ms": null
               }
             }
           },
@@ -14515,7 +14829,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 5.89,
+              "latency_ms": 11.57,
+              "ontology_latency_ms": 4.15,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14564,7 +14879,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.48,
+              "latency_ms": 11.04,
+              "ontology_latency_ms": 6.36,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14613,7 +14929,8 @@
               "hit@5": true,
               "recall@5": 0.6667,
               "mrr@5": 1.0,
-              "latency_ms": 6.05,
+              "latency_ms": 18.94,
+              "ontology_latency_ms": 6.72,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14662,7 +14979,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.29,
+              "latency_ms": 9.68,
+              "ontology_latency_ms": 4.1,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14712,7 +15030,8 @@
               "hit@5": true,
               "recall@5": 0.75,
               "mrr@5": 0.5,
-              "latency_ms": 3.79,
+              "latency_ms": 19.6,
+              "ontology_latency_ms": 5.11,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -14764,7 +15083,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 1.0,
-              "latency_ms": 3.59,
+              "latency_ms": 11.01,
+              "ontology_latency_ms": 35.96,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -14861,7 +15181,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 4.39,
+              "latency_ms": 6.73,
+              "ontology_latency_ms": 21.55,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -14964,7 +15285,8 @@
               "hit@5": true,
               "recall@5": 0.3333,
               "mrr@5": 0.5,
-              "latency_ms": 4.26,
+              "latency_ms": 9.6,
+              "ontology_latency_ms": 3.99,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -15015,7 +15337,8 @@
               "hit@5": true,
               "recall@5": 0.4,
               "mrr@5": 1.0,
-              "latency_ms": 3.55,
+              "latency_ms": 13.91,
+              "ontology_latency_ms": 4.93,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -15067,7 +15390,8 @@
               "hit@5": true,
               "recall@5": 0.1667,
               "mrr@5": 0.3333,
-              "latency_ms": 3.54,
+              "latency_ms": 10.4,
+              "ontology_latency_ms": 4.72,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -15115,7 +15439,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 4.29,
+              "latency_ms": 17.07,
+              "ontology_latency_ms": 30.91,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -15209,7 +15534,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.5,
-              "latency_ms": 3.57,
+              "latency_ms": 29.85,
+              "ontology_latency_ms": 5.18,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -15256,7 +15582,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.96,
+              "latency_ms": 9.16,
+              "ontology_latency_ms": 5.13,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -15304,7 +15631,8 @@
               "hit@5": true,
               "recall@5": 0.5,
               "mrr@5": 0.3333,
-              "latency_ms": 3.57,
+              "latency_ms": 14.46,
+              "ontology_latency_ms": 21.46,
               "scaffold_concepts": [
                 "NET_CON_Ack",
                 "NET_CON_CongestionWindow",
@@ -15396,7 +15724,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 3.65,
+              "latency_ms": 25.4,
+              "ontology_latency_ms": 7.12,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -15446,7 +15775,8 @@
               "hit@5": true,
               "recall@5": 0.25,
               "mrr@5": 0.5,
-              "latency_ms": 3.9,
+              "latency_ms": 13.31,
+              "ontology_latency_ms": 28.84,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -15546,7 +15876,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 4.17,
+              "latency_ms": 22.02,
+              "ontology_latency_ms": 14.0,
               "scaffold_concepts": [
                 "NET_CON_Channel",
                 "NET_CON_DataLink",
@@ -15625,7 +15956,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 5.07,
+              "latency_ms": 12.84,
+              "ontology_latency_ms": 3.96,
               "scaffold_concepts": [],
               "scaffold_hit": false,
               "top": [
@@ -15676,7 +16008,8 @@
               "hit@5": false,
               "recall@5": 0.0,
               "mrr@5": 0.0,
-              "latency_ms": 5.61,
+              "latency_ms": 14.49,
+              "ontology_latency_ms": 18.59,
               "scaffold_concepts": [
                 "NET_CON_MACAddress",
                 "NET_CON_Channel",
@@ -15763,7 +16096,8 @@
               "hit@5": true,
               "recall@5": 0.2,
               "mrr@5": 0.2,
-              "latency_ms": 3.76,
+              "latency_ms": 7.56,
+              "ontology_latency_ms": 35.95,
               "scaffold_concepts": [
                 "NET_CON_DataLink",
                 "NET_CON_Encapsulation",
@@ -15861,8 +16195,10 @@
             "scaffold_hit_rate": 0.4,
             "matched_concept_coverage": 0.6056,
             "contrast_pair_recall@5": null,
-            "avg_latency_ms": -2.43,
-            "p95_latency_ms": -6.82
+            "avg_latency_ms": 7.76,
+            "p95_latency_ms": 16.36,
+            "ontology_avg_latency_ms": 13.43,
+            "ontology_p95_latency_ms": 35.95
           }
         }
       }

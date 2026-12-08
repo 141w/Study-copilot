@@ -28,6 +28,11 @@ COURSE_ONTOLOGY_TASK_TIMEOUT_SEC = int(
     os.environ.get("COURSE_ONTOLOGY_TASK_TIMEOUT_SEC", "1800")
 )
 
+# Neo4j outbox retries use 1/2/4/8/16 second backoff; allow headroom for sync I/O.
+ONTOLOGY_NEO4J_SYNC_TASK_TIMEOUT_SEC = int(
+    os.environ.get("ONTOLOGY_NEO4J_SYNC_TASK_TIMEOUT_SEC", "120")
+)
+
 # 持久化队列：任务以 pending 行落库，worker 轮询认领。
 # 重启后未认领的 pending 行会被新进程继续执行，不再丢失。
 POLL_INTERVAL_SEC = float(os.environ.get("TASK_POLL_INTERVAL_SEC", "1.0"))
@@ -161,6 +166,11 @@ async def _execute_job(job):
                 timeout = COURSE_ONTOLOGY_TASK_TIMEOUT_SEC
                 result = await asyncio.wait_for(
                     _run_course_ontology_build(job, db), timeout=timeout
+                )
+            elif job.task_type == "ontology_neo4j_sync":
+                timeout = ONTOLOGY_NEO4J_SYNC_TASK_TIMEOUT_SEC
+                result = await asyncio.wait_for(
+                    _run_ontology_neo4j_sync(job, db), timeout=timeout
                 )
             else:
                 raise ValueError(f"Unknown type: {job.task_type}")
@@ -409,6 +419,26 @@ async def _run_quiz_generate(job, db):
         "choice_count": choice_cnt,
         "short_answer_count": short_cnt,
     }
+
+
+async def _run_ontology_neo4j_sync(job, db):
+    """Run an idempotent PostgreSQL-to-Neo4j compensation task."""
+    from app.ontology.outbox import compensate, require_sync_actor
+
+    domain = job.payload.get("domain")
+    scope_id = job.payload.get("scope_id")
+    if not domain or not scope_id:
+        raise ValueError("Missing domain/scope_id for ontology_neo4j_sync")
+    await require_sync_actor(db, user_id=job.user_id, domain=domain, scope_id=scope_id)
+    result = await compensate(
+        db,
+        domain=domain,
+        scope_id=scope_id,
+        expected_revision=job.payload.get("pg_revision"),
+    )
+    if not result.get("ok") and not result.get("degraded"):
+        raise RuntimeError(result.get("reason") or "ontology_neo4j_sync failed")
+    return result
 
 
 async def _run_classroom_generate(job, db):

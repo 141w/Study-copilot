@@ -19,9 +19,11 @@ def test_m2_migration_is_single_head_and_reversible_source_exists():
     cfg = Config(str(BACKEND / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["e4f5a6b7c8d9"]
+    assert len(script.get_heads()) == 1
     revision = script.get_revision("e4f5a6b7c8d9")
     assert revision is not None and revision.down_revision == "d3e4f5a6b7c8"
+    m3 = script.get_revision("f5a6b7c8d9e0")
+    assert m3 is not None and m3.down_revision == "e4f5a6b7c8d9"
     source = (BACKEND / "alembic/versions/e4f5a6b7c8d9_ontology_phase2.py").read_text()
     assert "def upgrade()" in source and "def downgrade()" in source
     assert "USING gin (depends_on_edge_keys)" in source

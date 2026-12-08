@@ -165,6 +165,7 @@ async def run_retrieval_eval(
     mrr_sum = 0.0
     scored = 0
     latencies: list[float] = []
+    ontology_latencies: list[float] = []
     scaffold_flags: list[bool] = []
     coverage_values: list[float] = []
 
@@ -194,9 +195,11 @@ async def run_retrieval_eval(
         latencies.append(latency_ms)
         ontology_meta: dict[str, Any] = {}
         ranked = hits
+        ontology_latency_ms = 0.0
         if profile is not None:
             from app.ontology.scaffold_engine import enrich_context
 
+            ontology_started = perf_counter()
             scaffold = await enrich_context(
                 query=q,
                 target_chunks=hits,
@@ -205,8 +208,10 @@ async def run_retrieval_eval(
                 max_context_tokens=12000,
                 inferred_relations=inferred_relations,
             )
+            ontology_latency_ms = (perf_counter() - ontology_started) * 1000
             ranked = scaffold.ordered_chunks
             ontology_meta = scaffold.meta
+        ontology_latencies.append(ontology_latency_ms)
         scaffold_flags.append(bool(ontology_meta.get("scaffold_hit")))
         coverage_values.append(float(ontology_meta.get("matched_concept_coverage") or 0.0))
         top = []
@@ -248,6 +253,7 @@ async def run_retrieval_eval(
                 f"recall@{top_k}": round(row_scores["recall@top_k"], 4),
                 f"mrr@{top_k}": round(row_scores["mrr@top_k"], 4),
                 "latency_ms": round(latency_ms, 2),
+                "ontology_latency_ms": round(ontology_latency_ms, 2),
                 "scaffold_concepts": ontology_meta.get("scaffold_concepts", []),
                 "scaffold_hit": bool(ontology_meta.get("scaffold_hit")),
                 "top": top,
@@ -289,4 +295,12 @@ async def run_retrieval_eval(
         ordered = sorted(latencies)
         meta["avg_latency_ms"] = round(sum(latencies) / len(latencies), 2)
         meta["p95_latency_ms"] = round(ordered[max(0, math.ceil(len(ordered) * 0.95) - 1)], 2)
+    if ontology_latencies:
+        ontology_ordered = sorted(ontology_latencies)
+        meta["ontology_avg_latency_ms"] = round(
+            sum(ontology_latencies) / len(ontology_latencies), 2
+        )
+        meta["ontology_p95_latency_ms"] = round(
+            ontology_ordered[max(0, math.ceil(len(ontology_ordered) * 0.95) - 1)], 2
+        )
     return {"meta": meta, "results": results}

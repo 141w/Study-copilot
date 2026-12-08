@@ -64,6 +64,8 @@ NUMERIC_METRICS = (
     "contrast_pair_recall@5",
     "avg_latency_ms",
     "p95_latency_ms",
+    "ontology_avg_latency_ms",
+    "ontology_p95_latency_ms",
 )
 
 
@@ -244,6 +246,8 @@ async def _run_group(
             "matched_concept_coverage": meta["matched_concept_coverage"],
             "avg_latency_ms": meta["avg_latency_ms"],
             "p95_latency_ms": meta["p95_latency_ms"],
+            "ontology_avg_latency_ms": meta.get("ontology_avg_latency_ms", 0.0),
+            "ontology_p95_latency_ms": meta.get("ontology_p95_latency_ms", 0.0),
             "scaffold_gain_hit@k": gain,
         }
         modes[mode] = {
