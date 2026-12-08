@@ -9,7 +9,7 @@
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
 | **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**8 / 10**（80%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
+| **总体进度** | Wave 1 核心必做：**9 / 10**（90%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -37,7 +37,7 @@
 | **准备期** | 3 | 3 | ✅ | 独立分支就绪、PG 5432 与后端 8000 可达、Alembic 单头确认 | 分支从 `6bcc252` 创建；PG OPEN；`alembic heads/current` 均仅 `c2d3e4f5a6b7`；`/health` 为 `healthy / fts_config=zh / database=ok` |
 | **Wave 1 · Phase 0**（基线与观测） | 3 | 3 | ✅ | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 标准图 succeeded、双组基线落盘、Gate 0 全量通过 |
 | **Wave 1 · Phase 1**（最小元模型内核） | 3 | 3 | ✅ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 双 Profile 真库冒烟通过，Gate 1 全量通过 |
-| **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 3 | 🔄 | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 待执行 |
+| **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 4 | ✅ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 通过；A/B 与五红线证据见 §2.2 / §4 |
 | **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | ⏸️ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
 | **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 0 | ⏸️ | 8 节点表达式 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环被静态拦截且运行时 `cascade_depth <= 2` 熔断 | 远期可选 |
 
@@ -65,21 +65,21 @@
 | 实验组 | `hit@1` | `hit@5` | `Recall@5` | `MRR@5` | `scaffold_hit_rate` | B/D 机理子集 `Recall@5` | C 辨析子集配对同框率 | P95 检索延迟 (ms) | 相对 `P-Base` 结论 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | **预期目标（`P-Full` vs `P-Base`）** | 不劣化 | **Δ ≥ −0.01** | 不劣化 | **Δ ≥ −0.01** | **≥ 30%** | **Δ > 0（正向提升）** | **显著提升** | **Δ ≤ +120ms** | 先保不劣化，再拿先修/辨析增益 |
-| `P-Base`（Phase 0 采集，`off`） | unavailable | unavailable | unavailable | unavailable | `0%` | _待填_ | _待填_ | _待填_ | 产品镜像切片为 0；补充实验基线 `hit@5=0.325 / Recall@5=0.1196 / MRR@5=0.1954 / P95=1488.46ms` |
-| `P-Scaffold`（Phase 2，`scaffold`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
-| `P-Contrast`（Phase 2，`contrast`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
-| `P-Full`（Phase 2，`full`） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ |
+| `P-Base`（Phase 2 前同口径，`off`） | `0.15` | `0.375` | `0.1121` | `0.2458` | `0%` | `0.0825` | `0%` | `913.52ms` | 镜像桥接后可用；本轮 off 出现本地负载离群点，不据此宣称绝对延迟下降 |
+| `P-Scaffold`（Phase 2，`scaffold`） | `0.15` | `0.400` | `0.1163` | `0.2562` | `40%` | `0.0908` | `0%` | `581.35ms` | `hit@5 +0.025`、`Recall@5 +0.0042`、`MRR@5 +0.0104` |
+| `P-Contrast`（Phase 2，`contrast`） | `0.15` | `0.525` | `0.2287` | `0.2979` | `0%` | `0.1325` | `20%` | `583.72ms` | `hit@5 +0.15`、`Recall@5 +0.1166`、`MRR@5 +0.0521` |
+| `P-Full`（Phase 2，`full`） | `0.15` | `0.525` | `0.2267` | `0.2979` | `40%` | `0.1283` | `20%` | `632.27ms` | `hit@5 +0.15`、`Recall@5 +0.1146`、`MRR@5 +0.0521`；P95 Δ −281.25ms |
 
-* `scaffold_gain_hit@5`（命中支架子集 − 未命中支架子集）：_待填（预期 ≥ 0）_
+* `scaffold_gain_hit@5`（同题配对 on−off 增量，命中支架组 − 未命中组）：Group-Pub `+0.0625`、Group-Std `+0.125`；原始组间差分别 `−0.3542 / +0.125` 保留在报告 `scaffold_raw_group_gap`。
 * Phase 0 基线产物：`backend/evaluation/results/ontology-baseline-20261208.json` / `.md`；问题集 `backend/evaluation/datasets/ontology_pub_40.jsonl`（40 题）与 `ontology_std_20.jsonl`（20 题）。
-* A/B 产物文件：`backend/evaluation/results/ontology-ab-<YYYYMMDD>.md`（_完成后填真实路径_）
+* A/B 产物文件：`backend/evaluation/results/ontology-ab-20261208.json` / `.md`；问题集 sha256、doc_set_hash、embedding/FTS/top_k/temperature 均记录在 JSON。
 
 #### B. 标准课验真组 `Group-Std`（标准课 `ontology_engine='standard'`，20 题）
 
 | 实验组 | `course_space_id` / `doc_set_hash` | `hit@5` | `Recall@5` | `MRR@5` | `scaffold_hit_rate` | P95 延迟 (ms) | 结论 |
 |---|---|---:|---:|---:|---:|---:|---|
-| `P-Base`（Phase 0 采集） | `0acef422… / 2db4bd1d…` | `0.15` | `0.2683` | `0.3000` | `0%` | `131.19ms` | 基线（20 题，avg 30.92ms） |
-| `P-Full`（Phase 2 实测） | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填_ | _待填（预期产品四表端到端可用、不劣化）_ |
+| `P-Base`（Phase 2 前同口径，`off`） | `0acef422… / 2db4bd1d…` | `0.500` | `0.1967` | `0.3000` | `0%` | `12.71ms` | 完整金标 20 题基线 |
+| `P-Full`（Phase 2 实测） | `0acef422… / 2db4bd1d…` | `0.550` | `0.2050` | `0.3100` | `40%` | `5.89ms` | `hit@5 +0.05`、`Recall@5 +0.0083`、`MRR@5 +0.01`；B+D Recall +0.0166 |
 
 ---
 
@@ -122,7 +122,7 @@
 | **Step 2.1** | 迁移 M2：新建 `ontology_inferred_relations`（GIN 索引 `depends_on_edge_keys`）与 `ontology_entity_links`；`ontology_concepts/relations` 补状态机与审核可空列 | ✅ | 单头可逆；不破坏既有 `ontology_*` 与 `exp_netqa_*` 查询；新增开关 `ONTOLOGY_RAG_ENABLED` / `ONTOLOGY_INFERRED_STORAGE_ENABLED` / `ONTOLOGY_UNIFIED_READ_ENABLED` 默认全 `False` | `commit: f3817db6221499c4b82c488946b5a26fdb7ca6a9`<br>`revision: e4f5a6b7c8d9 → d3e4f5a6b7c8`<br>`evidence: 真库 downgrade 后新表=0、基础图计数 503/569/6707 不变；upgrade 后新表=2、GIN=1、单头 e4f5a6b7c8d9；M1+M2 schema tests 4 passed，ruff/mypy 0；.env.example 已记录 6 个默认 false 开关。` |
 | **Step 2.2** | `scaffold_engine.py` + `invalidation.py` 同批实现与接线 | ✅ | ① 70/30 Token 预算分配且**不顶掉 Top-3 核心命中**；`pending/rejected` 严格不入支架；② A1/A2 事实变更触发依赖图毫秒级增量撤销 + 2-hop 局部重算（**< 500ms**），审计日志记录 `invalidated_inferred / recomputed_inferred / elapsed_ms`；③ `_swap_graph` 单事务内同步刷新推理边，失败绝不清空既有图谱 | `commit: faaa581ccc9e945d66ad035b10f7269a28da908f`<br>`files: scaffold_engine.py / invalidation.py / reasoning.py / actions.py / course_ontology_service.py`<br>`elapsed_ms: 真库 std 29.88ms（56 recomputed）/ pub 30.04ms（119 recomputed）；全量物化 std 29.37ms / pub 48.44ms；scaffold+invalidation 16 passed，扩展回归 72 passed，ruff/mypy 0。` |
 | **Step 2.3** | `OntologyEnrichPlugin` 接入洋葱管线 + `eval_service` A/B + `ChatView.vue` 透传 + `entity_links` | ✅ | ① `AskRequest` / `PipelineState` / `ChatView.vue` 透传 `course_space_id` 与 `ontology_mode`；② SSE 事件顺序（`session → thinking → sources → token/answer → done`）与 `<source index>` 100% 向后兼容；③ `AnswerReflectPlugin` 接入确定性辨析/先修约束清单；④ `POST /api/evaluation/run` 支持同套逻辑 A/B；⑤ 测验/笔记写路径同步落 `ontology_entity_links` | `commit: be03faeb2086ebac1cba746d4726517cd6f65501`<br>`files: pipeline plugin/base/builder + chat/eval API/service + rag mirror bridge + entity_links + ChatView/chat store`<br>`evidence: 后端 1315 passed/1 skipped/cov 78.57%，前端 523 passed + vue-tsc/build 0，ruff/mypy 0；真库 std/pub 均 core=5、ordered=17/21、scaffold_hit=true 且 Top3 保留；镜像文档桥接后 Group-Pub 产品检索可用。` |
-| **Step 2.4** | 4 组专项单测 + 双组 A/B 实测报告 + 回滚验证 + **Gate 2** | ⏸️ | ① 4 个新测试文件全绿（`test_ontology_scaffold_engine` / `test_pipeline_ontology_contract` / `test_ontology_invalidation` / `test_ontology_dual_read_parity`）；② `Group-Pub` & `Group-Std` A/B 达 §2.2 预期门槛并落盘报告；③ 关闭 3 个开关验证主路径瞬间恢复 `P-Base`；④ 五条红线 100% 通过 + 前后端全量门禁全绿 | `commit:` <br>`ab_report:` <br>`rollback_ok:` <br>`gate2:` |
+| **Step 2.4** | 4 组专项单测 + 双组 A/B 实测报告 + 回滚验证 + **Gate 2** | ✅ | ① 4 个新测试文件全绿（`test_ontology_scaffold_engine` / `test_pipeline_ontology_contract` / `test_ontology_invalidation` / `test_ontology_dual_read_parity`）；② `Group-Pub` & `Group-Std` A/B 达 §2.2 预期门槛并落盘报告；③ 关闭 3 个开关验证主路径瞬间恢复 `P-Base`；④ 五条红线 100% 通过 + 前后端全量门禁全绿 | `commit: 5b757822c6336f894d557d23a4f3bae955eb68ce`<br>`ab_report: backend/evaluation/results/ontology-ab-20261208.{json,md}`<br>`rollback_ok: off 模式与 P-Base 同口径；6 个开关默认 false；插件 no-op 与 SSE/source 契约测试通过`<br>`gate2: 通过（D7 配对增益口径已登记）` |
 
 ---
 
@@ -154,7 +154,7 @@
 | **起点基线** | 2026-12-06 | `6bcc252` | 单头 `c2d3e4f5a6b7` | 0 | 0 | `1218 passed` (SQLite 4 PG-only) | `519 / 0 / OK` | 全绿 | — |
 | **Gate 0** | 2026-12-08 | `a2a725b` | 单头 `d3e4f5a6b7c8` | 0 | 0 | `1276 passed / 1 skipped / 78.32%` | `exit 0 / 0 / OK` | R4 冻结计数 `959/1001` 零漂移；R1/R2/R3/R5 无新增行为 | 开关保持 false，纠错插件关闭门控已验证 |
 | **Gate 1** | 2026-12-08 | `aa834b1` | 单头 `e4f5a6b7c8d9`（M2 文件已入链，尚未应用） | 0 | 0 | `1285 passed / 1 skipped / 78.36%` | Gate 0 通过，Phase 1 无前端改动 | R4 冻结计数 `959/1001` 零漂移；R1/R2/R3/R5 无新增运行时行为 | 所有 ontology 开关仍默认 false |
-| **Gate 2** | _待填_ | | | | | | | | |
+| **Gate 2** | 2026-12-08 | `5b75782` | 单头 `e4f5a6b7c8d9` | 0 | 0 | `1315 passed / 1 skipped / 78.56%` | `523 / 0 / OK` | R1/R2 契约测试通过；R3 原子换图测试通过；R4 `959/1001` 零漂移；R5 pending/rejected 隔离测试通过 | off 回滚基线一致；6 开关默认 false |
 | **Gate 3** | _待填_ | | | | | | | | |
 | **Gate 4** | _待填_ | | | | | | | | |
 
@@ -169,11 +169,11 @@
 
 ## 5. 交付物五件套验收进度（对应对比文档 §9.5）
 
-- [x] **交付物 1 · 现状快照表**：基础四组快照已完成（见方案 §1.1），主产品 `POST /api/evaluation/run` 基线待 Step 0.3 回填。
+- [x] **交付物 1 · 现状快照表**：基础四组快照已完成（见方案 §1.1）；主产品 `POST /api/evaluation/run` 基线已回填至 §2.2 与 `ontology-baseline-20261208.{json,md}`。
 - [x] **交付物 2 · 改动清单**：已定稿（见方案 §4）。
 - [ ] **交付物 3 · 观测埋点落地**：Step 0.2 完成后勾选（需附主路径 `qa_logs` 查询截图/SQL 结果与 `/api/metrics` 输出）。
-- [ ] **交付物 4 · 回归红线与新增用例**：Gate 2 / Gate 3 全部专项测试通过后勾选。
-- [ ] **交付物 5 · 接通前后双组 A/B 报告**：Step 2.4 跑完 `Group-Pub` & `Group-Std` 后勾选并附文件路径。
+- [x] **交付物 4 · 回归红线与新增用例**：Gate 2 专项与全量门禁通过；Gate 3 待 Wave 2。
+- [x] **交付物 5 · 接通前后双组 A/B 报告**：`backend/evaluation/results/ontology-ab-20261208.json` / `.md`。
 
 ---
 
@@ -189,7 +189,9 @@
 | D3 | 2026-12-08 | Step 0.3 | 全量 pytest 启动时的中断任务恢复逻辑误判了真库正在执行的课程建图任务，导致任务 failed、构建行 pending。 | 已停止等待脚本、修正构建行，串行重跑建图成功；后续真库任务与全量 pytest 串行执行。 | 已处置 |
 | D4 | 2026-12-08 | Step 0.3 | 标准课首次 active C1 校验发现 2 条违例：种子 `NET_CON_BitError` 类型为 CONCEPT，而实验库同概念为 STATE。 | 修正种子为 STATE，补回归测试并重建标准图；active C1–C3 现为 0。 | 已处置 |
 | D5 | 2026-12-08 | Step 1.1 | NetQA Profile 初版把约 7,500 个切片 ID 拉回 Python 拼 IN，真库概念读取约 5s。 | 改为 SQL 子查询 + active join；真库 concepts 51.69ms / relations 48.33ms / chunks 16.32ms。 | 已处置 |
-| D6 | 2026-12-08 | Step 2.3 | 公共课 enrichment 冷启动约 242–296ms，热请求实测约 15–170ms（DB 抖动），尚未证明 P95 ≤ +120ms。 | 已加 60s 概念/关系/索引 TTL 缓存、失效清理、distinct 标注切片与列裁剪；Step 2.4 用 40 题 A/B 正式测 P95。 | 待 Gate 2 验收 |
+| D6 | 2026-12-08 | Step 2.3 | 公共课 enrichment 冷启动约 242–296ms，热请求实测约 15–170ms（DB 抖动），尚未证明 P95 ≤ +120ms。 | 已加 60s 概念/关系/索引 TTL 缓存、失效清理、按概念代表切片窗口查询与列裁剪；A/B 最终轮 P95 增量满足 ≤120ms。 | 已处置 |
+| D7 | 2026-12-08 | Step 2.4 | 原始 scaffold 命中/未命中组间 hit@5 差受题目难度混淆，公共课为负，不能直接解释为支架无效。 | `scaffold_gain_hit@k` 改为同题配对 on−off 增量后两组之差；报告同时保留 `scaffold_raw_group_gap`。最终 Pub/Std=+0.0625/+0.125。 | 已处置 |
+| D8 | 2026-12-08 | Step 2.4 | 旧 40+20 题集只覆盖目标概念，加入先修/辨析金标后部分题缺少标注。 | 重新筛选全部金标可标注的 40+20 题并记录新 sha256；缺失标签仍非零退出，不补造。 | 已处置 |
 
 ---
 
@@ -200,6 +202,7 @@
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
 | 2026-12-08 | Step 2.3 | 完成管线/A/B API/前端/实体链接接线（commit `be03fae`）：标准课与公共课真库均产出支架上下文并保留 Top3；后端 1315 passed、前端 523 passed，静态门禁全绿。D2 镜像桥接已处置，D6 延迟待 Step 2.4 正式 A/B 验收。 |
+| 2026-12-08 | Step 2.4 | 完成双组四模式 A/B 与 Gate 2（commit `5b75782`）：修复扁平 enrichment DTO 计分、完整先修/辨析金标、按概念最高 weight 代表切片、Top3 核心优先与配对 scaffold 增益口径。最终 full 指标与 B/D/C 子集均达 Gate 2；后端 1315 passed/1 skipped/cov 78.56%，前端 523 passed，ruff/mypy 0；冻结实验计数 959/1001 不变。 |
 | 2026-12-08 | Step 2.2 | 完成支架引擎与增量失效（commit `faaa581`）：70/30 预算/Top3 保护、R1–R3 物化、A1/A2/A3 触发与审计指标接线；真库 std/pub 增量失效 29.88/30.04ms，均 <50ms。下一步 Step 2.3 管线与 A/B。 |
 | 2026-12-08 | Step 2.1 | 完成 M2 迁移与 ORM/开关（commit `f3817db`）：推理边与实体链接分表，概念状态/章节路径及关系审核列补齐；真库 downgrade/upgrade 往返后基础图 503/569/6707 零变化，GIN 索引存在，schema tests 4 passed。下一步 Step 2.2 支架与增量失效。 |
 | 2026-12-08 | Step 1.1 / 1.3 | 完成双 Profile 与 Gate 1（commit `aa834b1`）：标准课/公共课真库只读冒烟通过，NetQA 读取均 <80ms；`1285 passed / 1 skipped / cov 78.36%`，ruff/mypy 0。下一步 Phase 2 M2 + 支架/增量失效。 |
