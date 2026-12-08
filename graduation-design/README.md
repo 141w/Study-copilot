@@ -74,7 +74,7 @@
 | 43 | [43-THESIS-POLISH-PDF-REPORT-20261206.md](43-THESIS-POLISH-PDF-REPORT-20261206.md) | 论文润色候选与 PDF 导出记录（55 页） | 交付候选（人工终审后提交） |
 | 44 | [44-DEFENSE-QA-REHEARSAL-20261206.md](44-DEFENSE-QA-REHEARSAL-20261206.md) | 答辩 20+ 质询与追问链演练 | 现行（答辩准备） |
 | 45 | [45-GATE-REPORT-20261206.md](45-GATE-REPORT-20261206.md) | 全量质量门禁报告（pytest/ruff/mypy/vitest/vue-tsc/build） | 现行（实测） |
-| 46 | [46-KAITI-ANNOTATION-ANALYSIS-20261207.md](46-KAITI-ANNOTATION-ANALYSIS-20261207.md) | 开题报告 v2 批注分析 + v3 提交版：引号字体、去 [1]–[10]、蓝色转黑、去批注 | **v3 已生成（4页）** |
+| 46 | [46-KAITI-ANNOTATION-ANALYSIS-20261207.md](46-KAITI-ANNOTATION-ANALYSIS-20261207.md) | 开题报告 v2 批注分析 + v3 提交版 + **版式修正**：引号/引注/蓝色/批注/表格行高 | **v3 版式修正版（3页）** |
 | 47 | [47-THESIS-QUOTE-FONT-FIX-20261207.md](47-THESIS-QUOTE-FONT-FIX-20261207.md) | 论文正文引号字体修复记录（4 runs/8 pairs；PDF 55页） | 已完成 |
 
 ---
