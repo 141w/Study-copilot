@@ -15,12 +15,14 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from sqlalchemy import and_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.database import ExpNetqaActionLog, User
+from app.config import settings
+from app.db.database import CourseSpace, ExpNetqaActionLog, OntologyRelation, User
 from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
 from app.ontology.constraints import (
     RULE_VERSIONS,
@@ -34,6 +36,7 @@ from app.ontology.invalidation import (
     invalidate_relation_change,
     rebuild_scope_inferred_relations,
 )
+from app.ontology.policy import PolicyEngine
 
 
 class ActionError(Exception):
@@ -174,9 +177,13 @@ async def review_relation_action(
     db: AsyncSession,
     *,
     actor: User,
-    relation_id: str,
+    relation_id: str | None = None,
     action: str,
     note: str | None = None,
+    course_id: str | None = None,
+    source_id: str | None = None,
+    target_id: str | None = None,
+    relation_type: str | None = None,
 ) -> dict[str, Any]:
     if action not in ("approve", "reject", "defer"):
         await write_audit(
@@ -191,22 +198,64 @@ async def review_relation_action(
         )
         raise ActionError("非法审核动作（approve/reject/defer）")
 
-    rel = await db.get(ExpNetqaRelation, relation_id)
+    target_key = relation_id
+    resource: dict[str, Any]
+    rel: ExpNetqaRelation | OntologyRelation | None
+    if course_id is not None:
+        course = await db.get(CourseSpace, course_id)
+        resource = {"domain": "product_course", "course": course}
+        if course is None or None in (source_id, target_id, relation_type):
+            rel = None
+        else:
+            resource_key = f"{course_id}\0{source_id}\0{target_id}\0{relation_type}"
+            target_key = "course_relation:" + hashlib.sha256(resource_key.encode()).hexdigest()[:32]
+            rel = (
+                await db.execute(
+                    select(OntologyRelation).where(
+                        OntologyRelation.course_space_id == course_id,
+                        OntologyRelation.source_id == source_id,
+                        OntologyRelation.target_id == target_id,
+                        OntologyRelation.relation_type == relation_type,
+                    )
+                )
+            ).scalar_one_or_none()
+    else:
+        rel = await db.get(ExpNetqaRelation, relation_id) if relation_id else None
+        resource = {"domain": "netqa_exp"}
+
     if rel is None:
         await write_audit(
             db,
             actor=actor,
             action_type="ReviewRelationAction",
             target_type="relation",
-            target_id=relation_id,
+            target_id=target_key,
             payload={"action": action},
             validation_passed=False,
             error_msg="关系不存在",
         )
         return {"ok": False, "reason": "not_found"}
 
-    # 仅 approve 需要公理护栏；reject/defer 不改变活跃图
-    if action == "approve":
+    if settings.ontology_object_policy_enabled:
+        decision = PolicyEngine.require(actor, "ReviewRelationAction", resource)
+        if not decision.allowed:
+            await write_audit(
+                db,
+                actor=actor,
+                action_type="ReviewRelationAction",
+                target_type="relation",
+                target_id=target_key,
+                payload={"action": action, "policy_id": decision.policy_id},
+                validation_passed=False,
+                error_msg=decision.reason,
+            )
+            raise ActionError(decision.reason, reason="policy_denied")
+
+    domain = "product_course" if course_id is not None else "netqa_exp"
+    scope_id = course_id or "netqa_v2_ed8"
+
+    # 实验侧 approve 需要公理护栏；产品侧关系已通过构建期 CQ 校验。
+    if action == "approve" and course_id is None:
         err = await check_c1(db, rel.relation_type, rel.target_id)
         if err is None:
             err = await check_c3(db, rel.source_id, rel.target_id, candidate_type=rel.relation_type)
@@ -227,7 +276,7 @@ async def review_relation_action(
                 actor=actor,
                 action_type="ReviewRelationAction",
                 target_type="relation",
-                target_id=relation_id,
+                target_id=target_key,
                 payload={"action": action},
                 validation_passed=False,
                 error_msg=err,
@@ -244,8 +293,8 @@ async def review_relation_action(
         rel.llm_reason = ((rel.llm_reason or "") + "\n[人工终审:" + action + "] " + note).strip()
     invalidation_stats = await invalidate_relation_change(
         db,
-        domain="netqa_exp",
-        scope_id="netqa_v2_ed8",
+        domain=domain,
+        scope_id=scope_id,
         relation={
             "source_id": rel.source_id,
             "target_id": rel.target_id,
@@ -266,11 +315,11 @@ async def review_relation_action(
         actor=actor,
         action_type="ReviewRelationAction",
         target_type="relation",
-        target_id=relation_id,
+        target_id=target_key,
         payload={"action": action, "new_status": new_status, **invalidation_stats},
         validation_passed=True,
     )
-    return {"ok": True, "id": relation_id, "action": action, "new_status": new_status}
+    return {"ok": True, "id": target_key, "action": action, "new_status": new_status}
 
 
 # ── A2 · CurateConceptAction ──────────────────────────────────────────────

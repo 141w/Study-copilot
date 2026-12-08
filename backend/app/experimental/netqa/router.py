@@ -25,9 +25,11 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user, require_teacher
+from app.config import settings
 from app.core.llm import LLM
-from app.db import User
+from app.db import User, get_db
 from app.db.database import AsyncSessionLocal
+from app.experimental.netqa import actions as netqa_actions
 from app.experimental.netqa import qa_log
 from app.experimental.netqa import service as netqa_service
 from app.experimental.netqa.gen_eval import G3P_REQUIREMENTS
@@ -673,14 +675,29 @@ async def review_relation(
     relation_id: str,
     body: ReviewAction,
     current_user: User = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Tab 2 一键终审：approve / reject / defer（教师专属写操作）。
 
     审核后概念索引会失效，新 active 的边下一次检索即生效。
     """
-    async with AsyncSessionLocal() as s:
+    if settings.ontology_object_policy_enabled:
+        try:
+            res = await netqa_actions.review_relation_action(
+                db,
+                actor=current_user,
+                relation_id=relation_id,
+                action=body.action,
+                note=body.note,
+            )
+        except netqa_actions.ActionError as exc:
+            raise HTTPException(
+                status_code=403 if exc.reason == "policy_denied" else 422,
+                detail=exc.message,
+            ) from exc
+    else:
         res = await netqa_service.review_relation(
-            s,
+            db,
             relation_id,
             action=body.action,
             reviewer_id=current_user.id,

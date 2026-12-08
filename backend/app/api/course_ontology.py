@@ -14,13 +14,15 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user
+from app.config import settings
 from app.core.task_worker import enqueue
-from app.db import User, get_db
+from app.db import CourseSpace, User, get_db
+from app.experimental.netqa import actions as netqa_actions
 from app.services import course_ontology_service, task_service
 
 logger = logging.getLogger(__name__)
@@ -92,6 +94,14 @@ class RelationListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class RelationReviewRequest(BaseModel):
+    source_id: str = Field(..., min_length=1, max_length=64)
+    target_id: str = Field(..., min_length=1, max_length=64)
+    relation_type: str = Field(..., min_length=1, max_length=32)
+    action: str = Field(..., pattern="^(approve|reject|defer)$")
+    note: str | None = Field(None, max_length=2000)
 
 
 class SubgraphNodeItem(BaseModel):
@@ -235,6 +245,44 @@ async def list_ontology_relations(
         limit=limit,
         offset=offset,
     )
+
+
+@router.patch("/courses/{course_id}/ontology/relations/review")
+async def review_ontology_relation(
+    course_id: str,
+    body: RelationReviewRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """审核课程关系；开关开启时由对象级策略决定 owner/teacher 权限。"""
+    course = await db.get(CourseSpace, course_id)
+    if course is None:
+        raise HTTPException(status_code=404, detail="课程不存在")
+    if not settings.ontology_object_policy_enabled:
+        if course.is_public_course:
+            if current_user.role != "teacher":
+                raise HTTPException(status_code=403, detail="公开课程关系仅教师可审核")
+        else:
+            await course_ontology_service.require_course(db, current_user, course_id)
+    try:
+        result = await netqa_actions.review_relation_action(
+            db,
+            actor=current_user,
+            action=body.action,
+            note=body.note,
+            course_id=course_id,
+            source_id=body.source_id,
+            target_id=body.target_id,
+            relation_type=body.relation_type,
+        )
+    except netqa_actions.ActionError as exc:
+        raise HTTPException(
+            status_code=403 if exc.reason == "policy_denied" else 422,
+            detail=exc.message,
+        ) from exc
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail="关系不存在")
+    return result
 
 
 @router.get("/courses/{course_id}/ontology/subgraph", response_model=SubgraphResponse)

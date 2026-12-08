@@ -54,6 +54,11 @@ class TboxReview(BaseModel):
     action: str = Field(..., pattern="^(approve|reject|defer)$")
 
 
+class RelationReview(BaseModel):
+    action: str = Field(..., pattern="^(approve|reject|defer)$")
+    note: str | None = Field(None, max_length=2000)
+
+
 class ConceptCurate(BaseModel):
     concept_type: str | None = None
     aliases: list[str] | None = None
@@ -191,6 +196,34 @@ async def review_tbox(
         validation_passed=True,
     )
     return res
+
+
+# ── T1 关系审核（A1）────────────────────────────────────────────────────
+
+
+@router.patch("/relations/{relation_id}/review")
+async def review_relation(
+    relation_id: str,
+    body: RelationReview,
+    current_user: User = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        result = await netqa_actions.review_relation_action(
+            db,
+            actor=current_user,
+            relation_id=relation_id,
+            action=body.action,
+            note=body.note,
+        )
+    except netqa_actions.ActionError as exc:
+        raise HTTPException(
+            status_code=403 if exc.reason == "policy_denied" else 422,
+            detail=exc.message,
+        ) from exc
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail="关系不存在")
+    return result
 
 
 # ── T1 概念治理（A2）────────────────────────────────────────────────────
