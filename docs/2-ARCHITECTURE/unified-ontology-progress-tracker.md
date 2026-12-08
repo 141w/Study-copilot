@@ -9,7 +9,7 @@
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
 | **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**1 / 10**（10%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
+| **总体进度** | Wave 1 核心必做：**2 / 10**（20%）｜Wave 2 推荐衔接：**0 / 4**（0%）｜Wave 3 远期可选：**0 / 3**（0%） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -35,7 +35,7 @@
 | 波次 / 阶段 | 任务数 | 已完成 | 状态 | 本阶段核心预期效果 | 当前实测状态 |
 |---|---:|---:|---|---|---|
 | **准备期** | 3 | 3 | ✅ | 独立分支就绪、PG 5432 与后端 8000 可达、Alembic 单头确认 | 分支从 `6bcc252` 创建；PG OPEN；`alembic heads/current` 均仅 `c2d3e4f5a6b7`；`/health` 为 `healthy / fts_config=zh / database=ok` |
-| **Wave 1 · Phase 0**（基线与观测） | 3 | 1 | 🔄 | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 待执行 |
+| **Wave 1 · Phase 0**（基线与观测） | 3 | 2 | 🔄 | 主产品 `/api/chat/ask` 100% 落 `qa_logs`；`/api/metrics` 出现本体计数器；`Group-Pub` & `Group-Std` 双组 `P-Base` 基线 JSON 落盘；`CorrectiveGradePlugin` 遵守关闭开关 | 待执行 |
 | **Wave 1 · Phase 1**（最小元模型内核） | 3 | 0 | ⏸️ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 待执行 |
 | **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 0 | ⏸️ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 待执行 |
 | **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 0 | ⏸️ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | 待执行（Wave 1 后衔接） |
@@ -51,7 +51,7 @@
 |---|---|---|---|---|
 | 标准课产品四表 `ontology_builds / concepts / relations / chunk_concepts` | `0 / 0 / 0 / 0` | _待填（建图后非零）_ | _待填_ | 至少 1 门标准课 `succeeded`，四表均有真实数据且 `C1–C3 = 0` |
 | 实验侧冻结保护 `exp_netqa_concepts(active) / relations(active) / CQ / C1–C3` | `959 / 1,001 / 20-20 / 0` | _待核对（应零变化）_ | _待核对（应零变化）_ | **严格零漂移**（红线 4） |
-| 主产品 `qa_logs` (`entry_channel='product_chat'`) | `0` 行（未埋点） | _待填（>0，写入率 100%）_ | _待填（含 `scaffold_concept_ids`）_ | 主路径每次问答 100% 落库，失败不阻断回答 |
+| 主产品 `qa_logs` (`entry_channel='product_chat'`) | `0` 行（未埋点） | 真库冒烟非流式/流式各 1 行（2/2 写入，`hit_chunk_count=1`，测试用户与日志已清理） | _待填（含 `scaffold_concept_ids`）_ | 主路径每次问答 100% 落库，失败不阻断回答 |
 | 主产品先修支架命中率 (`rag_scaffold_hit_rate`) | `0%`（未接线） | `0%`（开关关） | _待填_ | **≥ 30%**（在计网课程问题集上） |
 | 推理边增量失效耗时（单边 A1/A2 变更） | 无（仅全图 `doc_set_hash`） | 无 | _待填（ms）_ | **< 500 ms**，且受影响下游推导边 100% 撤销/重算 |
 | Neo4j 同步滞后 (`ontology_neo4j_lag`，Phase 3) | 无观测 | — | — | 正常为 `0`，断连恢复后 Outbox 自动追平至 `0` |
@@ -99,7 +99,7 @@
 | 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
 |---|---|---|---|---|
 | **Step 0.1** | 迁移 M1：`exp_netqa_qa_logs` 增可空列 `entry_channel`、`ontology_profile`、`hit_chunk_count` | ✅ | `alembic upgrade head` 与 `downgrade -1` 均可逆；`alembic heads` 仅 1 头；既有 105 行历史日志保持 `entry_channel='netqa_ask'` 零丢失 | `commit: d0f379f2fece1dabef964f45448d2c17189694cd`<br>`revision: d3e4f5a6b7c8 → c2d3e4f5a6b7`<br>`evidence: 2026-12-08 真库 downgrade 后 total=105/新增列=0；upgrade 后 total=105、entry_channel=netqa_ask 105 行、hit_chunk_count=0 105 行、新增列=3；alembic heads 仅 d3e4f5a6b7c8。pytest 8 passed，ruff 0。` |
-| **Step 0.2** | 主链路埋点 + `CorrectiveGradePlugin` 开关止血 | ⏸️ | ① `ask_question` / `ask_question_stream` 每次问答自动写 1 行 `entry_channel='product_chat'`（失败仅 warning 不阻断回答）；② `GET /api/metrics` 返回新增 `ontology_*` 计数器；③ `CORRECTIVE_RETRIEVAL_ENABLED=false` 时 `CorrectiveGradePlugin` 直接跳过 `retrieval_grader.grade` 仅关闭检索窗口 | `commit:` <br>`files:` <br>`evidence:` |
+| **Step 0.2** | 主链路埋点 + `CorrectiveGradePlugin` 开关止血 | ✅ | ① `ask_question` / `ask_question_stream` 每次问答自动写 1 行 `entry_channel='product_chat'`（失败仅 warning 不阻断回答）；② `GET /api/metrics` 返回新增 `ontology_*` 计数器；③ `CORRECTIVE_RETRIEVAL_ENABLED=false` 时 `CorrectiveGradePlugin` 直接跳过 `retrieval_grader.grade` 仅关闭检索窗口 | `commit: 1fc02048e00851b2164def579954ca5cf3cedb89`<br>`files: chat_service.py / qa_log.py / metrics_counters.py / corrective_grade.py + 3 个测试文件`<br>`evidence: 定向回归 49 passed，metrics/observability 11 passed；全仓 ruff 0，mypy 145 files 0。真库 PostgreSQL 非流式+流式冒烟 2/2 落库（entry_channel=product_chat、hit_chunk_count=1、latency_ms=72/7），测试数据已清理；重启后真实 GET /api/metrics 返回 6 个 ontology_* 计数器且均为 0。` |
 | **Step 0.3** | 双组基线建图与快照采集脚本 + **Gate 0** | ⏸️ | ① 1 门标准课完成 `course_ontology_build`（`ontology_builds.status='succeeded'`，记录概念/关系/覆盖率/CQ）；② `backend/scripts/snapshot_ontology_baseline.py` 产出 `Group-Pub` & `Group-Std` 的 `P-Base` JSON 快照并回填 §2.2；③ `ruff=0` / `mypy=0` / `pytest` 回归全绿 | `commit:` <br>`snapshot:` <br>`gate0:` |
 
 ---
@@ -183,6 +183,7 @@
 | # | 日期 | 涉及步骤 | 偏差 / 问题描述 | 临时处置或待决选项 | 审阅结论 |
 |---|---|---|---|---|---|
 | D0 | 2026-12-08 | 方案初始化 | （示例行，开始执行后可替换）真库 `ontology_*` 起始为 0 行，已通过双组对照 `Group-Pub + Group-Std` 化解 | 按方案 §0 拍板 2 执行 | 已确认 |
+| D1 | 2026-12-08 | Step 0.2 | 为保证“100% 落库”，主产品 QA 日志采用请求 session 收尾处 await 提交，而非 fire-and-forget `create_task`；失败仍只 warning。`hit_chunk_count` 当前记录暴露给前端的 sources 数（最多 10），不是原始召回总数。 | Phase 0 先建立可证观测基线；Phase 2 接管线时透传原始检索计数并评估是否迁入独立 session/持久队列。 | 待审阅 |
 
 ---
 
@@ -192,6 +193,7 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
+| 2026-12-08 | Step 0.2 | 完成主产品 QA 埋点、6 个本体计数器零值暴露与纠错插件开关门控（commit `1fc0204`）：定向 49+11 passed、ruff 0、mypy 0；真库非流式/流式 2/2 落库，真实 `/api/metrics` 返回 6 个 `ontology_*`。D1 记录遥测提交与 hit 口径权衡。下一步 Step 0.3 双组基线。 |
 | 2026-12-08 | Step 0.1 | 完成 M1 可逆迁移 `d3e4f5a6b7c8`（commit `d0f379f`）：真库 downgrade/upgrade 往返后 105 行历史日志完整保留，升级后全部为 `entry_channel=netqa_ask`；新增 ORM 字段与迁移回归测试，`8 passed / ruff 0`。下一步 Step 0.2。 |
 | 2026-12-08 | 准备期 | 完成 Prep-1～3：从 `6bcc252` 创建 `feat/unified-ontology-wave1`；PG 5432 在线；`alembic heads/current` 单头 `c2d3e4f5a6b7`；后端 8000 健康检查 `healthy / fts_config=zh / database=ok`。下一步 Step 0.1。 |
 | 2026-12-08 | 初始化 | 方案定稿 `Approved v1.1`（锁定方案 A + 双组对照 `Group-Pub/Group-Std`），建立本实际进度跟踪表并录入 2026-12-08 本地 PG 起点快照，待开始 Prep-1 与 Step 0.1。 |
