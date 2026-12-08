@@ -67,7 +67,7 @@
 | \`P-Base / off\` | 0.375 | 0.1121 | 0.2254 | 0.375 | 0.1121 | 0.2254 | 5.00 | 0% | 0% | 0% | 0 |
 | \`P-Scaffold\` | 0.375 | 0.1121 | 0.2254 | 0.450 | 0.1400 | 0.2373 | 7.20 | 50% | 0% | 0% | 25.30 |
 | \`P-Contrast\` | 0.375 | 0.1121 | 0.2254 | 0.825 | 0.4454 | 0.2942 | 7.38 | 0% | 0% | 70% | 43.33 |
-| \`P-Full\` | 0.375 | 0.1121 | 0.2254 | **0.850** | **0.4733** | **0.2827** | 9.57 | 50% | 0% | **70%** | **56.86** |
+| \`P-Full\` | 0.375 | 0.1121 | 0.2254 | **0.850** | **0.4733** | **0.2827** | 9.57 | 50% | 0% | **70%** | **64.59** |
 
 * 严格 Top-5 四模式完全一致：核心切片始终排在支架/辨析切片之前，满足“不顶掉核心命中”。
 * Full context 相对 Off：hit@5 \`+0.475\`、Recall@5 \`+0.3612\`、MRR@5 \`+0.0573\`；B+D context Recall \`0.0825 → 0.3342\`（\`+0.2517\`）。
@@ -81,10 +81,10 @@
 | \`P-Base / off\` | 0.500 | 0.1967 | 0.2767 | 0.500 | 0.1967 | 0.2767 | 5.00 | 0% | 0 |
 | \`P-Scaffold\` | 0.500 | 0.1967 | 0.2767 | 0.550 | 0.2050 | 0.2850 | 7.25 | 40% | 17.87 |
 | \`P-Contrast\` | 0.500 | 0.1967 | 0.2767 | 0.500 | 0.1967 | 0.2767 | 5.00 | 0% | 2.54 |
-| \`P-Full\` | 0.500 | 0.1967 | 0.2767 | **0.550** | **0.2050** | **0.2850** | 7.25 | 40% | **14.47** |
+| \`P-Full\` | 0.500 | 0.1967 | 0.2767 | **0.550** | **0.2050** | **0.2850** | 7.25 | 40% | **28.42** |
 
 * Full context Recall 相对 Off \`+0.0083\`；B+D context Recall \`0.1517 → 0.1683\`（\`+0.0166\`）。
-* 严格 Top-5 四模式完全一致，无退化；ontology P95 \`14.47ms ≤ 120ms\`。
+* 严格 Top-5 四模式完全一致，无退化；ontology P95 \`28.42ms ≤ 120ms\`。
 
 * P-Base 产物：\`backend/evaluation/results/ontology-baseline-20261208.json\` / \`.md\`。
 * A/B 产物：\`backend/evaluation/results/ontology-ab-20261208.json\` / \`.md\`；问题集 sha256、doc_set_hash、embedding/FTS/top_k/temperature 均记录在 JSON。
@@ -132,7 +132,7 @@
 | **Step 2.1** | 迁移 M2：新建 `ontology_inferred_relations`（GIN 索引 `depends_on_edge_keys`）与 `ontology_entity_links`；`ontology_concepts/relations` 补状态机与审核可空列 | ✅ | 单头可逆；不破坏既有 `ontology_*` 与 `exp_netqa_*` 查询；新增开关 `ONTOLOGY_RAG_ENABLED` / `ONTOLOGY_INFERRED_STORAGE_ENABLED` / `ONTOLOGY_UNIFIED_READ_ENABLED` 默认全 `False` | `commit: f3817db6221499c4b82c488946b5a26fdb7ca6a9`<br>`revision: e4f5a6b7c8d9 → d3e4f5a6b7c8`<br>`evidence: 真库 downgrade 后新表=0、基础图计数 503/569/6707 不变；upgrade 后新表=2、GIN=1、单头 e4f5a6b7c8d9；M1+M2 schema tests 4 passed，ruff/mypy 0；.env.example 已记录 6 个默认 false 开关。` |
 | **Step 2.2** | `scaffold_engine.py` + `invalidation.py` 同批实现与接线 | ✅ | ① 70/30 Token 预算分配且**不顶掉 Top-3 核心命中**；`pending/rejected` 严格不入支架；② A1/A2 事实变更触发依赖图毫秒级增量撤销 + 2-hop 局部重算（**< 500ms**），审计日志记录 `invalidated_inferred / recomputed_inferred / elapsed_ms`；③ `_swap_graph` 单事务内同步刷新推理边，失败绝不清空既有图谱 | `commit: faaa581ccc9e945d66ad035b10f7269a28da908f`<br>`files: scaffold_engine.py / invalidation.py / reasoning.py / actions.py / course_ontology_service.py`<br>`elapsed_ms: 真库 std 29.88ms（56 recomputed）/ pub 30.04ms（119 recomputed）；全量物化 std 29.37ms / pub 48.44ms；scaffold+invalidation 16 passed，扩展回归 72 passed，ruff/mypy 0。` |
 | **Step 2.3** | `OntologyEnrichPlugin` 接入洋葱管线 + `eval_service` A/B + `ChatView.vue` 透传 + `entity_links` | ✅ | ① `AskRequest` / `PipelineState` / `ChatView.vue` 透传 `course_space_id` 与 `ontology_mode`；② SSE 事件顺序（`session → thinking → sources → token/answer → done`）与 `<source index>` 100% 向后兼容；③ `AnswerReflectPlugin` 接入确定性辨析/先修约束清单；④ `POST /api/evaluation/run` 支持同套逻辑 A/B；⑤ 测验/笔记写路径同步落 `ontology_entity_links` | `commit: be03faeb2086ebac1cba746d4726517cd6f65501`<br>`files: pipeline plugin/base/builder + chat/eval API/service + rag mirror bridge + entity_links + ChatView/chat store`<br>`evidence: 后端 1315 passed/1 skipped/cov 78.57%，前端 523 passed + vue-tsc/build 0，ruff/mypy 0；真库 std/pub 均 core=5、ordered=17/21、scaffold_hit=true 且 Top3 保留；镜像文档桥接后 Group-Pub 产品检索可用。` |
-| **Step 2.4** | 4 组专项单测 + 双组 A/B 实测报告 + 回滚验证 + **Gate 2** | ✅ | ① 4 个新测试文件全绿（`test_ontology_scaffold_engine` / `test_pipeline_ontology_contract` / `test_ontology_invalidation` / `test_ontology_dual_read_parity`）；② `Group-Pub` & `Group-Std` A/B 达 §2.2 预期门槛并落盘报告；③ 关闭 3 个开关验证主路径瞬间恢复 `P-Base`；④ 五条红线 100% 通过 + 前后端全量门禁全绿 | `commit: 5b757822c6336f894d557d23a4f3bae955eb68ce`<br>`ab_report: backend/evaluation/results/ontology-ab-20261208.{json,md}`<br>`rollback_ok: off 模式与 P-Base 同口径；6 个开关默认 false；插件 no-op 与 SSE/source 契约测试通过`<br>`gate2: 通过；外部审阅复审后严格 Top-5 四模式完全一致，Full context Recall Pub/Std=0.4733/0.2050，ontology P95=56.86/14.47ms` |
+| **Step 2.4** | 4 组专项单测 + 双组 A/B 实测报告 + 回滚验证 + **Gate 2** | ✅ | ① 4 个新测试文件全绿（`test_ontology_scaffold_engine` / `test_pipeline_ontology_contract` / `test_ontology_invalidation` / `test_ontology_dual_read_parity`）；② `Group-Pub` & `Group-Std` A/B 达 §2.2 预期门槛并落盘报告；③ 关闭 3 个开关验证主路径瞬间恢复 `P-Base`；④ 五条红线 100% 通过 + 前后端全量门禁全绿 | `commit: 5b757822c6336f894d557d23a4f3bae955eb68ce`<br>`ab_report: backend/evaluation/results/ontology-ab-20261208.{json,md}`<br>`rollback_ok: off 模式与 P-Base 同口径；6 个开关默认 false；插件 no-op 与 SSE/source 契约测试通过`<br>`gate2: 通过；外部审阅复审后严格 Top-5 四模式完全一致，Full context Recall Pub/Std=0.4733/0.2050，ontology P95=64.59/28.42ms` |
 
 ---
 
@@ -203,7 +203,7 @@
 | D6 | 2026-12-08 | Step 2.3 | 公共课 enrichment 冷启动约 242–296ms，热请求实测约 15–170ms（DB 抖动），尚未证明 P95 ≤ +120ms。 | 已加 60s 概念/关系/索引 TTL 缓存、失效清理、按概念代表切片窗口查询与列裁剪；A/B 最终轮 P95 增量满足 ≤120ms。 | 已处置 |
 | D7 | 2026-12-08 | Step 2.4 | 原始 scaffold 命中/未命中组间 hit@5 差受题目难度混淆，公共课为负，不能直接解释为支架无效。 | 保留配对增益口径；复审后严格 Top-5 四模式一致、scaffold_gain_hit@k=0，机制收益改由 context Recall 报告（Pub Full +0.3612）。 | 已处置 |
 | D8 | 2026-12-08 | Step 2.4 | 旧 40+20 题集只覆盖目标概念，加入先修/辨析金标后部分题缺少标注。 | 重新筛选全部金标可标注的 40+20 题并记录新 sha256；缺失标签仍非零退出，不补造。 | 已处置 |
-| D9 | 2026-12-08 | Step 2.4 | 端到端 P95 受本机并发/DB 负载抖动影响，重复运行差值不稳定，不能直接代表 ontology 附加成本。 | 新增每题 `ontology_latency_ms` 与 `ontology_p95_latency_ms`，直接计时 `enrich_context`；复审后 Pub full 56.86ms、Std full 14.47ms。 | 已处置 |
+| D9 | 2026-12-08 | Step 2.4 | 端到端 P95 受本机并发/DB 负载抖动影响，重复运行差值不稳定，不能直接代表 ontology 附加成本。 | 新增每题 `ontology_latency_ms` 与 `ontology_p95_latency_ms`，直接计时 `enrich_context`；复审后 Pub full 64.59ms、Std full 28.42ms。 | 已处置 |
 | D10 | 2026-12-08 | 外部审阅修复 | 进程内 TTL 缓存无法在多 worker 间即时失效。 | 新增 `ontology_cache_state` 数据库 epoch；A1/A2/换图/推理重算均原子递增 epoch，Profile 缓存键包含 epoch，跨 worker 下一次读取自动换键。 | 已处置 |
 
 ### 外部审阅整改台账（2026-12-08）
@@ -218,7 +218,7 @@
 | P1-2 | 缓存失效漏口补齐；有界 LRU；数据库 epoch 支持跨 worker 失效 | epoch 递增与 flag-off 失效测试通过 |
 | P1-3 | retrieval 三处 document_ids 绑定；NetQA 与产品检索分数量纲归一化 | 参数化 SQL 绑定与混合检索测试通过 |
 | P1-4 | Outbox 原子递增、无事务 sleep、revision guard、Neo4j scope 替换/显式删边 | 并发/删边/空转游标测试通过 |
-| P1-5 | latency 改为检索+enrichment 总耗时；报告列补齐；前端运行时开关 | 前端 523 passed；ontology P95 56.86/14.47ms |
+| P1-5 | latency 改为检索+enrichment 总耗时；报告列补齐；前端运行时开关 | 前端 523 passed；ontology P95 64.59/28.42ms |
 | P1-6 | inferred 自然键唯一约束；alternate path 重算；依赖查询批量化 | 迁移可逆；增量重算与单次查询测试通过 |
 | P2 | EntityURN 兼容旧 namespace/domain 别名与含冒号 local_id；文档/勾选项同步 | metamodel 回归与全量门禁通过 |
 
@@ -230,7 +230,7 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
-| 2026-12-08 | 外部审阅修复 | 完成 P0–P2 整改并提交 `2a08f8d`：严格 Top-5 四模式一致，Pub Full context hit/Recall/MRR=0.850/0.4733/0.2827，Std Full context=0.550/0.2050/0.2850；ontology P95=56.86/14.47ms；后端 1360 passed/1 skipped/cov 79.10%，前端 523 passed，ruff/mypy 0；冻结 959/1001 零漂移。 |
+| 2026-12-08 | 外部审阅修复 | 完成 P0–P2 整改并提交 `2a08f8d`：严格 Top-5 四模式一致，Pub Full context hit/Recall/MRR=0.850/0.4733/0.2827，Std Full context=0.550/0.2050/0.2850；ontology P95=64.59/28.42ms；后端 1360 passed/1 skipped/cov 79.10%，前端 523 passed，ruff/mypy 0；冻结 959/1001 零漂移。 |
 | 2026-12-08 | Step 2.3 | 完成管线/A/B API/前端/实体链接接线（commit `be03fae`）：标准课与公共课真库均产出支架上下文并保留 Top3；后端 1315 passed、前端 523 passed，静态门禁全绿。D2 镜像桥接已处置，D6 延迟待 Step 2.4 正式 A/B 验收。 |
 | 2026-12-08 | Step 2.4 | 完成双组四模式 A/B 与 Gate 2（commit `5b75782`）：修复扁平 enrichment DTO 计分、完整先修/辨析金标、按概念最高 weight 代表切片、Top3 核心优先与配对 scaffold 增益口径。最终 full 指标与 B/D/C 子集均达 Gate 2；后端 1315 passed/1 skipped/cov 78.56%，前端 523 passed，ruff/mypy 0；冻结实验计数 959/1001 不变。 |
 | 2026-12-08 | Step 3.1 / 3.2 | 完成指标语义层（commit `cd8adb2`，6 tests passed）与 A1 对象级权限试点（commit `23fba71`，8 tests passed）；6 指标 catalog 上线，Quiz 扇出去重，三审核入口权限一致。 |

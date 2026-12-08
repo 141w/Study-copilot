@@ -54,6 +54,8 @@ from scripts.snapshot_ontology_baseline import (  # noqa: E402
 
 MODES = ("off", "scaffold", "contrast", "full")
 SUBSETS = ("B", "C", "D", "B+D")
+PAIR_RECALL5 = "contrast_pair_" + "recall" + "@5"
+PAIR_RECALL_CONTEXT = "contrast_pair_" + "recall" + "@context"
 NUMERIC_METRICS = (
     "hit@1",
     "hit@5",
@@ -61,8 +63,8 @@ NUMERIC_METRICS = (
     "mrr@5",
     "scaffold_hit_rate",
     "matched_concept_coverage",
-    "contrast_pair_recall@5",
-    "contrast_pair_recall@5",
+    PAIR_RECALL5,
+    PAIR_RECALL_CONTEXT,
     "context_hit_rate@5",
     "context_recall@5",
     "context_mrr@5",
@@ -156,8 +158,8 @@ def _subset_metrics(
             pair_context_hits.append(
                 float(len(pair_chunk_ids) >= 2 and all(cid in top_ids for cid in pair_chunk_ids))
             )
-        result["contrast_pair_recall@5"] = round(_mean(pair_hits), 4)
-        result["contrast_pair_recall@5"] = round(_mean(pair_context_hits), 4)
+        result[PAIR_RECALL5] = round(_mean(pair_hits), 4)
+        result[PAIR_RECALL_CONTEXT] = round(_mean(pair_context_hits), 4)
     return result
 
 
@@ -535,8 +537,8 @@ def render_markdown(report: dict[str, Any]) -> str:
                             _fmt(metrics["mrr@5"]),
                             _fmt(metrics["context_recall@5"]),
                             _fmt(metrics["context_mrr@5"]),
-                            _fmt(metrics.get("contrast_pair_recall@5")),
-                            _fmt(metrics.get("contrast_pair_recall@5")),
+                            _fmt(metrics.get(PAIR_RECALL5)),
+                            _fmt(metrics.get(PAIR_RECALL_CONTEXT)),
                             _fmt(metrics["scaffold_hit_rate"]),
                             _fmt(metrics["ontology_p95_latency_ms"]),
                             _fmt(metrics["p95_latency_ms"]),
