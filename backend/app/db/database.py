@@ -684,6 +684,8 @@ class OntologyConcept(Base):
     name: Mapped[str] = mapped_column(String(128))
     # CONCEPT / ALGORITHM / HARDWARE / DATASTRUCTURE / STATE
     concept_type: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
+    section_path: Mapped[str | None] = mapped_column(String(128), nullable=True)
     aliases: Mapped[list] = mapped_column(JSON, default=list)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     # 该课程内命中切片数（冗余，顶栏指标与列表排序用，避免每次聚合）
@@ -720,6 +722,64 @@ class OntologyRelation(Base):
     confidence: Mapped[float] = mapped_column(Float, default=0.0)
     signal: Mapped[str] = mapped_column(String(96), default="")
     evidence_chunk_ids: Mapped[list] = mapped_column(JSON, default=list)
+    llm_verdict: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    llm_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence_quote: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
+
+class OntologyInferredRelation(Base):
+    """Derived ontology edge, physically separated from asserted relations."""
+
+    __tablename__ = "ontology_inferred_relations"
+    __table_args__ = (
+        Index("ix_ontology_inferred_scope_status", "scope_id", "status"),
+        Index("ix_ontology_inferred_source_build", "source_build_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    domain: Mapped[str] = mapped_column(String(32))
+    scope_id: Mapped[str] = mapped_column(String(64))
+    source_id: Mapped[str] = mapped_column(String(64))
+    target_id: Mapped[str] = mapped_column(String(64))
+    relation_type: Mapped[str] = mapped_column(String(32))
+    rule_code: Mapped[str] = mapped_column(String(8))
+    rule_version: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), default="inferred", server_default="inferred")
+    confidence: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    depends_on_edge_keys: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    source_build_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+    invalidated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class OntologyEntityLink(Base):
+    """Polymorphic asset-to-concept link for quizzes, notes, messages and wiki pages."""
+
+    __tablename__ = "ontology_entity_links"
+    __table_args__ = (
+        UniqueConstraint(
+            "scope_id",
+            "asset_type",
+            "asset_id",
+            "concept_id",
+            name="uq_ontology_entity_links_asset_concept",
+        ),
+        Index("ix_ontology_entity_links_scope_asset", "scope_id", "asset_type", "asset_id"),
+        Index("ix_ontology_entity_links_concept", "scope_id", "concept_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    domain: Mapped[str] = mapped_column(String(32))
+    scope_id: Mapped[str] = mapped_column(String(64))
+    asset_type: Mapped[str] = mapped_column(String(32))
+    asset_id: Mapped[str] = mapped_column(String(64))
+    concept_id: Mapped[str] = mapped_column(String(64))
+    confidence: Mapped[float] = mapped_column(Float, default=1.0, server_default="1")
+    source_kind: Mapped[str] = mapped_column(String(32), default="0llm_match", server_default="0llm_match")
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
 
 

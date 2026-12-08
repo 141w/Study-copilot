@@ -16,6 +16,8 @@ from app.db.database import (
     OntologyBuild,
     OntologyChunkConcept,
     OntologyConcept,
+    OntologyEntityLink,
+    OntologyInferredRelation,
     OntologyRelation,
     Quiz,
     QuizResult,

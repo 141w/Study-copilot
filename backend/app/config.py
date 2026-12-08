@@ -78,6 +78,14 @@ class Settings(BaseSettings):
     # 洋葱聊天管线 V2：生产默认开启；回滚可设 PIPELINE_V2_ENABLED=false
     pipeline_v2_enabled: bool = True
 
+    # 三类本体融合开关：全部默认关闭，回滚只关开关不回滚数据。
+    ontology_rag_enabled: bool = False
+    ontology_inferred_storage_enabled: bool = False
+    ontology_unified_read_enabled: bool = False
+    ontology_object_policy_enabled: bool = False
+    ontology_neo4j_outbox_enabled: bool = False
+    ontology_ir_guard_enabled: bool = False
+
     # CORS：逗号分隔的允许来源；部署到域名后必须在 .env 覆盖
     cors_origins: str = (
         "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173"
