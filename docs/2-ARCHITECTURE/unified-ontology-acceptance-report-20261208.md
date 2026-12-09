@@ -4,7 +4,7 @@
 > 报告日期：2026-12-09  
 > 仓库：Study Copilot  
 > 分支：`feat/unified-ontology-wave1`  
-> 最终提交：`b395ba5`  
+> 最终提交：`fef848e`  
 > 结论：**提交验收；核心指标、回归门禁与五条红线均通过**
 
 ---
@@ -19,9 +19,9 @@
 4. Wave 3：8 类薄 IR AST、Python/SQLAlchemy 双解释器、T-Box 影响预览、静态/运行时防环、第 7 个只读 Agent 工具。
 5. 迁移、测试、前端开关、评测脚本与报告。
 
-### 不在本轮范围
+### 补充说明
 
-- 真实 Neo4j 5 Community 演练已完成；临时容器 `study-copilot-neo4j-drill` 保留供验收观察。
+- 真实 Neo4j 5 Community 演练已完成；临时容器、演练任务与同步游标均已清理。
 - 存量检索过滤已全部 IR 化；双组 A/B 非延迟指标与迁移前逐项一致。
 
 ---
@@ -37,7 +37,7 @@
 | B+D Context Recall | Pub `0.0825 → 0.3342`；Std `0.1517 → 0.1683` |
 | C 辨析配对同框率 | Pub `pair@5=0%`、`pair@context=70%` |
 | ontology P95 | Pub `64.59ms` / Std `28.42ms`，均 ≤120ms |
-| 后端测试 | `1373 passed / 1 skipped`，覆盖率 `79.14%` |
+| 后端测试 | `1379 passed / 1 skipped`，覆盖率 `79.23%` |
 | 前端测试 | `523 passed`，vue-tsc / build 通过 |
 | 静态门禁 | Ruff 0 / mypy 0 |
 | Alembic | 单头 `a6b7c8d9e0f1` |
@@ -114,7 +114,7 @@ Full 相对 Off：
 
 | 门禁 | 结果 |
 |---|---|
-| 后端全量 | `1373 passed / 1 skipped`，覆盖率 `79.14%` |
+| 后端全量 | `1379 passed / 1 skipped`，覆盖率 `79.23%` |
 | 前端全量 | `523 passed` |
 | vue-tsc | 0 errors |
 | 前端 build | 成功 |
@@ -216,6 +216,7 @@ conda run -n study-c alembic heads
 | `7ad4613` | Gate 3 与当时 Wave 3 延后决策 |
 | `71a413c` | Wave 3 薄 IR、影响预览、防环与 OntologyLookupTool |
 | `b395ba5` | 存量过滤 IR 化、A/B 复核与 Neo4j scope 清理计数修复 |
+| `fef848e` | 最终代码审查 9 项 Medium 修复与回归 |
 | `2092f56` | M3 Outbox 与直接延迟指标 |
 
 ---
@@ -258,7 +259,7 @@ conda run -n study-c alembic heads
 | Step 3.4 Gate 3 | ✅ 完成 | `1362 passed / 1 skipped / 79.11%` |
 | Step 4.1 薄 IR + 影响预览 + 防环 | ✅ 完成 | 8 类 AST、双解释器、教师影响预览、Kahn 防环、depth>2 熔断 |
 | Step 4.2 OntologyLookupTool | ✅ 完成 | 第 7 个只读工具、注册与作用域校验 |
-| Step 4.3 Gate 4 | ✅ 完成 | `1373 passed / 1 skipped / 79.14%` |
+| Step 4.3 Gate 4 | ✅ 完成 | `1379 passed / 1 skipped / 79.23%` |
 
 复核补充：原计划 §6.2 指定的 `test_ontology_dual_read_parity.py` 已补齐并通过 2 个同构/只读/开关契约用例；`test_ontology_ir_and_cycles.py` 已补齐并通过 8 个 IR/影响/防环/工具用例。
 
@@ -310,4 +311,23 @@ conda run -n study-c alembic heads
 | metrics | 鉴权 `/api/metrics` 返回 `ontology_neo4j_lag=0` |
 
 > 冻结数据说明：6 条跳过边均指向不存在的源概念，未修改任何 `exp_netqa_*` 冻结行。
-> 容器清理：`docker rm -f study-copilot-neo4j-drill`。
+> 容器清理：`docker rm -f study-copilot-neo4j-drill`（已执行）。
+
+---
+
+## 13. 最终代码审查 9 项 Medium 修复（2026-12-09）
+
+| 编号 | 修复 |
+|---|---|
+| M1 | 影响预览纳入父类、domain、range 依赖种子 |
+| M2 | Python 求值统一为 SQL 三值逻辑，NULL 取反不再 fail-open |
+| M3 | 空 And/Or 显式编译为 SQL true/false |
+| M4 | ontology task 先完成 actor/scope 授权，再写级联审计 |
+| M5 | 核心类名规范映射，扩展类名精确匹配 |
+| M6 | Agent 增加可信 course_space_id 绑定并贯通流式恢复 |
+| M7 | ontology_lookup 复用 canonical 课程鉴权，越权统一 not-found |
+| M8 | HasRelation 缺少主体 id 时返回 False |
+| M9 | 候选依赖边经 EngineCycleGuard 注册，graph_acyclic 反映真实检查 |
+
+**最终回归**：后端 1379 passed / 1 skipped / cov 79.23%；前端 523 passed / vue-tsc 0 / build OK；Ruff/mypy 0；A/B 非延迟指标与修复前逐项一致。
+

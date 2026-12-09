@@ -3,7 +3,7 @@
 > 审查日期：2026-12-09  
 > 审查范围：`c911abf..HEAD`（Wave 3、存量过滤 IR 化、Neo4j 修复）  
 > 审查方式：OCR 18 文件 + 两轮独立 Agent 审查  
-> 结论：**0 Critical / 0 High / 9 Medium；暂不能确认“无遗留问题”**
+> 结论：**0 Critical / 0 High / 0 Medium（9 项已修复并回归）**
 
 ## 1. 审查范围
 
@@ -78,6 +78,20 @@
 - 默认图通过 `EngineCycleGuard` 构建，候选变更只作为孤立节点加入，因此该字段永远为 `True`。
 - 建议：将候选依赖边注册进 guard 后再计算，或删除该字段避免误导。
 
+### 修复验证（2026-12-09）
+
+| 编号 | 状态 | 修复与回归 |
+|---|---|---|
+| M1 | ✅ 已修复 | 父类/domain/range 纳入依赖种子；自定义扩展影响预览测试通过 |
+| M2 | ✅ 已修复 | Python 求值改为 SQL 三值逻辑；NULL 取反 SQLite 对拍通过 |
+| M3 | ✅ 已修复 | 空 And/Or 分别编译为 SQL true/false；边界测试通过 |
+| M4 | ✅ 已修复 | worker 先授权再审计；学生越权无审计落库测试通过 |
+| M5 | ✅ 已修复 | 核心类仅做规范映射，扩展类精确匹配；大小写分离测试通过 |
+| M6 | ✅ 已修复 | Agent 增加可信 course_space_id 绑定并贯通 resume；绑定测试通过 |
+| M7 | ✅ 已修复 | 工具复用 canonical 课程鉴权，越权统一 not-found；文档作用域回退测试通过 |
+| M8 | ✅ 已修复 | HasRelation 缺少主体 id 返回 False；回归测试通过 |
+| M9 | ✅ 已修复 | 候选依赖边经 EngineCycleGuard 注册；候选环返回 graph_acyclic=False |
+
 ## 3. Low 问题（已过滤）
 
 - `raw_sql` 在检索热路径重复编译常量谓词。
@@ -92,11 +106,11 @@
 - 演练产生的 4 条任务与 1 条同步游标已删除。
 - 后端已恢复普通模式，`/health=healthy`。
 - 临时模型分片已清理。
-- 后端：`1373 passed / 1 skipped / cov 79.14%`。
+- 后端：`1379 passed / 1 skipped / cov 79.23%`。
 - 前端：`523 passed / vue-tsc 0 / build OK`。
 - Ruff / mypy：0。
 - A/B 非延迟指标与 IR 迁移前逐项一致。
 
 ## 5. 结论
 
-当前实现功能门禁通过，但上述 9 个 Medium 问题仍属于代码遗留，尤其是 IR 三值逻辑、Agent 课程作用域和审计授权顺序。建议修复后重新跑定向测试与全量门禁，再进行最终验收。
+上述 9 个 Medium 已全部修复。最终回归：后端 `1379 passed / 1 skipped / cov 79.23%`；前端 `523 passed / vue-tsc 0 / build OK`；Ruff/mypy 0；A/B 非延迟指标与修复前逐项一致。当前未发现 Critical / High / Medium 遗留。

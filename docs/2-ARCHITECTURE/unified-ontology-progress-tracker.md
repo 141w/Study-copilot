@@ -153,7 +153,7 @@
 |---|---|---|---|---|
 | **Step 4.1** | `backend/app/ontology/ir/{ast,evaluator,impact}.py` + T-Box 影响预检 + `EngineCycleGuard` | ✅ | 8 类不可变 AST 在 Python 与 SQLAlchemy 双后端求值等价；`POST /api/teacher/tbox-extensions/impact-preview` 返回受影响边/规则/指标/Action；静态防环 + 运行时 `cascade_depth <= 2` 熔断 | `commit: 71a413cc5f71df4b9b94b5480d2ea5e79bbe2e2a`<br>`files: ontology/ir/{ast,evaluator,impact}.py + teacher.py + tbox_service.py + task_worker.py + outbox.py`<br>`evidence: AST/SQLite 对拍、Kahn 环检测、depth>2 审计、教师鉴权/只读端点 8 passed；真库 ContrastsWith=149、PrerequisiteOf=219、Concept 类影响边=789。` |
 | **Step 4.2** | （可选）ReAct Agent 第 7 只读工具 `OntologyLookupTool` | ✅ | 深度研究模式可查询概念先修链与辨析对，保持全部 Agent 工具严格只读 | `commit: 71a413cc5f71df4b9b94b5480d2ea5e79bbe2e2a`<br>`evidence: 默认 registry 7 工具、并发安全白名单、owner/public/teacher 作用域与越权拒绝测试通过。` |
-| **Step 4.3** | `test_ontology_ir_and_cycles.py` + **Gate 4** | ✅ | AST 双后端对拍、影响分析与防环/熔断单测全绿；全量门禁通过 | `commit: 71a413cc5f71df4b9b94b5480d2ea5e79bbe2e2a`<br>`gate4 supplement: commit b395ba58c849b49da7d4344c396ee2ec50c4f50a；1373 passed / 1 skipped / cov 79.14%；前端 523 passed / vue-tsc 0 / build OK；ruff/mypy 0；真实 Neo4j 演练通过。` |
+| **Step 4.3** | `test_ontology_ir_and_cycles.py` + **Gate 4** | ✅ | AST 双后端对拍、影响分析与防环/熔断单测全绿；全量门禁通过 | `commit: 71a413cc5f71df4b9b94b5480d2ea5e79bbe2e2a`<br>`gate4 supplement: commit fef848edafd6cfb2d098bc3553ad09fd73c87e4e；1379 passed / 1 skipped / cov 79.23%；前端 523 passed / vue-tsc 0 / build OK；ruff/mypy 0；真实 Neo4j 演练与 9 项 Medium 修复回归均通过。` |
 
 ---
 
@@ -167,7 +167,7 @@
 | **Gate 2** | 2026-12-08 | `5b75782` | 单头 `e4f5a6b7c8d9` | 0 | 0 | `1315 passed / 1 skipped / 78.56%` | `523 / 0 / OK` | R1/R2 契约测试通过；R3 原子换图测试通过；R4 `959/1001` 零漂移；R5 pending/rejected 隔离测试通过 | off 回滚基线一致；6 开关默认 false |
 | **Gate 2 复审** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1362 passed / 1 skipped / 79.11%` | `523 / 0 / OK` | 严格 Top-5 四模式一致；Full context Recall Pub/Std=0.4733/0.2050；冻结 `959/1001` 零漂移 | off 回滚一致；6 开关默认 false |
 | **Gate 3** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1362 passed / 1 skipped / 79.11%` | `523 / 0 / OK` | R1–R5 全量回归通过；冻结 `959/1001` 零漂移 | 6 开关默认 false；M3/唯一约束/缓存 epoch 可逆；Outbox 未配 Neo4j 零报错 |
-| **Gate 4** | 2026-12-09 | `b395ba5` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1373 passed / 1 skipped / 79.14%` | `523 / 0 / OK` | R1–R5 全量回归通过；冻结 `959/1001` 零漂移；IR/防环专项 8 passed；A/B 非延迟指标逐项一致 | `ONTOLOGY_IR_GUARD_ENABLED=false` 默认关闭；关开关保留原任务行为 |
+| **Gate 4** | 2026-12-09 | `fef848e` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1379 passed / 1 skipped / 79.23%` | `523 / 0 / OK` | R1–R5 全量回归通过；冻结 `959/1001` 零漂移；IR/防环专项 8 passed；A/B 非延迟指标逐项一致 | `ONTOLOGY_IR_GUARD_ENABLED=false` 默认关闭；关开关保留原任务行为 |
 
 > **五条红线速查（审阅必查）**：
 > 1. **R1 来源引用不丢**：答案仍带完整 `sources` 且 `<source index>` 编号连续；
@@ -207,7 +207,7 @@
 | D10 | 2026-12-08 | 外部审阅修复 | 进程内 TTL 缓存无法在多 worker 间即时失效。 | 新增 `ontology_cache_state` 数据库 epoch；A1/A2/换图/推理重算均原子递增 epoch，Profile 缓存键包含 epoch，跨 worker 下一次读取自动换键。 | 已处置 |
 | D11 | 2026-12-09 | Step 4.1 | 存量检索过滤原为手写 SQL/Python 条件，存在口径漂移风险。 | 已迁移到 `ir/filters.py`：pgvector 向量/词法通道、course_ontology_service、scaffold_engine、双 Profile 均复用 IR；raw SQL 编译加括号防止 OR 优先级绕过作用域。A/B 非延迟指标逐项一致。 | 已处置 |
 | D12 | 2026-12-09 | Neo4j 真实演练 | 真实环境发现 scope 清理使用无向 MATCH 导致同一条边被计数两次。 | Cypher 增加 `WITH DISTINCT r`；真实演练确认 2 条边清理计数为 2，图库剩余关系数正确。 | 已处置 |
-| D13 | 2026-12-09 | 最终代码审查 | OCR + 两轮独立审查发现 9 个 Medium：IR NULL/空布尔/HasRelation 语义、影响预览参数与大小写、Agent 课程作用域与鉴权、任务审计顺序、graph_acyclic 常量。 | 已生成最终审查报告；等待用户确认后修复并重跑门禁。 | 待修复 |
+| D13 | 2026-12-09 | 最终代码审查 | OCR + 两轮独立审查发现 9 个 Medium：IR NULL/空布尔/HasRelation 语义、影响预览参数与大小写、Agent 课程作用域与鉴权、任务审计顺序、graph_acyclic 常量。 | 全部修复并补回归；后端 1379 passed/1 skipped/cov 79.23%，前端 523 passed，Ruff/mypy 0，A/B 非延迟指标一致。 | 已处置 |
 
 ### 外部审阅整改台账（2026-12-08）
 
@@ -233,7 +233,8 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
-| 2026-12-09 | IR 存量替换 + Neo4j 真实演练 | 提交 `b395ba5`：pgvector/course ontology/scaffold/Profile 过滤全部 IR 化；A/B 非延迟指标与 12-08 完全一致；后端 1373 passed/1 skipped/cov 79.14%，前端 523 passed，ruff/mypy 0。真实 Neo4j 完成首次同步、scope 替换、显式删边、断连 5 次重试失败（lag=1）、恢复后追平（revision 5/5，lag=0，959 节点/995 关系）。 |
+| 2026-12-09 | IR 存量替换 + Neo4j 真实演练 | 提交 `b395ba5`：pgvector/course ontology/scaffold/Profile 过滤全部 IR 化；A/B 非延迟指标与 12-08 完全一致；真实 Neo4j 完成首次同步、scope 替换、显式删边、断连 5 次重试失败（lag=1）、恢复后追平（revision 5/5，lag=0，959 节点/995 关系）。 |
+| 2026-12-09 | 最终代码审查修复 | 提交 `fef848e`：9 项 Medium 全部修复（IR 三值逻辑/空布尔/HasRelation、影响预览层级/大小写/候选环、Agent 课程作用域/鉴权、任务审计顺序）；后端 1379 passed/1 skipped/cov 79.23%，前端 523 passed，ruff/mypy 0，A/B 非延迟指标一致。 |
 | 2026-12-09 | Step 4.1–4.3 / Gate 4 | 完成 Wave 3（commit `71a413c`）：8 类薄 IR AST、Python/SQLAlchemy 双解释器、T-Box 影响预览端点、Kahn 静态防环、Outbox cascade_depth 熔断、第 7 个只读 OntologyLookupTool；真库影响预览冒烟通过。 |
 | 2026-12-08 | 外部审阅修复 | 完成 P0–P2 整改并提交 `2a08f8d`：严格 Top-5 四模式一致，Pub Full context hit/Recall/MRR=0.850/0.4733/0.2827，Std Full context=0.550/0.2050/0.2850；ontology P95=64.59/28.42ms；前端 523 passed，ruff/mypy 0；冻结 959/1001 零漂移。 |
 | 2026-12-08 | 原计划复核 | 补齐计划指定的 `test_ontology_dual_read_parity.py`（2 passed）；Wave 1/2 全部 Step 完成，Wave 3 按设计延后；后端全量更新为 1362 passed/1 skipped/cov 79.11%。 |
