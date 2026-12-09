@@ -1,0 +1,89 @@
+# Neo4j 5 图数据库（NetQA 毕业设计实验通道）
+#
+# 用途：任务书「本体存储」要求的图数据库落地（OWL/RDF 之外的第二条存储轨道）。
+#   - PostgreSQL + pgvector：毫秒级在线 Hybrid RRF 检索（主栈，见 docker-compose.yml）
+#   - Neo4j：图本体持久化 + Cypher 图谱推理查询 + 原生图库可视化
+#
+# 用法一 · 只起图库（独立项目，适合仅调试 Neo4j）
+#   docker compose -f docker-compose.neo4j.yml up -d
+#
+# 用法二 · 全栈演示（推荐，一条命令起 db + app + neo4j）
+#   docker compose -f docker-compose.yml -f docker-compose.neo4j.yml up -d
+#   此时本文件的 app 覆盖段会做三件事：
+#     1. 注入 NEO4J_URI/USER/PASSWORD，让后端连得上图库
+#     2. 把 graduation-design/ 挂进容器（/eval/results 与 /ontology/stats 要读产物文件）
+#     3. 暴露 7474，演示时可直接开浏览器看图库
+#
+# 停止：
+#   docker compose -f docker-compose.yml -f docker-compose.neo4j.yml down
+#   docker compose -f docker-compose.yml -f docker-compose.neo4j.yml down -v
+#
+# 降级：不带本文件启动时，后端自动回退 PostgreSQL（见 neo4j_store.py）。
+#       未配置 NEO4J_URI 时走降级路径，主产品与 CI 不需要 Neo4j。
+#
+# 端口：仅绑 127.0.0.1（不对局域网暴露）。7474 = HTTP/Browser，7687 = Bolt。
+
+services:
+  neo4j:
+    image: neo4j:5-community
+    container_name: study-copilot-neo4j
+    environment:
+      # 默认给值而非 :? 报错——主栈 .env 里通常没有 NEO4J_PASSWORD，
+      # 演示时不该因为一个图库密码卡住整套启动。生产环境请在 .env 里显式设置。
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-netqa-dev-pw}
+      # 单机开发实例：关掉集群协商，省一次握手
+      # 教学本体规模很小（数百节点 / 千级边），512m 堆足够且启动更快。
+      # 注意 Neo4j 5 的 env 转设置规则：单下划线是命名空间分隔，
+      # 设置名里的点号要写成**双下划线**。写成单下划线会报
+      # "Unrecognized setting: server.memory.heap.max_size" 而容器起不来
+      # （2026-11-26 实测踩过）。
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX:-512m}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-256m}
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      # HTTP 端点就绪即视为可用（Bolt 紧随其后）
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  # app 覆盖段：仅在与 docker-compose.yml 叠加时生效。
+  # 单独 -f docker-compose.neo4j.yml 启动时，这里引用的 app 定义不存在，
+  # Docker Compose 会报错——那是预期的，上面「用法二」才是它的用途。
+  app:
+    environment:
+      # 容器内通过服务名 neo4j 访问，不必绕宿主机映射
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-netqa-dev-pw}
+      # 实验通道总开关，默认 False（主产品不需要），演示必须打开。
+      # 原因：db/bootstrap.py 的 _register_experimental_models() 只在此开关为真时
+      # 才注册 exp_netqa_* 模型；空库走 create_all 时会漏建这六张表，随后直接
+      # stamp 到 head——版本号是最新的，表却不存在，表现为
+      # /api/experimental/netqa/* 全部报「数据库操作失败」。
+      - EXPERIMENTAL_NETQA_ENABLED=true
+      # 实验通道产物目录（评测结果 / 本体统计 / OWL 文件）。
+      # 镜像里没有 graduation-design/，不挂卷的话
+      # GET /eval/results 与 GET /ontology/stats 会失败。
+      - NETQA_ARTIFACT_DIR=/graduation-design/netqa_corpus/_derived
+    volumes:
+      # 只读挂载：容器内不写产物
+      - ./graduation-design:/graduation-design:ro
+    # 不在 app 上重复映射 7474——neo4j 服务自己已经映射了，
+    # 两个端点映射同一个宿主端口会让容器起不来
+    # （Bind for 127.0.0.1:7474 failed: port is already allocated）。
+    # 演示时 Neo4j Browser 直接开 http://127.0.0.1:7474 即可。
+    depends_on:
+      neo4j:
+        condition: service_healthy
+
+volumes:
+  neo4j_data:
+  neo4j_logs:

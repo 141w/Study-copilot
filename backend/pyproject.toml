@@ -38,6 +38,12 @@ dependencies = [
     "trafilatura>=1.6.0",
     "alembic>=1.12.0",
     "langfuse>=2.0.0",
+    # NetQA 本体存储双轨：OWL 2 DL 序列化 + RDFS/OWL-RL 推理 + Neo4j 图库同步。
+    # 三者均为可选启用：未配置 NEO4J_URI 时后端自动降级回 PostgreSQL，
+    # 不引入额外服务依赖，CI 无需 Docker 即可全绿。
+    "rdflib>=7.0.0",
+    "owlrl>=6.0.2",
+    "neo4j>=5.14.0",
 ]
 
 [project.optional-dependencies]
@@ -161,6 +167,15 @@ module = [
     "aiofiles",
     "langfuse",
     "langfuse.*",
+    # OWL 2 RL 推理（新任务书 Stage 2）：rdflib 自带类型桩但 owlrl 无，
+    # 且其 API 以动态分发为主，按 Any 处理不影响调用点类型安全。
+    "owlrl",
+    "owlrl.*",
+    # macOS 专有框架的 pyobjc 桥（app/experimental/netqa/ocr.py 的 Vision OCR）。
+    # CI 跑在 Linux 上 import 必失败走 except；本地 macOS 上桩缺失报 import-untyped。
+    # 统一在此豁免，避免 ocr.py 里堆条件 ignore 码。
+    "Vision",
+    "Foundation",
 ]
 ignore_missing_imports = true
 

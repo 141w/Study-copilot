@@ -163,3 +163,7 @@ model = SentenceTransformer("shibing624/text2vec-base-chinese")
 lsof -i :8000   # Check backend port
 lsof -i :3000   # Check frontend port
 ```
+
+## Production Operations
+
+- [API Key 加密密钥轮转手册](KEY_ROTATION.md) — Fernet / MultiFernet 在线轮转步骤、密钥来源优先级与回滚（自托管部署适用）

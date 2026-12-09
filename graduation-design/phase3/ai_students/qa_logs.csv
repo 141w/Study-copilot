@@ -1,0 +1,9 @@
+student_id,origin,query,matched_concept_ids
+ai_stu_01,synthetic_ai,请解释一下快恢复算法，以及它和相邻知识的区别,NET_ALG_FastRecovery
+ai_stu_01,synthetic_ai,请解释一下快恢复算法，以及它和相邻知识的区别,NET_ALG_FastRecovery
+ai_stu_01,synthetic_ai,请解释一下快恢复算法，以及它和相邻知识的区别,NET_ALG_FastRecovery
+ai_stu_02,synthetic_ai,请解释一下快恢复算法，以及它和相邻知识的区别,NET_ALG_FastRecovery
+ai_stu_02,synthetic_ai,请解释一下CIDR，以及它和相邻知识的区别,NET_CON_CIDR
+ai_stu_02,synthetic_ai,请解释一下CIDR，以及它和相邻知识的区别,NET_CON_CIDR
+ai_stu_03,synthetic_ai,请解释一下慢开始门限，以及它和相邻知识的区别,NET_CON_Ssthresh
+ai_stu_03,synthetic_ai,请解释一下CIDR，以及它和相邻知识的区别,NET_CON_CIDR

@@ -34,10 +34,11 @@
             </el-button>
           </el-tooltip>
 
-          <!-- 模式切换：问答 / 讨论 -->
+          <!-- 模式切换：问答 / 课程本体 / 讨论 -->
           <div class="flex items-center gap-1.5 text-sm border-l border-[var(--border-default)] pl-2.5 ml-0.5">
             <el-radio-group v-model="chatMode" size="small">
               <el-radio-button label="qa">问答</el-radio-button>
+              <el-radio-button label="ontology" data-test="chat-mode-ontology">课程本体</el-radio-button>
               <el-radio-button label="discuss">讨论</el-radio-button>
             </el-radio-group>
           </div>
@@ -59,6 +60,19 @@
                   </span>
                 </el-radio-button>
               </el-radio-group>
+              <el-select
+                v-model="ontologyMode"
+                size="small"
+                :disabled="!ontologyCapable"
+                data-test="chat-ontology-mode"
+                class="!w-36"
+                aria-label="课程本体增强模式"
+              >
+                <el-option label="本体增强：关" value="off" />
+                <el-option label="先修支架" value="scaffold" />
+                <el-option label="概念辨析" value="contrast" />
+                <el-option label="完整增强" value="full" />
+              </el-select>
             </div>
           </Transition>
 
@@ -152,7 +166,16 @@
         </div>
       </div>
 
-      <!-- Messages Area -->
+      <!-- 课程本体增强模式（GraphRAG + 同题纯大模型对比 + 认知子图联动） -->
+      <OntologyChatPanel
+        v-if="chatMode === 'ontology'"
+        :is-teacher="authStore.isTeacher"
+        :initial-course-id="initialOntologyCourseId"
+        :initial-query="initialOntologyQuery"
+      />
+
+      <!-- Messages Area (普通问答 / 多角色研讨) -->
+      <template v-else>
       <div class="flex-1 min-h-0 overflow-hidden relative">
         <!-- 固定在视口右侧的定位轨，不随对话滚动 -->
         <ProximitySidebar
@@ -291,6 +314,7 @@
           />
         </div>
       </div>
+      </template>
     </div>
 
     <!-- History Sidebar -->
@@ -317,12 +341,14 @@ import { useRoute } from 'vue-router'
 import api from '../services/api'
 import { useChatStore } from '../stores/chat'
 import { withBase } from '../services/base'
-import type { ChatStreamMessage } from '../stores/chat'
+import type { ChatStreamMessage, OntologyMode } from '../stores/chat'
 import type { BotMood } from '../components/CopilotBotAvatar.vue'
 import type { ExpressionId } from '../bot/expressions'
 import { useDocumentStore } from '../stores/document'
 import { useCourseStore } from '../stores/course'
+import { useAuthStore } from '../stores/auth'
 import ChatInput from '../components/chat/ChatInput.vue'
+import OntologyChatPanel from '../components/chat/OntologyChatPanel.vue'
 import ChatHistoryPanel from '../components/chat/ChatHistoryPanel.vue'
 import ChatMessageItem from '../components/chat/ChatMessageItem.vue'
 import ChatDiscussionItem from '../components/chat/ChatDiscussionItem.vue'
@@ -364,23 +390,38 @@ const { containerHeightStyle } = useVisualViewport()
 const chatStore = useChatStore()
 const documentStore = useDocumentStore()
 const courseStore = useCourseStore()
+const authStore = useAuthStore()
 const selectedDocs = ref<string[]>([])
+const selectedCourseId = ref<string | null>(null)
 
-const scopeChips = computed(() =>
-  selectedDocs.value.map(id => {
-    const doc = documentStore.documents?.find(d => d.id === id)
-    return {
+const scopeChips = computed(() => {
+  const chips: { key: string; kind: 'course' | 'doc'; id: string; label: string }[] = []
+  if (selectedCourseId.value) {
+    const course = courseStore.courses?.find(item => item.id === selectedCourseId.value)
+    chips.push({
+      key: `course:${selectedCourseId.value}`,
+      kind: 'course',
+      id: selectedCourseId.value,
+      label: course?.name || selectedCourseId.value,
+    })
+  }
+  for (const id of selectedDocs.value) {
+    const doc = documentStore.documents?.find(item => item.id === id)
+    chips.push({
       key: `doc:${id}`,
-      kind: 'doc' as const,
+      kind: 'doc',
       id,
       label: doc?.filename || id,
-    }
-  })
-)
+    })
+  }
+  return chips
+})
 
 function removeScope(chip: { kind: string; id: string }): void {
   if (chip.kind === 'doc') {
     selectedDocs.value = selectedDocs.value.filter(x => x !== chip.id)
+  } else if (chip.kind === 'course') {
+    selectedCourseId.value = null
   }
 }
 
@@ -390,6 +431,7 @@ async function addScope(chip: { kind: string; id: string }): Promise<void> {
   }
   // 课程维度：选中课程下 ready 文档一并纳入范围
   if (chip.kind === 'course') {
+    selectedCourseId.value = chip.id
     try {
       const docs = await courseStore.fetchCourseDocuments(chip.id)
       const courseDocs = (docs || []).filter(d => d.status === 'ready').map(d => d.id)
@@ -410,8 +452,18 @@ const showPersonaDialog = ref(false)
 const botMood = ref<BotMood>('idle')
 const messagesRef = ref<HTMLElement | null>(null)
 const route = useRoute()
-const chatMode = ref<'qa' | 'discuss'>('qa')
+const chatMode = ref<'qa' | 'ontology' | 'discuss'>(
+  route.query.mode === 'ontology' ? 'ontology' : 'qa'
+)
+const initialOntologyCourseId = computed(() =>
+  typeof route.query.course_id === 'string' ? route.query.course_id : ''
+)
+const initialOntologyQuery = computed(() =>
+  typeof route.query.q === 'string' ? route.query.q : ''
+)
 const researchMode = ref<'fast' | 'deep_research'>('fast')
+const ontologyMode = ref<OntologyMode>('off')
+const ontologyCapable = ref(false)
 // 讨论上下文模式（rag_snippets=检索片段 / full_docs=全文打包）
 const discussContextMode = ref<'rag_snippets' | 'full_docs'>('rag_snippets')
 const discussMaxTurns = ref<number>(2)
@@ -773,7 +825,13 @@ async function handleSend(content: string, modelOverride?: string): Promise<void
   const attachmentIds = collectReadyAttachmentIds()
   // 启动流式但不等结束：立刻让「刚发出的 user + 占位回答」进入可视区
   const streamPromise = chatStore.askQuestionStream(
-    content, selectedDocs.value, null, researchMode.value, attachmentIds, modelOverride
+    content,
+    selectedDocs.value,
+    null,
+    researchMode.value,
+    attachmentIds,
+    modelOverride,
+    { courseSpaceId: selectedCourseId.value, ontologyMode: ontologyMode.value }
   )
   void nextTick().then(() => {
     forceScrollToBottom()
@@ -1443,6 +1501,16 @@ function dismissStarters(): void {
 }
 
 onMounted(async () => {
+  try {
+    const { data } = await api.get('/metrics')
+    ontologyCapable.value = Boolean(
+      data?.ontology?.rag_enabled && data?.ontology?.unified_read_enabled
+    )
+    if (!ontologyCapable.value) ontologyMode.value = 'off'
+  } catch {
+    ontologyCapable.value = false
+    ontologyMode.value = 'off'
+  }
   // P8-2：空闲瞌睡——活动重置计时（瞌睡本身即低动效，不受动画偏好影响）
   _onPointer = (e) => onActivity(e)
   _onKey = (e) => onActivity(e)

@@ -37,7 +37,7 @@ commits: 902997f..a50c42b
 3. **hierarchical 子块列级坐标**：目前坐标在 metadata，父块有列级坐标；子块上列级坐标属增强项。
 
 ## [S1] Problem
-Study Copilot 对照 WeKnora v0.8.0 的 UI/检索体验缺口（详见根目录 `WeKnora吸收-UI升级实施计划.md`）。
+Study Copilot 对照 WeKnora v0.8.0 的 UI/检索体验缺口（详见 `docs/archive/plans/WeKnora吸收-UI升级实施计划.md`）。
 
 ## [S2] Design
 P0：深链 `?doc=`、删 StreamBatcher、出题文案。  

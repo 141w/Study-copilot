@@ -31,8 +31,14 @@ async def register_user(
     username: str,
     email: str,
     password: str,
+    student_no: str | None = None,
+    class_name: str | None = None,
 ) -> User:
-    """Register a new user. Raises ConflictError if username or email exists."""
+    """Register a new user. Raises ConflictError if username or email exists.
+
+    默认注册为 student；student_no / class_name 可选，用于班级维度聚合。
+    教师账号不走注册接口，由 CLI 脚本提权（见 backend/scripts/promote_teacher.py）。
+    """
     validate_password(password)
     result = await db.execute(select(User).where(User.username == username))
     if result.scalar_one_or_none():
@@ -48,6 +54,9 @@ async def register_user(
         username=username,
         email=email,
         password_hash=get_password_hash(password),
+        role="student",
+        student_no=student_no,
+        class_name=class_name,
     )
     db.add(new_user)
     await db.commit()
@@ -70,10 +79,11 @@ async def authenticate_user(
     if not user.is_active:
         raise AuthorizationError("用户已被禁用")
 
-    token_data = {"sub": user.id, "username": user.username}
+    token_data = {"sub": user.id, "username": user.username, "role": getattr(user, "role", "student")}
     return {
         "access_token": create_access_token(data=token_data),
         "refresh_token": create_refresh_token(data=token_data),
+        "role": getattr(user, "role", "student"),
     }
 
 
@@ -94,10 +104,11 @@ async def refresh_user_token(
     if not user.is_active:
         raise AuthenticationError("账户已被禁用")
 
-    token_data = {"sub": user.id, "username": user.username}
+    token_data = {"sub": user.id, "username": user.username, "role": getattr(user, "role", "student")}
     return {
         "access_token": create_access_token(data=token_data),
         "refresh_token": create_refresh_token(data=token_data),
+        "role": getattr(user, "role", "student"),
     }
 
 

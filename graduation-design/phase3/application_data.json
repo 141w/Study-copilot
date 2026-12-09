@@ -1,0 +1,437 @@
+{
+  "meta": {
+    "mode": "simulated",
+    "disclaimer": "全部为模拟学生数据，非真实学生",
+    "n_students": 20,
+    "n_quizzes": 18,
+    "seed": 42,
+    "class_name": "23计科1班",
+    "generated_at": "2026-12-05T02:44:45.327843"
+  },
+  "quiz_stats": {
+    "ok": true,
+    "class_name": "23计科1班",
+    "total_quizzes": 18,
+    "items": [
+      {
+        "quiz_id": "a212b4aa-b9d6-534b-b433-3c9c6f31f358",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 11,
+        "accuracy": 55.0
+      },
+      {
+        "quiz_id": "a9abcc13-2be9-59e2-ae89-e06c71123bcb",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 15,
+        "accuracy": 75.0
+      },
+      {
+        "quiz_id": "f613c59b-3db5-5223-92b3-f2a2e4757625",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 6,
+        "accuracy": 30.0
+      },
+      {
+        "quiz_id": "630df60b-0ef6-5efe-829b-3ebbccd9e257",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 7,
+        "accuracy": 35.0
+      },
+      {
+        "quiz_id": "c9cf393e-4744-5252-b6fc-73ae543c8eb9",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 8,
+        "accuracy": 40.0
+      },
+      {
+        "quiz_id": "8bb87fff-e800-551b-a008-146246658fad",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 3,
+        "accuracy": 15.0
+      },
+      {
+        "quiz_id": "53467e22-9f42-5237-9545-f63673808a6b",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 15,
+        "accuracy": 75.0
+      },
+      {
+        "quiz_id": "59dce908-1918-5e91-9206-497a0b8f0a86",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 11,
+        "accuracy": 55.0
+      },
+      {
+        "quiz_id": "d17b3deb-dae9-5fcd-a6f1-558a02b7eb6c",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 7,
+        "accuracy": 35.0
+      },
+      {
+        "quiz_id": "87044604-003e-5800-ad90-79f60e94da26",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 15,
+        "accuracy": 75.0
+      },
+      {
+        "quiz_id": "20d89a05-ca0d-51ec-b4af-682197ce6aca",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 6,
+        "accuracy": 30.0
+      },
+      {
+        "quiz_id": "e80b0ad7-a87d-5f9e-a26c-6b86ccc8806f",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 6,
+        "accuracy": 30.0
+      },
+      {
+        "quiz_id": "c9d280f0-c8ee-5647-826c-726e7068fcef",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 12,
+        "accuracy": 60.0
+      },
+      {
+        "quiz_id": "1db0da5b-a910-56b7-8e75-a5551aae0efe",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 4,
+        "accuracy": 20.0
+      },
+      {
+        "quiz_id": "cb1b698b-49d5-54d2-a7c6-99d94e175686",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 12,
+        "accuracy": 60.0
+      },
+      {
+        "quiz_id": "7db48624-306f-5105-a572-17be3cc9aa83",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 12,
+        "accuracy": 60.0
+      },
+      {
+        "quiz_id": "5bc99fce-22e6-5a46-b9ac-72c1736907d5",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 10,
+        "accuracy": 50.0
+      },
+      {
+        "quiz_id": "ced3c738-376c-5470-8540-a3bc2a5be86d",
+        "assigned_class": "23计科1班",
+        "submissions": 20,
+        "correct": 11,
+        "accuracy": 55.0
+      }
+    ]
+  },
+  "weak_alerts": {
+    "ok": true,
+    "class_name": "23计科1班",
+    "days": 3650,
+    "items": [
+      {
+        "concept_id": "NET_ALG_OSPF",
+        "name": "OSPF 协议",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 80.0,
+        "wrong_count": 16,
+        "total_count": 20,
+        "ask_count": 18,
+        "alert_score": 96.5
+      },
+      {
+        "concept_id": "NET_CON_CongestionWindow",
+        "name": "拥塞窗口",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 67.5,
+        "wrong_count": 27,
+        "total_count": 40,
+        "ask_count": 17,
+        "alert_score": 85.4
+      },
+      {
+        "concept_id": "NET_CON_CIDR",
+        "name": "CIDR",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 70.0,
+        "wrong_count": 14,
+        "total_count": 20,
+        "ask_count": 16,
+        "alert_score": 85.0
+      },
+      {
+        "concept_id": "NET_ALG_FastRecovery",
+        "name": "快恢复算法",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 85.0,
+        "wrong_count": 17,
+        "total_count": 20,
+        "ask_count": 11,
+        "alert_score": 84.4
+      },
+      {
+        "concept_id": "NET_CON_NAT",
+        "name": "NAT 转换",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 70.0,
+        "wrong_count": 14,
+        "total_count": 20,
+        "ask_count": 15,
+        "alert_score": 82.7
+      },
+      {
+        "concept_id": "NET_CON_Ssthresh",
+        "name": "慢开始门限",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 62.5,
+        "wrong_count": 25,
+        "total_count": 40,
+        "ask_count": 13,
+        "alert_score": 73.0
+      },
+      {
+        "concept_id": "NET_ALG_ARP",
+        "name": "ARP 协议",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 65.0,
+        "wrong_count": 13,
+        "total_count": 20,
+        "ask_count": 7,
+        "alert_score": 61.4
+      },
+      {
+        "concept_id": "NET_ALG_FastRetransmit",
+        "name": "快重传算法",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 60.0,
+        "wrong_count": 12,
+        "total_count": 20,
+        "ask_count": 8,
+        "alert_score": 60.1
+      },
+      {
+        "concept_id": "NET_CON_Supernet",
+        "name": "超网与路由聚合",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 70.0,
+        "wrong_count": 14,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 49.4
+      },
+      {
+        "concept_id": "NET_ALG_SlowStart",
+        "name": "慢开始算法",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 70.0,
+        "wrong_count": 14,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 49.4
+      },
+      {
+        "concept_id": "NET_CON_NAPT",
+        "name": "网络地址与端口号转换",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 70.0,
+        "wrong_count": 14,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 49.4
+      },
+      {
+        "concept_id": "NET_ALG_CongestionAvoid",
+        "name": "拥塞避免算法",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 65.0,
+        "wrong_count": 13,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 45.9
+      },
+      {
+        "concept_id": "NET_CON_MACAddress",
+        "name": "MAC 地址",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 65.0,
+        "wrong_count": 13,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 45.9
+      },
+      {
+        "concept_id": "NET_ALG_CSMACD",
+        "name": "CSMA/CD",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 50.0,
+        "wrong_count": 10,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 35.3
+      },
+      {
+        "concept_id": "NET_ALG_CSMACA",
+        "name": "CSMA/CA 协议",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 50.0,
+        "wrong_count": 10,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 35.3
+      },
+      {
+        "concept_id": "NET_ALG_RIP",
+        "name": "RIP 协议",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 45.0,
+        "wrong_count": 9,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 31.8
+      },
+      {
+        "concept_id": "NET_CON_WellKnownPort",
+        "name": "熟知端口号",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 45.0,
+        "wrong_count": 9,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 31.8
+      },
+      {
+        "concept_id": "NET_CON_Port",
+        "name": "端口",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 45.0,
+        "wrong_count": 9,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 31.8
+      },
+      {
+        "concept_id": "NET_DS_IPv6BaseHeader",
+        "name": "IPv6 基本首部",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 40.0,
+        "wrong_count": 8,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 28.2
+      },
+      {
+        "concept_id": "NET_CON_IPv6",
+        "name": "IPv6",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 40.0,
+        "wrong_count": 8,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 28.2
+      },
+      {
+        "concept_id": "NET_ALG_TCP",
+        "name": "TCP 协议",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 35.0,
+        "wrong_count": 14,
+        "total_count": 40,
+        "ask_count": 0,
+        "alert_score": 24.7
+      },
+      {
+        "concept_id": "NET_CON_SlidingWindow",
+        "name": "滑动窗口",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 32.5,
+        "wrong_count": 13,
+        "total_count": 40,
+        "ask_count": 0,
+        "alert_score": 22.9
+      },
+      {
+        "concept_id": "NET_CON_FlowControl",
+        "name": "流量控制",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 32.5,
+        "wrong_count": 13,
+        "total_count": 40,
+        "ask_count": 0,
+        "alert_score": 22.9
+      },
+      {
+        "concept_id": "NET_CON_NetworkLayer",
+        "name": "网络层",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 25.0,
+        "wrong_count": 5,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 17.6
+      },
+      {
+        "concept_id": "NET_ALG_UDP",
+        "name": "UDP 协议",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 25.0,
+        "wrong_count": 5,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 17.6
+      },
+      {
+        "concept_id": "NET_ALG_ICMP",
+        "name": "ICMP 协议",
+        "section_path": null,
+        "chapter": "未归类",
+        "error_rate": 25.0,
+        "wrong_count": 5,
+        "total_count": 20,
+        "ask_count": 0,
+        "alert_score": 17.6
+      }
+    ]
+  }
+}

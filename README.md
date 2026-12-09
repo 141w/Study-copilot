@@ -142,7 +142,7 @@ pip install -e ".[dev]"
 cp .env.example .env
 # 编辑 backend/.env：OPENAI_API_KEY、DATABASE_URL、JWT_SECRET_KEY、ENCRYPTION_KEY 等
 alembic upgrade head
-python run.py          # http://localhost:8000
+python run.py          # http://localhost:8000（默认只监听本机；同网段演示用 HOST=0.0.0.0 python run.py）
 ```
 
 **3. 前端 `:3000`（另开终端）**
@@ -258,6 +258,7 @@ Study-copilot/
 ├── frontend/         # Vue 3 + Vite + Pinia + Tailwind
 ├── classroom/        # OpenMAIC 课堂引擎（vendored，非自研，见下）
 ├── docs/             # 0–6 编号文档 + assets + archive/plans（历史方案稿）
+├── graduation-design/ # 毕业设计：任务书/本体/评测/进度与执行计划（15–27 号文档）
 ├── scripts/          # 冒烟与辅助脚本
 ├── deploy/           # 自定义 PostgreSQL 镜像（pgvector + zhparser）
 └── docker-compose.yml
@@ -268,10 +269,10 @@ Study-copilot/
 ## 开发与测试
 
 ```bash
-# 后端：66 个测试文件 / 719 个用例（含评测脚手架单测），覆盖率门禁 ≥65%
+# 后端：约 90 个测试文件 / 1191 个用例（含评测脚手架单测），覆盖率门禁 ≥65%
 cd backend && pytest tests/ -v
 
-# 前端：约 298 用例（含 bot 引擎）
+# 前端：518 用例 / 70 文件（含 bot 引擎）
 cd frontend && npx vitest run && npx vue-tsc --noEmit
 ```
 
@@ -291,12 +292,16 @@ cd frontend && npx vitest run && npx vue-tsc --noEmit
 | 文档 | 内容 |
 |------|------|
 | [快速上手](docs/0-START-HERE/index.md) | 项目概览 |
-| [安装](docs/1-INSTALLATION/index.md) | 详细部署步骤 |
+| [安装](docs/1-INSTALLATION/index.md) | 详细部署步骤（含[密钥轮转](docs/1-INSTALLATION/KEY_ROTATION.md)运维手册） |
 | [架构](docs/2-ARCHITECTURE/index.md) | 系统与数据流 |
 | [API](docs/3-API-REFERENCE/index.md) | 接口参考 |
 | [开发](docs/4-DEVELOPMENT/index.md) | 规范与工作流 |
+| [设计系统](docs/5-DESIGN-SYSTEM/index.md) | 前端唯一设计规范（含单色规格稿来源说明） |
 | [课堂集成](docs/6-INTEGRATION/ai-classroom-engine.md) | OpenMAIC 集成架构 |
+| [评测与选型](docs/7-EVALUATION/index.md) | 检索评测报告、向量模型对比、横向对比 |
 | [历史方案稿](docs/archive/plans/README.md) | 已归档的演进计划（非现行承诺） |
+| [历史交付报告](docs/archive/reports/README.md) | 一次性修复与批次交付说明 |
+| [毕业设计文档](graduation-design/16-PROGRESS-TRACKER.md) | 进度表(16)、执行计划(18/27)、前端契约(19)、状态报告(20/26)、教材校准(21/24)、Phase B/C(22/25)、全链路计划(27) |
 
 ---
 

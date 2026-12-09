@@ -158,6 +158,16 @@ async def create_note(
     db.add(note)
     await db.commit()
     logger.info("Created note %s for user %s", note.id, user.id)
+    from app.ontology.entity_links import link_asset
+
+    await link_asset(
+        db,
+        user=user,
+        course_space_id=note.course_space_id,
+        asset_type="note",
+        asset_id=note.id,
+        text=f"{note.title}\n{note.content}",
+    )
     await _safe_reindex(db, user)
     return await get_note(db, user, note.id)
 
@@ -248,6 +258,16 @@ async def update_note(
     await db.commit()
     await db.refresh(note)
     logger.info("Updated note %s", note_id)
+    from app.ontology.entity_links import link_asset
+
+    await link_asset(
+        db,
+        user=user,
+        course_space_id=note.course_space_id,
+        asset_type="note",
+        asset_id=note.id,
+        text=f"{note.title}\n{note.content}",
+    )
     await _safe_reindex(db, user)
     return note
 

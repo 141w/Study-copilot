@@ -35,6 +35,8 @@ class AskRequest(BaseModel):
     agent_enabled: bool | None = False
     # 5.6: session-temp attachment ids (text injected when ready)
     attachment_ids: list[str] | None = None
+    course_space_id: str | None = None
+    ontology_mode: Literal["off", "scaffold", "contrast", "full"] = "off"
 
 
 class FollowupSuggestRequest(BaseModel):
@@ -188,6 +190,8 @@ async def ask(
                     mode=req.mode or ("deep_research" if req.agent_enabled else "fast"),
                     stream_id=buffered.stream_id,
                     attachment_ids=req.attachment_ids,
+                    course_space_id=req.course_space_id,
+                    ontology_mode=req.ontology_mode,
                 ):
                     if event.get("type") == "session" and "stream_id" not in event:
                         event = {**event, "stream_id": buffered.stream_id}
@@ -231,6 +235,8 @@ async def ask(
         req.document_ids,
         req.session_id,
         req.config,
+        course_space_id=req.course_space_id,
+        ontology_mode=req.ontology_mode,
     )
     return AskResponse(
         answer=result["answer"],

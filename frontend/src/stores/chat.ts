@@ -6,6 +6,25 @@ import { withBase } from '../services/base'
 import { useUserPrefs } from '../composables/useUserPrefs'
 import type { Source } from '../types/models'
 
+export type OntologyMode = 'off' | 'scaffold' | 'contrast' | 'full'
+
+export interface AskOptions {
+  courseSpaceId?: string | null
+  ontologyMode?: OntologyMode
+}
+
+export interface AskRequest {
+  question: string
+  document_ids: string[]
+  session_id?: string | null
+  config?: Record<string, unknown>
+  stream?: boolean
+  mode?: 'fast' | 'deep_research'
+  agent_enabled?: boolean
+  attachment_ids?: string[]
+  course_space_id?: string
+  ontology_mode?: OntologyMode
+}
 
 /** 反思/思考步骤（后端 thinking 事件负载；4A 附带阶段窗口元数据） */
 export interface ThinkingStep {
@@ -257,7 +276,8 @@ export const useChatStore = defineStore('chat', () => {
   async function askQuestion(
     question: string,
     documentIds: string[],
-    sessionId: string | null = null
+    sessionId: string | null = null,
+    options: AskOptions = {}
   ): Promise<any> {
     loading.value = true
 
@@ -270,13 +290,16 @@ export const useChatStore = defineStore('chat', () => {
 
     const { prefs } = useUserPrefs()
     try {
-      const response = await api.post('/chat/ask', {
+      const body: AskRequest = {
         question,
         document_ids: documentIds,
         session_id: sessionId || currentSession.value,
         config: { ai_style: prefs.value.aiStyle },
-        stream: false // 使用非流式接口
-      })
+        stream: false, // 使用非流式接口
+        ontology_mode: options.ontologyMode ?? 'off',
+        ...(options.courseSpaceId ? { course_space_id: options.courseSpaceId } : {}),
+      }
+      const response = await api.post('/chat/ask', body)
 
       currentSession.value = response.data.session_id
 
@@ -309,7 +332,8 @@ export const useChatStore = defineStore('chat', () => {
     sessionId: string | null = null,
     mode: 'fast' | 'deep_research' = 'fast',
     attachmentIds: string[] = [],
-    modelOverride?: string
+    modelOverride?: string,
+    options: AskOptions = {}
   ): Promise<{ success: boolean; cancelled?: boolean }> {
     loading.value = true
     isStreaming.value = true
@@ -470,22 +494,25 @@ export const useChatStore = defineStore('chat', () => {
     async function doFetch(token: string | null): Promise<Response> {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' }
       if (token) headers['Authorization'] = `Bearer ${token}`
+      const body: AskRequest = {
+        question,
+        document_ids: documentIds,
+        session_id: sessionId || currentSession.value,
+        config: {
+          ai_style: prefs.value.aiStyle,
+          ...(modelOverride ? { model: modelOverride, model_name: modelOverride } : {}),
+        },
+        stream: true,
+        mode,
+        agent_enabled: mode === 'deep_research',
+        attachment_ids: attachmentIds.length ? attachmentIds : undefined,
+        ontology_mode: options.ontologyMode ?? 'off',
+        ...(options.courseSpaceId ? { course_space_id: options.courseSpaceId } : {}),
+      }
       return await fetch(withBase('/api/chat/ask'), {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          question,
-          document_ids: documentIds,
-          session_id: sessionId || currentSession.value,
-          config: {
-            ai_style: prefs.value.aiStyle,
-            ...(modelOverride ? { model: modelOverride, model_name: modelOverride } : {}),
-          },
-          stream: true,
-          mode,
-          agent_enabled: mode === 'deep_research',
-          attachment_ids: attachmentIds.length ? attachmentIds : undefined,
-        }),
+        body: JSON.stringify(body),
         signal: controller.signal
       })
     }

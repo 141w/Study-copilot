@@ -1,6 +1,120 @@
 <template>
   <div class="max-w-3xl mx-auto px-6 py-8">
-    <h1 class="text-2xl font-semibold text-[var(--text-primary)] mb-8">做题练习</h1>
+    <h1 class="text-2xl font-semibold text-[var(--text-primary)] mb-6">
+      {{ authStore.isTeacher ? '测验管理与班级发布' : '做题与班级作业' }}
+    </h1>
+
+    <!-- 学生端：班级待办测验卡片 -->
+    <div
+      v-if="authStore.isStudent && (studentAssignments.length > 0 || assignmentNote)"
+      class="card p-5 mb-6 space-y-4"
+      data-test="student-assignments-card"
+    >
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-semibold text-[var(--text-primary)]">
+            班级待办测验
+            <span v-if="studentClassName" class="text-xs font-normal text-[var(--text-muted)] ml-2">
+              ({{ studentClassName }})
+            </span>
+          </h2>
+          <p v-if="assignmentNote" class="text-xs text-[var(--text-muted)] mt-1">{{ assignmentNote }}</p>
+        </div>
+        <el-button size="small" plain :loading="loadingAssignments" @click="loadStudentAssignments">
+          刷新待办
+        </el-button>
+      </div>
+
+      <div v-if="studentAssignments.length > 0" class="space-y-3">
+        <div
+          v-for="(item, idx) in studentAssignments"
+          :key="item.quiz_id"
+          class="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-default)] space-y-2.5"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-sm font-medium text-[var(--text-primary)]">
+              {{ idx + 1 }}. {{ item.question }}
+            </div>
+            <span
+              class="shrink-0 text-[11px] px-2 py-0.5 rounded-full"
+              :class="item.done
+                ? 'bg-[var(--color-success-light)] text-[var(--color-success)]'
+                : 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'"
+            >
+              {{ item.done ? '已完成' : '待完成' }}
+            </span>
+          </div>
+
+          <div v-if="item.concept_ids?.length" class="flex flex-wrap gap-1">
+            <span
+              v-for="cid in item.concept_ids"
+              :key="cid"
+              class="text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-muted)] font-mono"
+            >
+              {{ cid }}
+            </span>
+          </div>
+
+          <template v-if="!item.done">
+            <div v-if="item.question_type === 'choice' && parseOptions(item.options).length" class="space-y-1.5">
+              <label
+                v-for="(opt, oi) in parseOptions(item.options)"
+                :key="oi"
+                class="flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer text-xs"
+                :class="assignmentAnswers[item.quiz_id] === optionLetter(oi)
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]'
+                  : 'border-[var(--border-default)] bg-[var(--bg-primary)]'"
+              >
+                <input
+                  type="radio"
+                  :name="'assign-' + item.quiz_id"
+                  :value="optionLetter(oi)"
+                  v-model="assignmentAnswers[item.quiz_id]"
+                  class="hidden"
+                />
+                <span class="font-semibold">{{ optionLetter(oi) }}.</span>
+                <span>{{ displayOption(opt) }}</span>
+              </label>
+            </div>
+            <el-input
+              v-else
+              v-model="assignmentAnswers[item.quiz_id]"
+              type="textarea"
+              :rows="2"
+              size="small"
+              placeholder="输入作答内容..."
+            />
+            <div>
+              <el-button
+                size="small"
+                type="primary"
+                :loading="assignmentSubmitting[item.quiz_id]"
+                :disabled="!assignmentAnswers[item.quiz_id]"
+                @click="handleSubmitAssignment(item.quiz_id)"
+              >
+                提交作业
+              </el-button>
+            </div>
+          </template>
+
+          <div
+            v-if="assignmentResults[item.quiz_id]"
+            class="p-3 rounded-lg text-xs"
+            :class="assignmentResults[item.quiz_id].is_correct
+              ? 'bg-[var(--color-success-light)] text-[var(--color-success)]'
+              : 'bg-[var(--color-error-light)] text-[var(--color-error)]'"
+          >
+            <div class="font-semibold">
+              {{ assignmentResults[item.quiz_id].is_correct ? '回答正确' : '回答错误' }}
+              · 参考答案：{{ assignmentResults[item.quiz_id].correct_answer }}
+            </div>
+            <div v-if="assignmentResults[item.quiz_id].explanation" class="text-[var(--text-secondary)] mt-1">
+              解析：{{ assignmentResults[item.quiz_id].explanation }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Mode Toggle -->
     <div class="flex gap-2 mb-6">
@@ -70,6 +184,31 @@
     
     <!-- Quiz List -->
     <div ref="quizListRef" v-if="quizStore.quizzes.length > 0" class="space-y-6">
+      <!-- 教师端：一键将当前生成题目发布给班级 -->
+      <div
+        v-if="authStore.isTeacher"
+        class="card p-4 flex flex-wrap items-center gap-3 bg-[var(--bg-secondary)]"
+        data-test="teacher-assign-bar"
+      >
+        <span class="text-sm font-medium text-[var(--text-primary)]">
+          将当前 {{ quizStore.quizzes.length }} 道题发布为班级作业：
+        </span>
+        <el-input
+          v-model="assignClassName"
+          size="small"
+          placeholder="输入目标班级（如 23计科1班）"
+          class="w-48"
+        />
+        <el-button
+          size="small"
+          type="primary"
+          :loading="assigning"
+          :disabled="!assignClassName.trim()"
+          @click="handleAssignToClass"
+        >
+          发布给班级
+        </el-button>
+      </div>
       <div
         v-for="(quiz, index) in quizStore.quizzes"
         :key="quiz.id"
@@ -182,6 +321,56 @@
       <p>点击"生成题目"开始练习</p>
     </div>
 
+    <!-- 教师端：班级测验提交统计 -->
+    <div v-if="authStore.isTeacher" class="mt-10 card p-5 space-y-4" data-test="teacher-quiz-stats">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold text-[var(--text-primary)]">班级测验提交统计</h2>
+        <div class="flex items-center gap-2">
+          <el-input
+            v-model="statsClassFilter"
+            size="small"
+            clearable
+            placeholder="按班级筛选"
+            class="w-40"
+            @keyup.enter="loadTeacherQuizStats"
+            @clear="loadTeacherQuizStats"
+          />
+          <el-button size="small" :loading="loadingTeacherStats" @click="loadTeacherQuizStats">
+            刷新统计
+          </el-button>
+        </div>
+      </div>
+      <div v-if="!teacherQuizStats || teacherQuizStats.items.length === 0" class="text-xs text-[var(--text-muted)] py-4 text-center">
+        暂无已发布的班级测验提交记录
+      </div>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="text-left text-[var(--text-muted)] border-b border-[var(--border-default)]">
+              <th class="py-2 pr-3 font-medium">题目 ID</th>
+              <th class="py-2 pr-3 font-medium">发布班级</th>
+              <th class="py-2 pr-3 font-medium text-right">提交数</th>
+              <th class="py-2 pr-3 font-medium text-right">答对数</th>
+              <th class="py-2 font-medium text-right">正确率</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in teacherQuizStats.items"
+              :key="row.quiz_id"
+              class="border-b border-[var(--border-default)] last:border-0"
+            >
+              <td class="py-2 pr-3 font-mono text-[var(--text-secondary)]">{{ row.quiz_id.slice(0, 12) }}</td>
+              <td class="py-2 pr-3 text-[var(--text-primary)]">{{ row.assigned_class || '—' }}</td>
+              <td class="py-2 pr-3 text-right tabular-nums">{{ row.submissions }}</td>
+              <td class="py-2 pr-3 text-right tabular-nums text-[var(--color-success)]">{{ row.correct }}</td>
+              <td class="py-2 text-right tabular-nums font-semibold">{{ row.accuracy }}%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Wrong book only — full history lives on 学习分析 -->
     <div class="mt-10">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -238,11 +427,22 @@ defineOptions({ name: 'QuizView' })
 import { ref, computed, onMounted, watch, nextTick, onUnmounted } from 'vue'
 import gsap from 'gsap'
 import { DocumentChecked, CircleCheckFilled, CircleCloseFilled } from '@/components/icons'
+import { useAuthStore } from '../stores/auth'
 import { useQuizStore } from '../stores/quiz'
 import type { RuntimeQuiz, QuizSubmitResult } from '../stores/quiz'
 import { useDocumentStore } from '../stores/document'
+import { useToastStore } from '../stores/toast'
 import DocumentPicker from '../components/common/DocumentPicker.vue'
 import api from '../services/api'
+import {
+  assignTeacherQuizzes,
+  getTeacherQuizStats,
+  getStudentAssignments,
+  submitStudentQuiz,
+  type QuizStatsResp,
+  type StudentAssignmentItem,
+  type StudentQuizSubmitResp,
+} from '../services/dualRole'
 import { useReducedMotion } from '../composables/useReducedMotion'
 import { useUserPrefs } from '../composables/useUserPrefs'
 
@@ -257,8 +457,94 @@ interface WrongQuestion {
   explanation?: string
 }
 
+const authStore = useAuthStore()
+const toast = useToastStore()
 const quizStore = useQuizStore()
 const documentStore = useDocumentStore()
+
+// 教师发布与统计状态
+const assignClassName = ref('')
+const assigning = ref(false)
+const statsClassFilter = ref('')
+const loadingTeacherStats = ref(false)
+const teacherQuizStats = ref<QuizStatsResp | null>(null)
+
+// 学生班级待办状态
+const loadingAssignments = ref(false)
+const studentClassName = ref<string | null>(null)
+const assignmentNote = ref('')
+const studentAssignments = ref<StudentAssignmentItem[]>([])
+const assignmentAnswers = ref<Record<string, string>>({})
+const assignmentSubmitting = ref<Record<string, boolean>>({})
+const assignmentResults = ref<Record<string, StudentQuizSubmitResp>>({})
+
+function parseOptions(raw: string | null): string[] {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return raw.split('\n').map(s => s.trim()).filter(Boolean)
+  }
+}
+
+async function handleAssignToClass(): Promise<void> {
+  const cls = assignClassName.value.trim()
+  if (!cls || quizStore.quizzes.length === 0) return
+  assigning.value = true
+  try {
+    const resp = await assignTeacherQuizzes({
+      quiz_ids: quizStore.quizzes.map(q => q.id),
+      assigned_class: cls,
+    })
+    toast.success(`已向「${resp.assigned_class}」发布 ${resp.assigned.length} 道测验题`)
+    await loadTeacherQuizStats()
+  } finally {
+    assigning.value = false
+  }
+}
+
+async function loadTeacherQuizStats(): Promise<void> {
+  if (!authStore.isTeacher) return
+  loadingTeacherStats.value = true
+  try {
+    teacherQuizStats.value = await getTeacherQuizStats({
+      class_name: statsClassFilter.value.trim() || undefined,
+    })
+  } finally {
+    loadingTeacherStats.value = false
+  }
+}
+
+async function loadStudentAssignments(): Promise<void> {
+  if (!authStore.isStudent || !authStore.isAuthenticated) return
+  loadingAssignments.value = true
+  try {
+    const resp = await getStudentAssignments()
+    studentClassName.value = resp.class_name
+    assignmentNote.value = resp.note || ''
+    studentAssignments.value = resp.items || []
+  } catch {
+    /* 忽略未配置或鉴权异常 */
+  } finally {
+    loadingAssignments.value = false
+  }
+}
+
+async function handleSubmitAssignment(quizId: string): Promise<void> {
+  const ans = assignmentAnswers.value[quizId]
+  if (!ans) return
+  assignmentSubmitting.value[quizId] = true
+  try {
+    const res = await submitStudentQuiz({ quiz_id: quizId, user_answer: ans })
+    assignmentResults.value[quizId] = res
+    const item = studentAssignments.value.find(i => i.quiz_id === quizId)
+    if (item) item.done = true
+    toast.success(res.is_correct ? '回答正确！' : '已提交，请查看解析')
+  } finally {
+    assignmentSubmitting.value[quizId] = false
+  }
+}
 // P1-1：GSAP 动画降级（prefers-reduced-motion）
 const { prefersReduced } = useReducedMotion()
 const { prefs } = useUserPrefs()
@@ -463,6 +749,11 @@ function redoQuestion(q: WrongQuestion): void {
 
 onMounted(() => {
   documentStore.fetchDocuments()
+  if (authStore.isTeacher) {
+    void loadTeacherQuizStats()
+  } else if (authStore.isStudent) {
+    void loadStudentAssignments()
+  }
 })
 
 onUnmounted(() => {

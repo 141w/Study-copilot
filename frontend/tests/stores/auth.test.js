@@ -108,6 +108,31 @@ describe('Auth Store', () => {
     })
   })
 
+  it('register includes student_no and class_name when provided', async () => {
+    const registerResponse = { data: { id: 2, username: 'stu1', role: 'student', student_no: '2026001', class_name: '计科2201' } }
+    api.post.mockResolvedValue(registerResponse)
+
+    await store.register({
+      username: 'stu1',
+      email: 'stu1@example.com',
+      password: 'StudyPass9',
+      studentNo: ' 2026001 ',
+      className: ' 计科2201 ',
+    })
+
+    expect(api.post).toHaveBeenCalledWith('/auth/register', {
+      username: 'stu1',
+      email: 'stu1@example.com',
+      password: 'StudyPass9',
+      confirm_password: 'StudyPass9',
+      student_no: '2026001',
+      class_name: '计科2201',
+      turnstile_token: null,
+      captcha_id: null,
+      captcha_answer: null,
+    })
+  })
+
   it('logout clears state and redirects', () => {
     // Set some state first
     store.token = 'some-token'

@@ -4,7 +4,8 @@
 |---|---|
 | 状态 | Draft（待评审） |
 | 日期 | 2026-09-24 |
-| 参考 | [semantica-agi/semantica](https://github.com/semantica-agi/semantica) v0.7.0（本地镜像 `semantica-explore/`） |
+| 参考 | [semantica-agi/semantica](https://github.com/semantica-agi/semantica) v0.7.0（本地镜像 `semantica/`，包体位于 `semantica/semantica/`） |
+| 关联 | [ontology-integration-plan.md](ontology-integration-plan.md)（「知识点图谱」方向的具体化；本文 §2.2 P3 选项的展开） |
 | 范围 | 后端 `backend/app/` 为主，前端仅涉及来源卡/审计 UI 的增量 |
 
 ---
@@ -41,7 +42,7 @@ Semantica 的核心贡献不是「又一个 RAG」，而是把 **上下文图 + 
 
 ### 2.2 非目标
 
-- **不引入 Semantica 整包依赖**（21 万行、默认内存图、部分模块半成品）。仅吸收设计；必要时只参考 `provenance/` 的 PROV-O 映射与哈希链算法。
+- **不引入 Semantica 整包依赖**（本地镜像实测 **410,424 行 / 947 个 `.py`**，默认内存图，部分模块半成品）。仅吸收设计；必要时只参考 `provenance/` 的 PROV-O 映射与哈希链算法。
 - **不解释 LLM 内部推理**。只审计「喂进去的上下文 / 产出的决策 / 溯源链」。
 - **不引入 Neo4j / RDF 三元组库**作为强制存储。图关系落在 PostgreSQL 关联表；导出时再映射 PROV-O。
 - **不重写** 文档解析、向量检索、Agent 工具层。
@@ -50,20 +51,22 @@ Semantica 的核心贡献不是「又一个 RAG」，而是把 **上下文图 + 
 
 ## 3. 能力映射（Semantica → Study Copilot）
 
+> 锚点说明：本地镜像 `semantica/`，包体位于 `semantica/semantica/`（2026-10-13 实测 410,424 行 / 947 个 `.py`）。表中相对路径均相对包根；行号同日复核。
+
 | Semantica 能力 | 源码锚点 | 融入方式 | 落到 Study Copilot 的哪里 |
 |---|---|---|---|
 | PROV-O 溯源 + SHA-256 哈希链 | `provenance/schemas.py:37` `integrity.py:27` | **吸收算法** | 新表 `provenance_events`；写在 chunk 落库与答案落库路径 |
-| 决策一等公民 `record_decision` / 因果边 | `context/context_graph.py:4370` `:3888` | **吸收模型** | 新表 `learning_decisions` + `decision_links` |
-| 因果链 / 影响面 / 先例检索 | `trace_decision_chain` `:5638` | **吸收查询语义** | `decision_service`；API `/api/decisions/*` |
+| 决策一等公民 `record_decision` / 因果边 | `context/context_graph.py:4407`（`record_decision`）`:3930`（`add_causal_relationship`） | **吸收模型** | 新表 `learning_decisions` + `decision_links` |
+| 因果链 / 影响面 / 先例检索 | `trace_decision_chain` `context/context_graph.py:5771`（影响面 `trace_decision_causality:4787`） | **吸收查询语义** | `decision_service`；API `/api/decisions/*` |
 | 双时态（valid_time / recorded_at） | `kg/temporal_model.py:28` | **吸收字段** | 证据与决策统一双时间戳 |
 | 冲突检测 + 7 种消解策略 | `conflicts/conflict_resolver.py:128` | **吸收策略** | 文档合并 / 笔记与记忆对齐时调用 |
 | 实体消歧（Union-Find + 模糊匹配） | `deduplication/duplicate_detector.py:75` | **轻量吸收** | 知识点实体归一（后续知识点图谱） |
-| PolicyEngine / Rete 确定性规则 | `context/policy_engine.py:80` `reasoning/rete_engine.py:304` | **概念吸收** | `rules/` 目录：复习间隔、测验难度门禁、记忆注入条件 |
+| PolicyEngine / Rete 确定性规则 | `context/policy_engine.py:80` `reasoning/rete_engine.py:358`（`class ReteEngine`） | **概念吸收** | `rules/` 目录：复习间隔、测验难度门禁、记忆注入条件 |
 | EntityAware / RelationAware chunking | `split/kg_chunkers.py:62` | **对照增强** | 扩展现有 `chunk_strategy.py`（WeKnora M2 已有骨架） |
-| GDPR / ErasureCoordinator | `context/erasure.py:143` | **吸收 Receipt 模式** | 账号注销/文档硬删时的跨表清理回执 |
+| GDPR / ErasureCoordinator | `context/erasure.py:144` | **吸收 Receipt 模式** | 账号注销/文档硬删时的跨表清理回执 |
 | AgentContext 门面 | `context/agent_context.py:91` | **概念吸收** | 统一「会话上下文组装」入口（可选，后期） |
 | GraphBuilder 全家桶 / RDF 导出 / Explorer | `kg/` `export/` `explorer/` | **不引入** | 过重；学习场景用 PostgreSQL + 现有前端即可 |
-| SPARQLReasoner / AbductiveReasoner | `reasoning/sparql_reasoner.py` | **不引入** | 源码自认 placeholder / 模板级 |
+| SPARQLReasoner / AbductiveReasoner | `reasoning/sparql_reasoner.py:53` / `reasoning/abductive_reasoner.py:89` | **不引入** | 源码自认 placeholder / 模板级 |
 
 **结论：策略是「模式吸收 + 最小自研」，不是 `pip install semantica`。**
 
@@ -446,13 +449,13 @@ class Rule:
 
 | 主题 | 路径 |
 |---|---|
-| 决策图核心 | `semantica-explore/semantica/context/context_graph.py` |
-| 哈希链 | `semantica-explore/semantica/provenance/integrity.py` |
-| PROV-O 模型 | `semantica-explore/semantica/provenance/schemas.py` |
-| 冲突消解 | `semantica-explore/semantica/conflicts/conflict_resolver.py` |
-| 双时态 | `semantica-explore/semantica/kg/temporal_model.py` |
-| 擦除回执 | `semantica-explore/semantica/context/erasure.py` |
-| 实体消歧 | `semantica-explore/semantica/deduplication/duplicate_detector.py` |
+| 决策图核心 | `semantica/semantica/context/context_graph.py` |
+| 哈希链 | `semantica/semantica/provenance/integrity.py` |
+| PROV-O 模型 | `semantica/semantica/provenance/schemas.py` |
+| 冲突消解 | `semantica/semantica/conflicts/conflict_resolver.py` |
+| 双时态 | `semantica/semantica/kg/temporal_model.py` |
+| 擦除回执 | `semantica/semantica/context/erasure.py` |
+| 实体消歧 | `semantica/semantica/deduplication/duplicate_detector.py` |
 
 ---
 

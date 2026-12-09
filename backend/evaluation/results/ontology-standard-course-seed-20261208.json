@@ -1,0 +1,248 @@
+{
+  "user_id": "e06fc275-aca0-47a4-87e8-f68c2dbde3db",
+  "course_space_id": "0acef422-7854-4917-9a21-96695002d8af",
+  "course_name": "计算机网络（第8版）· 标准课本体验真",
+  "document_ids": [
+    "9b4c7d17-3298-45e4-8d6f-ec86f2f5cbb1",
+    "b21593cb-3e7b-4f30-80ab-0bfa5b69f573",
+    "46368dde-4985-451e-811b-800253049c03",
+    "38501199-2778-405f-a6f0-50002caa5b88",
+    "17817d4d-b254-43cc-9417-d036c7d648a0",
+    "6409d568-820f-4199-b95c-7ff8f8746cb0",
+    "62060adc-e50a-472e-b33f-71f98c125887",
+    "b590e899-0b32-4a60-8f63-da9f4c3d7896",
+    "13f8eb06-2f84-43ab-8118-417e5ead504c"
+  ],
+  "document_names": [
+    "第01章.pptx",
+    "第02章.pptx",
+    "第03章.pptx",
+    "第04章.pptx",
+    "第05章.pptx",
+    "第06章.pptx",
+    "第07章.pptx",
+    "第08章.pptx",
+    "第09章.pptx"
+  ],
+  "overview": {
+    "built": true,
+    "stale": false,
+    "doc_count": 9,
+    "chunk_count": 1575,
+    "build_id": "ec3cd271-ebbf-44a6-af08-c0652a3dbaf4",
+    "status": "succeeded",
+    "built_at": "2026-12-08T09:48:10.338857",
+    "concept_count": 503,
+    "relation_count": 569,
+    "active_relation_count": 201,
+    "annotated_chunk_count": 1525,
+    "coverage": 0.9683,
+    "cq_passed": 20,
+    "cq_total": 20,
+    "cq_report": [
+      {
+        "cq": "CQ-01",
+        "title": "PrerequisiteOf 链条完整性",
+        "status": "pass",
+        "relations_found": 1,
+        "concepts_missing": [],
+        "concepts_required": 5,
+        "relations_missing": [],
+        "relations_required": 1
+      },
+      {
+        "cq": "CQ-02",
+        "title": "跨层次概念链路（HTTP封装全过程）",
+        "status": "pass",
+        "relations_found": 3,
+        "concepts_missing": [],
+        "concepts_required": 4,
+        "relations_missing": [],
+        "relations_required": 3
+      },
+      {
+        "cq": "CQ-03",
+        "title": "TCP 首部组成 PartOf 与状态关联",
+        "status": "pass",
+        "relations_found": 3,
+        "concepts_missing": [],
+        "concepts_required": 4,
+        "relations_missing": [],
+        "relations_required": 3
+      },
+      {
+        "cq": "CQ-04",
+        "title": "IP 数据报 TTL 与路由器 ImplementedBy 协同",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 4,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-05",
+        "title": "数据链路层与网络层寻址对比",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-06",
+        "title": "SolvesProblem 拥塞控制缓解拥塞崩溃",
+        "status": "pass",
+        "relations_found": 3,
+        "concepts_missing": [],
+        "concepts_required": 4,
+        "relations_missing": [],
+        "relations_required": 3
+      },
+      {
+        "cq": "CQ-07",
+        "title": "STP 生成树协议解决广播风暴与二层环路",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-08",
+        "title": "路由环路形成与缓解机制（TTL/RIP慢收敛）",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-09",
+        "title": "检错机制对比（CRC vs 校验和）",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-10",
+        "title": "介质争用机制对比（CSMA/CD vs CSMA/CA）",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-11",
+        "title": "局域网寻址与映射对比（MAC/ARP/转发表）",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-12",
+        "title": "传输层服务对比（TCP vs UDP）",
+        "status": "pass",
+        "relations_found": 1,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 1
+      },
+      {
+        "cq": "CQ-13",
+        "title": "交换方式对比（电路交换 vs 分组交换）",
+        "status": "pass",
+        "relations_found": 1,
+        "concepts_missing": [],
+        "concepts_required": 2,
+        "relations_missing": [],
+        "relations_required": 1
+      },
+      {
+        "cq": "CQ-14",
+        "title": "控制机制辨析（流量控制 vs 拥塞控制）",
+        "status": "pass",
+        "relations_found": 1,
+        "concepts_missing": [],
+        "concepts_required": 2,
+        "relations_missing": [],
+        "relations_required": 1
+      },
+      {
+        "cq": "CQ-15",
+        "title": "路由选择算法对比（距离矢量 vs 链路状态）",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 4,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-16",
+        "title": "子网划分与 CIDR 聚合关系",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-17",
+        "title": "NAT 解决地址枯竭与破坏端到端加密",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 3,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-18",
+        "title": "IPv4 与 IPv6 首部及演进对比",
+        "status": "pass",
+        "relations_found": 1,
+        "concepts_missing": [],
+        "concepts_required": 2,
+        "relations_missing": [],
+        "relations_required": 1
+      },
+      {
+        "cq": "CQ-19",
+        "title": "分层排障链路（Ping 与链路诊断）",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 4,
+        "relations_missing": [],
+        "relations_required": 2
+      },
+      {
+        "cq": "CQ-20",
+        "title": "网页访问全流程协同顺序",
+        "status": "pass",
+        "relations_found": 2,
+        "concepts_missing": [],
+        "concepts_required": 4,
+        "relations_missing": [],
+        "relations_required": 2
+      }
+    ],
+    "seed_concept_count": 523,
+    "last_status": "succeeded",
+    "last_error": null
+  }
+}

@@ -8,6 +8,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import Any
 
 from sqlalchemy import select, text, update
@@ -27,6 +28,43 @@ from app.services.config_service import get_llm_config_with_secret
 from app.utils.timefmt import isoformat_utc
 
 logger = logging.getLogger(__name__)
+
+
+async def _record_product_qa(
+    db: AsyncSession,
+    user: User,
+    question: str,
+    mode: str,
+    latency_ms: int,
+    sources: list[dict],
+    course_space_id: str | None = None,
+    ontology_meta: dict[str, Any] | None = None,
+) -> None:
+    """Write product-chat telemetry without allowing log failures to break answers."""
+    try:
+        from app.experimental.netqa.qa_log import record_qa
+
+        await record_qa(
+            db,
+            user=user,
+            query=question,
+            mode=mode,
+            llm_only=False,
+            retrieval_res={
+                "query_concepts": (ontology_meta or {}).get("query_concept_ids", []),
+                "graph_concepts": (ontology_meta or {}).get("scaffold_concepts", []),
+                "scaffold_concepts": (ontology_meta or {}).get("scaffold_concepts", []),
+                "has_contrast": bool((ontology_meta or {}).get("contrast_pairs")),
+            },
+            corpus_version=None,
+            course_space_id=course_space_id,
+            latency_ms=latency_ms,
+            entry_channel="product_chat",
+            ontology_profile=(ontology_meta or {}).get("profile"),
+            hit_chunk_count=len(sources),
+        )
+    except Exception as exc:
+        logger.warning("[ChatService] Failed to record product QA telemetry: %s", exc)
 
 
 def _embedding_insert_sql() -> TextClause:
@@ -173,8 +211,11 @@ async def ask_question(
     document_ids: list[str],
     session_id: str | None = None,
     config: dict | None = None,
+    course_space_id: str | None = None,
+    ontology_mode: str = "off",
 ) -> dict:
     """Non-streaming RAG ask. Returns {answer, sources, used_source_indices, filtered_sources, session_id}."""
+    started_at = perf_counter()
     user_config = await get_llm_config_with_secret(db, user)
     llm_config = dict(user_config)
     llm_config["user_id"] = user.id
@@ -192,6 +233,10 @@ async def ask_question(
             history=history,
             user_config=llm_config,
             user_id=user.id,
+            course_space_id=course_space_id,
+            ontology_mode=ontology_mode,
+            db=db,
+            user=user,
         )
     else:
         result = await rag_engine.ask(valid_doc_ids, question, history, llm_config)
@@ -207,6 +252,7 @@ async def ask_question(
                 user=user,
                 title=title,
                 content=clean_content,
+                course_space_id=course_space_id,
                 tag_names=tags,
             )
             saved_note_data = {
@@ -255,6 +301,17 @@ async def ask_question(
     except Exception as e:
         logger.debug("[ChatService] Failed to record usage in ask_question: %s", e)
 
+    await _record_product_qa(
+        db,
+        user,
+        question,
+        mode="fast",
+        latency_ms=round((perf_counter() - started_at) * 1000),
+        sources=result.get("sources", []),
+        course_space_id=course_space_id,
+        ontology_meta=result.get("ontology_meta"),
+    )
+
     return {
         "answer": result["answer"],
         "sources": result.get("sources", []),
@@ -275,8 +332,11 @@ async def ask_question_stream(
     mode: str = "fast",
     stream_id: str | None = None,
     attachment_ids: list[str] | None = None,
+    course_space_id: str | None = None,
+    ontology_mode: str = "off",
 ) -> AsyncIterator[dict]:
     """Streaming RAG ask. Yields dicts with 'type' key: sources / token / answer / done."""
+    started_at = perf_counter()
     user_config = await get_llm_config_with_secret(db, user)
     llm_config = dict(user_config)
     llm_config["user_id"] = user.id
@@ -304,6 +364,7 @@ async def ask_question_stream(
     collected_sources: list[dict] = []
     collected_thinking: list[dict] = []
     collected_reasoning: list[str] = []
+    collected_ontology_meta: dict[str, Any] = {}
     detected_intent: str | None = None
     saved_note_data: dict | None = None
     done_yielded = False
@@ -315,6 +376,8 @@ async def ask_question_stream(
         "incomplete": True,
         "question": question,
         "document_ids": list(valid_doc_ids or []),
+        "course_space_id": course_space_id,
+        "ontology_mode": ontology_mode,
         "mode": mode,
         "session_id": session_id,
     }
@@ -329,6 +392,10 @@ async def ask_question_stream(
             history=history,
             user_config=llm_config,
             user_id=user.id,
+            course_space_id=course_space_id,
+            ontology_mode=ontology_mode,
+            db=db,
+            user=user,
         )
     elif getattr(settings, "pipeline_v2_enabled", False):
         logger.info("[ChatService] Routing stream via onion pipeline V2")
@@ -338,6 +405,10 @@ async def ask_question_stream(
             history=history,
             user_config=llm_config,
             user_id=user.id,
+            course_space_id=course_space_id,
+            ontology_mode=ontology_mode,
+            db=db,
+            user=user,
         )
     else:
         stream_generator = rag_engine.ask_stream(valid_doc_ids, effective_question, history, llm_config)
@@ -368,6 +439,8 @@ async def ask_question_stream(
                 for key in ("window", "duration_ms", "count", "doc_count", "status"):
                     if key in chunk and chunk[key] is not None:
                         step_data[key] = chunk[key]
+                if chunk.get("step") == "ontology_scaffold":
+                    collected_ontology_meta = chunk.get("ontology") or {}
                 collected_thinking.append(step_data)
                 yield {
                     "type": "thinking",
@@ -528,6 +601,16 @@ async def ask_question_stream(
         yield {"type": "done"}
         done_yielded = True
     finally:
+        await _record_product_qa(
+            db,
+            user,
+            question,
+            mode=mode,
+            latency_ms=round((perf_counter() - started_at) * 1000),
+            sources=collected_sources,
+            course_space_id=course_space_id,
+            ontology_meta=collected_ontology_meta,
+        )
         if not done_yielded:
             full_answer = "".join(answer_parts)
             if full_answer:
@@ -541,6 +624,7 @@ async def ask_question_stream(
                             user=user,
                             title=title,
                             content=clean_content,
+                            course_space_id=course_space_id,
                             tag_names=tags,
                         )
                         saved_note_data = {
@@ -1193,6 +1277,10 @@ async def resume_message_stream(
                 history=history,
                 user_config=llm_config,
                 user_id=user.id,
+                course_space_id=meta.get("course_space_id"),
+                ontology_mode=meta.get("ontology_mode") or "off",
+                db=db,
+                user=user,
             ):
                 if chunk.get("type") == "token":
                     tail_parts.append(chunk.get("content") or "")

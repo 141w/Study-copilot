@@ -37,12 +37,16 @@ class UserCreate(BaseModel):
     # 本地算术人机验证（Turnstile 未配置时的免费兜底）
     captcha_id: str | None = None
     captcha_answer: str | int | None = None
+    # 学生可选信息（班级维度聚合用）；教师账号由脚本提权，不经注册
+    student_no: str | None = None
+    class_name: str | None = None
 
 
 class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    role: str = "student"
 
 
 class UserResponse(BaseModel):
@@ -50,6 +54,9 @@ class UserResponse(BaseModel):
     username: str
     email: str
     created_at: str
+    role: str = "student"
+    student_no: str | None = None
+    class_name: str | None = None
 
 
 class ProfileUpdate(BaseModel):
@@ -71,6 +78,26 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)
 ) -> User:
     return await auth_service.get_user_from_token(db, token)
+
+
+async def require_teacher(current_user: User = Depends(get_current_user)) -> User:
+    """教师端写操作守卫：仅 role='teacher' 放行，其余返回 403。
+
+    紧邻 get_current_user 定义（与 18 号计划订正一致：get_current_user 在
+    api/auth.py，而非 utils/auth.py）。用于本体审核 / T-Box 扩展 / OWL 导出 /
+    Neo4j 同步 / 五源入库 / 学生管理等所有教师专属写路径。
+    """
+    if getattr(current_user, "role", "student") != "teacher":
+        raise HTTPException(status_code=403, detail="该操作仅教师账号可用")
+    return current_user
+
+
+async def require_student(current_user: User = Depends(get_current_user)) -> User:
+    """学生端专属守卫：仅 role='student' 放行（教师默认也能浏览学生只读视图，
+    但需要严格隔离的接口——如提交个人测验——用本守卫）。"""
+    if getattr(current_user, "role", "student") != "student":
+        raise HTTPException(status_code=403, detail="该操作仅学生账号可用")
+    return current_user
 
 
 async def get_optional_user(
@@ -131,13 +158,21 @@ async def register(
         captcha.verify_captcha(user_data.captcha_id, user_data.captcha_answer)
 
     new_user = await auth_service.register_user(
-        db, user_data.username, user_data.email, user_data.password
+        db,
+        user_data.username,
+        user_data.email,
+        user_data.password,
+        student_no=user_data.student_no,
+        class_name=user_data.class_name,
     )
     return UserResponse(
         id=new_user.id,
         username=new_user.username,
         email=new_user.email,
         created_at=str(new_user.created_at),
+        role=getattr(new_user, "role", "student"),
+        student_no=getattr(new_user, "student_no", None),
+        class_name=getattr(new_user, "class_name", None),
     )
 
 
@@ -168,6 +203,9 @@ async def get_me(current_user: User = Depends(get_current_user)):
         username=current_user.username,
         email=current_user.email,
         created_at=str(current_user.created_at),
+        role=getattr(current_user, "role", "student"),
+        student_no=getattr(current_user, "student_no", None),
+        class_name=getattr(current_user, "class_name", None),
     )
 
 
@@ -189,6 +227,9 @@ async def update_me(
         username=updated.username,
         email=updated.email,
         created_at=str(updated.created_at),
+        role=getattr(updated, "role", "student"),
+        student_no=getattr(updated, "student_no", None),
+        class_name=getattr(updated, "class_name", None),
     )
 
 

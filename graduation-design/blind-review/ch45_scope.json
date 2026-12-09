@@ -1,0 +1,299 @@
+{
+  "chapter4_network_layer": [
+    {
+      "id": "NET_CON_NetworkLayer",
+      "name": "网络层"
+    },
+    {
+      "id": "NET_CON_IP",
+      "name": "网际协议 IP"
+    },
+    {
+      "id": "NET_CON_IPv4",
+      "name": "IPv4 地址"
+    },
+    {
+      "id": "NET_CON_IPv6",
+      "name": "IPv6"
+    },
+    {
+      "id": "NET_CON_CIDR",
+      "name": "CIDR"
+    },
+    {
+      "id": "NET_CON_CIDRBlock",
+      "name": "CIDR 地址块"
+    },
+    {
+      "id": "NET_CON_ClassfulIP",
+      "name": "分类的 IP 地址"
+    },
+    {
+      "id": "NET_CON_Subnet",
+      "name": "划分子网"
+    },
+    {
+      "id": "NET_CON_SubnetMask",
+      "name": "子网掩码"
+    },
+    {
+      "id": "NET_CON_Supernet",
+      "name": "超网与路由聚合"
+    },
+    {
+      "id": "NET_CON_NAT",
+      "name": "NAT 转换"
+    },
+    {
+      "id": "NET_CON_NAPT",
+      "name": "网络地址与端口号转换"
+    },
+    {
+      "id": "NET_CON_Routing",
+      "name": "路由选择"
+    },
+    {
+      "id": "NET_CON_RouteTable",
+      "name": "路由表"
+    },
+    {
+      "id": "NET_CON_DefaultRoute",
+      "name": "默认路由"
+    },
+    {
+      "id": "NET_CON_StaticRoute",
+      "name": "静态路由"
+    },
+    {
+      "id": "NET_CON_DynamicRoute",
+      "name": "动态路由"
+    },
+    {
+      "id": "NET_CON_AdaptiveRouting",
+      "name": "自适应路由选择"
+    },
+    {
+      "id": "NET_CON_HierarchicalRouting",
+      "name": "分层次的路由选择协议"
+    },
+    {
+      "id": "NET_CON_BGPRoute",
+      "name": "BGP 路由"
+    },
+    {
+      "id": "NET_CON_OSPFArea",
+      "name": "OSPF 区域"
+    },
+    {
+      "id": "NET_CON_Forwarding",
+      "name": "分组转发"
+    },
+    {
+      "id": "NET_CON_PacketFilter",
+      "name": "分组过滤路由器"
+    },
+    {
+      "id": "NET_CON_SDN",
+      "name": "SDN"
+    },
+    {
+      "id": "NET_CON_Fragmentation",
+      "name": "IP 数据报分片"
+    },
+    {
+      "id": "NET_CON_IPHeader",
+      "name": "IP 数据报首部"
+    },
+    {
+      "id": "NET_DS_IPDatagram",
+      "name": "IP 数据报"
+    },
+    {
+      "id": "NET_DS_IPv6BaseHeader",
+      "name": "IPv6 基本首部"
+    },
+    {
+      "id": "NET_DS_ForwardTable",
+      "name": "转发表"
+    },
+    {
+      "id": "NET_DS_ARPCache",
+      "name": "ARP 高速缓存"
+    },
+    {
+      "id": "NET_DS_InputPortQueue",
+      "name": "输入端口"
+    },
+    {
+      "id": "NET_ALG_ARP",
+      "name": "ARP 协议"
+    },
+    {
+      "id": "NET_ALG_ICMP",
+      "name": "ICMP 协议"
+    },
+    {
+      "id": "NET_ALG_ICMPv6",
+      "name": "ICMPv6"
+    },
+    {
+      "id": "NET_ALG_RIP",
+      "name": "RIP 协议"
+    },
+    {
+      "id": "NET_ALG_OSPF",
+      "name": "OSPF 协议"
+    },
+    {
+      "id": "NET_ALG_BGP",
+      "name": "BGP 协议"
+    },
+    {
+      "id": "NET_HW_Router",
+      "name": "路由器"
+    },
+    {
+      "id": "NET_HW_RoutingProcessor",
+      "name": "路由选择处理机"
+    },
+    {
+      "id": "NET_HW_BGPSpeaker",
+      "name": "BGP 发言人"
+    },
+    {
+      "id": "NET_STATE_IPv4Exhaust",
+      "name": "IPv4 地址枯竭"
+    },
+    {
+      "id": "NET_STATE_RoutingLoop",
+      "name": "路由环路"
+    }
+  ],
+  "chapter5_transport_layer": [
+    {
+      "id": "NET_CON_Transport",
+      "name": "传输层"
+    },
+    {
+      "id": "NET_ALG_TCP",
+      "name": "TCP 协议"
+    },
+    {
+      "id": "NET_ALG_UDP",
+      "name": "UDP 协议"
+    },
+    {
+      "id": "NET_CON_Port",
+      "name": "端口"
+    },
+    {
+      "id": "NET_CON_WellKnownPort",
+      "name": "熟知端口号"
+    },
+    {
+      "id": "NET_CON_SlidingWindow",
+      "name": "滑动窗口"
+    },
+    {
+      "id": "NET_CON_FlowControl",
+      "name": "流量控制"
+    },
+    {
+      "id": "NET_CON_CongestionControl",
+      "name": "拥塞控制"
+    },
+    {
+      "id": "NET_CON_CongestionWindow",
+      "name": "拥塞窗口"
+    },
+    {
+      "id": "NET_CON_CongestionWindowCwnd",
+      "name": "拥塞窗口 cwnd"
+    },
+    {
+      "id": "NET_CON_Ssthresh",
+      "name": "慢开始门限"
+    },
+    {
+      "id": "NET_CON_SsthreshThreshold",
+      "name": "门限值 ssthresh"
+    },
+    {
+      "id": "NET_CON_SlowStartPhase",
+      "name": "慢开始阶段"
+    },
+    {
+      "id": "NET_CON_CongestionAvoidPhase",
+      "name": "拥塞避免阶段"
+    },
+    {
+      "id": "NET_ALG_SlowStart",
+      "name": "慢开始算法"
+    },
+    {
+      "id": "NET_ALG_CongestionAvoid",
+      "name": "拥塞避免算法"
+    },
+    {
+      "id": "NET_ALG_FastRetransmit",
+      "name": "快重传算法"
+    },
+    {
+      "id": "NET_ALG_FastRecovery",
+      "name": "快恢复算法"
+    },
+    {
+      "id": "NET_ALG_StopWait",
+      "name": "停止等待协议"
+    },
+    {
+      "id": "NET_ALG_GBN",
+      "name": "后退 N 帧协议"
+    },
+    {
+      "id": "NET_ALG_SR",
+      "name": "选择重传协议"
+    },
+    {
+      "id": "NET_DS_TCPHeader",
+      "name": "TCP 报文段首部"
+    },
+    {
+      "id": "NET_DS_TCPSegment",
+      "name": "TCP 报文段"
+    },
+    {
+      "id": "NET_DS_UDPHeader",
+      "name": "UDP 首部"
+    },
+    {
+      "id": "NET_CON_MuxDemux",
+      "name": "分用"
+    },
+    {
+      "id": "NET_CON_RTT",
+      "name": "往返时延"
+    },
+    {
+      "id": "NET_STATE_Congestion",
+      "name": "拥塞"
+    },
+    {
+      "id": "NET_STATE_CongestionCollapse",
+      "name": "拥塞崩溃"
+    },
+    {
+      "id": "NET_ALG_RTCP",
+      "name": "实时运输控制协议 RTCP"
+    },
+    {
+      "id": "NET_ALG_SIP",
+      "name": "会话发起协议 SIP"
+    },
+    {
+      "id": "NET_CON_VoIP",
+      "name": "IP 电话"
+    }
+  ],
+  "missing_ids": []
+}

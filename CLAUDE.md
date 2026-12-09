@@ -206,11 +206,16 @@ This file provides architectural guidance for contributors working on Study Copi
 ## Documentation
 
 - **[docs/0-START-HERE/](docs/0-START-HERE/index.md)** — Quick start
-- **[docs/1-INSTALLATION/](docs/1-INSTALLATION/index.md)** — Detailed installation
+- **[docs/1-INSTALLATION/](docs/1-INSTALLATION/index.md)** — Detailed installation (+ [KEY_ROTATION.md](docs/1-INSTALLATION/KEY_ROTATION.md) ops runbook)
 - **[docs/2-ARCHITECTURE/](docs/2-ARCHITECTURE/index.md)** — System architecture
 - **[docs/3-API-REFERENCE/](docs/3-API-REFERENCE/index.md)** — API endpoints
 - **[docs/4-DEVELOPMENT/](docs/4-DEVELOPMENT/index.md)** — Development guide
 - **[docs/4-DEVELOPMENT/testing.md](docs/4-DEVELOPMENT/testing.md)** — Testing guide
+- **[docs/5-DESIGN-SYSTEM/](docs/5-DESIGN-SYSTEM/index.md)** — Frontend design system (authoritative UI spec)
+- **[docs/6-INTEGRATION/](docs/6-INTEGRATION/ai-classroom-engine.md)** — OpenMAIC classroom engine integration
+- **[docs/7-EVALUATION/](docs/7-EVALUATION/index.md)** — Retrieval evaluation & model-selection reports
+- **[docs/archive/plans/](docs/archive/plans/README.md)** — Archived implementation plans (not current commitments)
+- **[docs/archive/reports/](docs/archive/reports/README.md)** — One-off fix & delivery reports
 
 ---
 

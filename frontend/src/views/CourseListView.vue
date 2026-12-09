@@ -280,7 +280,7 @@ function animateModalIn(): void {
   })
 }
 
-onMounted(() => {
+onMounted(async () => {
   courseStore.fetchCourses()
 
   // P1-1：减少动态偏好下跳过入场动画

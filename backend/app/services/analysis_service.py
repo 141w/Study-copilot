@@ -3,12 +3,19 @@ Analysis service — weakness analysis, knowledge stats, progress tracking.
 """
 
 from collections import defaultdict
+from datetime import UTC, datetime
 from operator import itemgetter
+from typing import Any
 
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import Document, Quiz, QuizResult, User
+from app.ontology.metrics_registry import (
+    STUDENT_DOC_WEAKNESS_THRESHOLD,
+    build_metric_result,
+    get_metric_spec,
+)
 
 
 async def analyze_wrong_questions(
@@ -41,6 +48,7 @@ async def analyze_wrong_questions(
         select(
             Quiz.document_id,
             func.count(QuizResult.id).label("total"),
+            func.max(QuizResult.submitted_at).label("last_submitted_at"),
         )
         .join(Quiz, QuizResult.quiz_id == Quiz.id)
         .where(QuizResult.user_id == user.id)
@@ -60,19 +68,34 @@ async def analyze_wrong_questions(
 
     # 合并
     wrong_map = {r.document_id: r.wrong for r in wrong_rows}
-    topic_stats: dict[str, dict[str, int]] = {}
+    topic_stats: dict[str, dict[str, Any]] = {}
     for r in total_rows:
         did = r.document_id or ""
         topic_stats[did] = {
             "wrong": wrong_map.get(did, 0),
             "total": r.total,
+            "last_submitted_at": r.last_submitted_at,
         }
 
     weak_areas = []
+    metric_spec = get_metric_spec("student_doc_weakness")
+    computed_at = datetime.now(UTC)
     for doc_id, stats in topic_stats.items():
         if stats["total"] > 0:
             acc = (stats["total"] - stats["wrong"]) / stats["total"]
-            suggestions = ["重新学习这部分内容", "多做相关练习"] if acc < 0.7 else ["保持练习"]
+            suggestions = (
+                ["重新学习这部分内容", "多做相关练习"]
+                if acc < STUDENT_DOC_WEAKNESS_THRESHOLD
+                else ["保持练习"]
+            )
+            metric_result = build_metric_result(
+                metric_spec,
+                grain=(user.id, doc_id),
+                value=acc,
+                data_as_of=stats.get("last_submitted_at") or computed_at,
+                computed_at=computed_at,
+                visibility_scope=f"private_user:{user.id}",
+            )
             weak_areas.append(
                 {
                     "topic": doc_names.get(doc_id, "未知文档"),
@@ -80,6 +103,7 @@ async def analyze_wrong_questions(
                     "total_count": stats["total"],
                     "accuracy_rate": round(acc * 100, 1),
                     "suggestions": suggestions,
+                    "metric": metric_result.as_dict(),
                 }
             )
 

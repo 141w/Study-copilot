@@ -1,0 +1,55 @@
+student_id,student_name,origin,quiz_id,question,question_type,concept_ids,user_answer,is_correct
+ai_stu_01,AI-高能力,synthetic_ai,Q01,TCP 与 UDP 的主要区别，下列哪项说法错误？,choice,NET_ALG_TCP;NET_ALG_UDP,A,0
+ai_stu_01,AI-高能力,synthetic_ai,Q02,TCP 慢开始阶段拥塞窗口 cwnd 的增长方式是？,choice,NET_ALG_SlowStart;NET_CON_CongestionWindow,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q03,拥塞避免阶段 cwnd 的典型变化是？,choice,NET_ALG_CongestionAvoid;NET_CON_CongestionWindow,B,0
+ai_stu_01,AI-高能力,synthetic_ai,Q04,快重传算法的触发条件是？,choice,NET_ALG_FastRetransmit,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q05,快恢复算法中 ssthresh 与 cwnd 的调整通常是？,choice,NET_ALG_FastRecovery;NET_CON_Ssthresh,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q06,TCP 的流量控制主要依靠什么机制？,choice,NET_CON_FlowControl;NET_CON_SlidingWindow,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q07,TCP/UDP 端口号的取值范围是？,choice,NET_CON_Port;NET_CON_WellKnownPort,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q08,ARP 协议的作用是？,choice,NET_ALG_ARP;NET_CON_MACAddress,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q09,ICMP 协议属于哪一层？,choice,NET_ALG_ICMP;NET_CON_NetworkLayer,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q10,CIDR 的核心作用是？,choice,NET_CON_CIDR;NET_CON_Supernet,D,0
+ai_stu_01,AI-高能力,synthetic_ai,Q11,NAT 的主要用途是？,choice,NET_CON_NAT;NET_CON_NAPT,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q12,IPv6 相比 IPv4 的主要改进是？,choice,NET_CON_IPv6;NET_DS_IPv6BaseHeader,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q13,RIP 协议使用的路由算法是？,choice,NET_ALG_RIP,D,0
+ai_stu_01,AI-高能力,synthetic_ai,Q14,OSPF 协议使用的路由算法是？,choice,NET_ALG_OSPF,B,0
+ai_stu_01,AI-高能力,synthetic_ai,Q15,慢开始门限 ssthresh 的作用是？,choice,NET_CON_Ssthresh,C,0
+ai_stu_01,AI-高能力,synthetic_ai,Q16,滑动窗口在可靠传输中的作用是？,choice,NET_CON_SlidingWindow;NET_CON_FlowControl,A,1
+ai_stu_01,AI-高能力,synthetic_ai,Q17,简述 CSMA/CD 与 CSMA/CA 的主要区别。,short_answer,NET_ALG_CSMACD;NET_ALG_CSMACA,CSMA/CD 用于有线以太网，冲突检测（边发边听，冲突后随机退避）；CSMA/CA 用于无线局域网，冲突避免（先预约/ACK 确认，因无线难以检测冲突）。,1
+ai_stu_01,AI-高能力,synthetic_ai,Q18,简述 TCP 三次握手的过程及其目的。,short_answer,NET_ALG_TCP,客户端发 SYN；服务端回 SYN+ACK；客户端回 ACK。目的：同步双方初始序号、确认收发能力、建立可靠连接，防止历史失效连接请求造成错误。,1
+ai_stu_02,AI-中等,synthetic_ai,Q01,TCP 与 UDP 的主要区别，下列哪项说法错误？,choice,NET_ALG_TCP;NET_ALG_UDP,D,1
+ai_stu_02,AI-中等,synthetic_ai,Q02,TCP 慢开始阶段拥塞窗口 cwnd 的增长方式是？,choice,NET_ALG_SlowStart;NET_CON_CongestionWindow,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q03,拥塞避免阶段 cwnd 的典型变化是？,choice,NET_ALG_CongestionAvoid;NET_CON_CongestionWindow,B,0
+ai_stu_02,AI-中等,synthetic_ai,Q04,快重传算法的触发条件是？,choice,NET_ALG_FastRetransmit,B,0
+ai_stu_02,AI-中等,synthetic_ai,Q05,快恢复算法中 ssthresh 与 cwnd 的调整通常是？,choice,NET_ALG_FastRecovery;NET_CON_Ssthresh,B,0
+ai_stu_02,AI-中等,synthetic_ai,Q06,TCP 的流量控制主要依靠什么机制？,choice,NET_CON_FlowControl;NET_CON_SlidingWindow,D,0
+ai_stu_02,AI-中等,synthetic_ai,Q07,TCP/UDP 端口号的取值范围是？,choice,NET_CON_Port;NET_CON_WellKnownPort,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q08,ARP 协议的作用是？,choice,NET_ALG_ARP;NET_CON_MACAddress,C,0
+ai_stu_02,AI-中等,synthetic_ai,Q09,ICMP 协议属于哪一层？,choice,NET_ALG_ICMP;NET_CON_NetworkLayer,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q10,CIDR 的核心作用是？,choice,NET_CON_CIDR;NET_CON_Supernet,D,0
+ai_stu_02,AI-中等,synthetic_ai,Q11,NAT 的主要用途是？,choice,NET_CON_NAT;NET_CON_NAPT,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q12,IPv6 相比 IPv4 的主要改进是？,choice,NET_CON_IPv6;NET_DS_IPv6BaseHeader,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q13,RIP 协议使用的路由算法是？,choice,NET_ALG_RIP,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q14,OSPF 协议使用的路由算法是？,choice,NET_ALG_OSPF,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q15,慢开始门限 ssthresh 的作用是？,choice,NET_CON_Ssthresh,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q16,滑动窗口在可靠传输中的作用是？,choice,NET_CON_SlidingWindow;NET_CON_FlowControl,A,1
+ai_stu_02,AI-中等,synthetic_ai,Q17,简述 CSMA/CD 与 CSMA/CA 的主要区别。,short_answer,NET_ALG_CSMACD;NET_ALG_CSMACA,CSMA/CD 用于有线以太网，冲突检测（边发边听，冲突后随机退避）；CSMA/CA 用于无线局域网，冲突避免（先预约/ACK 确认，因无线难以检测冲突）。,1
+ai_stu_02,AI-中等,synthetic_ai,Q18,简述 TCP 三次握手的过程及其目的。,short_answer,NET_ALG_TCP,未作答,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q01,TCP 与 UDP 的主要区别，下列哪项说法错误？,choice,NET_ALG_TCP;NET_ALG_UDP,C,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q02,TCP 慢开始阶段拥塞窗口 cwnd 的增长方式是？,choice,NET_ALG_SlowStart;NET_CON_CongestionWindow,D,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q03,拥塞避免阶段 cwnd 的典型变化是？,choice,NET_ALG_CongestionAvoid;NET_CON_CongestionWindow,B,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q04,快重传算法的触发条件是？,choice,NET_ALG_FastRetransmit,D,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q05,快恢复算法中 ssthresh 与 cwnd 的调整通常是？,choice,NET_ALG_FastRecovery;NET_CON_Ssthresh,D,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q06,TCP 的流量控制主要依靠什么机制？,choice,NET_CON_FlowControl;NET_CON_SlidingWindow,A,1
+ai_stu_03,AI-薄弱,synthetic_ai,Q07,TCP/UDP 端口号的取值范围是？,choice,NET_CON_Port;NET_CON_WellKnownPort,C,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q08,ARP 协议的作用是？,choice,NET_ALG_ARP;NET_CON_MACAddress,B,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q09,ICMP 协议属于哪一层？,choice,NET_ALG_ICMP;NET_CON_NetworkLayer,A,1
+ai_stu_03,AI-薄弱,synthetic_ai,Q10,CIDR 的核心作用是？,choice,NET_CON_CIDR;NET_CON_Supernet,D,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q11,NAT 的主要用途是？,choice,NET_CON_NAT;NET_CON_NAPT,C,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q12,IPv6 相比 IPv4 的主要改进是？,choice,NET_CON_IPv6;NET_DS_IPv6BaseHeader,A,1
+ai_stu_03,AI-薄弱,synthetic_ai,Q13,RIP 协议使用的路由算法是？,choice,NET_ALG_RIP,A,1
+ai_stu_03,AI-薄弱,synthetic_ai,Q14,OSPF 协议使用的路由算法是？,choice,NET_ALG_OSPF,C,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q15,慢开始门限 ssthresh 的作用是？,choice,NET_CON_Ssthresh,A,1
+ai_stu_03,AI-薄弱,synthetic_ai,Q16,滑动窗口在可靠传输中的作用是？,choice,NET_CON_SlidingWindow;NET_CON_FlowControl,A,1
+ai_stu_03,AI-薄弱,synthetic_ai,Q17,简述 CSMA/CD 与 CSMA/CA 的主要区别。,short_answer,NET_ALG_CSMACD;NET_ALG_CSMACA,未作答,0
+ai_stu_03,AI-薄弱,synthetic_ai,Q18,简述 TCP 三次握手的过程及其目的。,short_answer,NET_ALG_TCP,未作答,0

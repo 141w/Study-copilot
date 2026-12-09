@@ -160,8 +160,8 @@ def _chunker_kwargs(method: str, extra: dict[str, Any]) -> dict[str, Any]:
         else:
             out["chunk_size"] = size
     if "chunk_overlap" in extra and method == "fixed":
-        # FixedChunker currently has no overlap ctor arg; keep hook for future
-        pass
+        # FixedChunker 支持 chunk_overlap；此前这里误写成 pass，导致 API 参数失效。
+        out["chunk_overlap"] = int(extra["chunk_overlap"])
     return out
 
 

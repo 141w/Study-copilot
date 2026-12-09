@@ -9,6 +9,12 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-3.5-turbo"
 
+    # PPTX 解析器 v2：递归组合形状 + 视觉顺序 + 表格 Markdown。
+    # 默认关闭，避免影响既有 PPTX 文档；NetQA 实验通道可单独启用。
+    pptx_parser_v2: bool = False
+    # NetQA 隔离式实验通道总开关（路由/任务/前端入口）
+    experimental_netqa_enabled: bool = False
+
     # 向量检索（pgvector）
     embedding_model: str = "shibing624/text2vec-base-chinese"
     embedding_dimension: int = 768
@@ -71,6 +77,14 @@ class Settings(BaseSettings):
 
     # 洋葱聊天管线 V2：生产默认开启；回滚可设 PIPELINE_V2_ENABLED=false
     pipeline_v2_enabled: bool = True
+
+    # 三类本体融合开关：全部默认关闭，回滚只关开关不回滚数据。
+    ontology_rag_enabled: bool = False
+    ontology_inferred_storage_enabled: bool = False
+    ontology_unified_read_enabled: bool = False
+    ontology_object_policy_enabled: bool = False
+    ontology_neo4j_outbox_enabled: bool = False
+    ontology_ir_guard_enabled: bool = False
 
     # CORS：逗号分隔的允许来源；部署到域名后必须在 .env 覆盖
     cors_origins: str = (

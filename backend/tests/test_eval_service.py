@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -10,6 +13,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import Document, User
 from app.exceptions import ValidationError
 from app.services import eval_service
+
+
+def test_rag_engine_imports_in_fresh_interpreter_without_agent_cycle():
+    backend = Path(__file__).resolve().parents[1]
+    subprocess.run(
+        [sys.executable, "-c", "import app.core.rag_engine"],
+        cwd=backend,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
 
 def _hit(doc_id: str, chunk_id: str = "c1", text: str = "相关段落") -> dict:
@@ -84,6 +98,9 @@ async def test_eval_metrics_and_top(db_session, user, doc):
     assert out["meta"]["n_questions"] == 1
     assert out["meta"]["hit_rate@1"] == 1.0
     assert out["meta"]["hit_rate@5"] == 1.0
+    assert out["meta"]["avg_latency_ms"] >= 0
+    assert out["meta"]["p95_latency_ms"] >= out["meta"]["avg_latency_ms"]
+    assert out["results"][0]["latency_ms"] >= 0
     assert out["results"][0]["hit@1"] is True
     assert out["results"][0]["top"][0]["document_id"] == doc.id
     assert out["results"][0]["top"][0]["chunk_id"] == "c1"
@@ -103,6 +120,7 @@ async def test_eval_miss_when_empty_search(db_session, user, doc):
 # ---------------------------------------------------------------------------
 # F3 · 指标恒真复现（fix(phase2-audit): F3）
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_f3_returns_wrong_doc_scores_zero(db_session, user, doc):
@@ -150,11 +168,21 @@ async def test_f3_expected_required(db_session, user, doc):
         )
     with pytest.raises(ValidationError):
         await eval_service.run_retrieval_eval(
-            db_session, user, [doc.id], ["q1", "q2"], expected=[["x"]], top_k=5  # 长度不匹配
+            db_session,
+            user,
+            [doc.id],
+            ["q1", "q2"],
+            expected=[["x"]],
+            top_k=5,  # 长度不匹配
         )
     with pytest.raises(ValidationError):
         await eval_service.run_retrieval_eval(
-            db_session, user, [doc.id], ["q？"], expected=[[]], top_k=5  # 全空
+            db_session,
+            user,
+            [doc.id],
+            ["q？"],
+            expected=[[]],
+            top_k=5,  # 全空
         )
 
 
@@ -217,4 +245,3 @@ async def test_f3_empty_expected_row_flags_warning(db_session, user, doc):
     assert out["results"][1]["hit@1"] is False
     # 只有 1 题参与统计
     assert out["meta"]["hit_rate@1"] == 1.0
-

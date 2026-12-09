@@ -1,0 +1,4 @@
+student_id,student_name,origin,ability,weak_concepts
+ai_stu_01,AI-高能力,synthetic_ai,1.1,
+ai_stu_02,AI-中等,synthetic_ai,0.4,NET_ALG_FastRecovery;NET_CON_CIDR
+ai_stu_03,AI-薄弱,synthetic_ai,-0.35,NET_ALG_OSPF;NET_CON_CIDR;NET_CON_Ssthresh

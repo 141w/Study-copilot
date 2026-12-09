@@ -65,18 +65,34 @@ async def _create_all() -> None:
         await engine.dispose()
 
 
+def _register_experimental_models() -> None:
+    """Register optional models before create_all on a fresh database."""
+    if settings.experimental_netqa_enabled:
+        from app.experimental.netqa import models  # noqa: F401
+
+
 async def _decide() -> tuple[str, Action]:
     """判定当前库处于哪种情形，返回 (情形标签, 待执行的 alembic 动作)。"""
     if make_url(settings.database_url).get_backend_name() == "sqlite":
         # 测试/嵌入式场景：没有独立 server，直接按模型建表即可
+        _register_experimental_models()
         await _create_all()
         return "sqlite-create-all", "none"
 
     versioned, has_tables = await _probe()
     if versioned:
+        # Experimental tables may be enabled after the DB was first stamped;
+        # create_all only creates missing tables, so this is safe for existing ones.
+        if settings.experimental_netqa_enabled:
+            _register_experimental_models()
+            await _create_all()
         return "versioned", "upgrade"
     if has_tables:
+        if settings.experimental_netqa_enabled:
+            _register_experimental_models()
+            await _create_all()
         return "tables-without-version", "stamp"
+    _register_experimental_models()
     await _create_all()
     return "empty-bootstrapped", "stamp"
 

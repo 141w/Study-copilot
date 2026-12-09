@@ -1,11 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useToastStore } from '../stores/toast'
+import type { UserRole } from '../types/models'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** 该路由是否需要登录态 */
     requiresAuth?: boolean
+    /** 允许访问的角色列表（省略表示所有已登录角色均可） */
+    roles?: UserRole[]
     /** 是否采用沉浸式全屏布局（隐藏全局顶栏与全局侧边栏） */
     immersive?: boolean
   }
@@ -82,6 +86,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, immersive: true }
   },
   {
+    path: '/courses/:id/kg',
+    name: 'course-kg',
+    component: () => import('../views/CourseKgView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/classroom/:id',
     name: 'classroom-player',
     component: () => import('../views/ClassroomPlayerView.vue'),
@@ -111,6 +121,18 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/ProfileView.vue'),
     meta: { requiresAuth: true }
   },
+  {
+    path: '/teacher/students',
+    name: 'teacher-students',
+    component: () => import('../views/TeacherStudentsView.vue'),
+    meta: { requiresAuth: true, roles: ['teacher'] }
+  },
+  {
+    path: '/experimental/netqa',
+    name: 'netqa-experiment',
+    component: () => import('../views/NetQAView.vue'),
+    meta: { requiresAuth: true, roles: ['teacher'] }
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
@@ -125,9 +147,19 @@ router.beforeEach((to, _from, next) => {
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     // 记录目标页，登录成功后回跳（P0-3）
     next({ path: '/login', query: { redirect: to.fullPath } })
-  } else {
-    next()
+    return
   }
+
+  if (to.meta.roles && to.meta.roles.length > 0 && authStore.isAuthenticated) {
+    if (!to.meta.roles.includes(authStore.role)) {
+      const toast = useToastStore()
+      toast.error('该页面仅限指定角色访问')
+      next({ path: '/' })
+      return
+    }
+  }
+
+  next()
 })
 
 export default router

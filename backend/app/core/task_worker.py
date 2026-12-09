@@ -22,6 +22,17 @@ TASK_TIMEOUT_SEC = int(os.environ.get("TASK_TIMEOUT_SEC", "600"))
 CLASSROOM_TASK_TIMEOUT_SEC = int(os.environ.get("CLASSROOM_TASK_TIMEOUT_SEC", "3600"))
 CLASSROOM_STALL_TIMEOUT_SEC = int(os.environ.get("CLASSROOM_STALL_TIMEOUT_SEC", "600"))
 
+# 课程知识图谱：跨文档标注 + 关系挖掘 + 图护栏 + CQ 验证，0-LLM 但随课程文档量线性增长。
+# 与课堂生成同档（1800s），超时转 failed 且不破坏上一次成功的图谱（换图在成功路径才发生）。
+COURSE_ONTOLOGY_TASK_TIMEOUT_SEC = int(
+    os.environ.get("COURSE_ONTOLOGY_TASK_TIMEOUT_SEC", "1800")
+)
+
+# Neo4j outbox retries use 1/2/4/8/16 second backoff; allow headroom for sync I/O.
+ONTOLOGY_NEO4J_SYNC_TASK_TIMEOUT_SEC = int(
+    os.environ.get("ONTOLOGY_NEO4J_SYNC_TASK_TIMEOUT_SEC", "120")
+)
+
 # 持久化队列：任务以 pending 行落库，worker 轮询认领。
 # 重启后未认领的 pending 行会被新进程继续执行，不再丢失。
 POLL_INTERVAL_SEC = float(os.environ.get("TASK_POLL_INTERVAL_SEC", "1.0"))
@@ -151,6 +162,16 @@ async def _execute_job(job):
                 result = await asyncio.wait_for(
                     _run_document_auto_tag(job, db), timeout=timeout
                 )
+            elif job.task_type == "course_ontology_build":
+                timeout = COURSE_ONTOLOGY_TASK_TIMEOUT_SEC
+                result = await asyncio.wait_for(
+                    _run_course_ontology_build(job, db), timeout=timeout
+                )
+            elif job.task_type == "ontology_neo4j_sync":
+                timeout = ONTOLOGY_NEO4J_SYNC_TASK_TIMEOUT_SEC
+                result = await asyncio.wait_for(
+                    _run_ontology_neo4j_sync(job, db), timeout=timeout
+                )
             else:
                 raise ValueError(f"Unknown type: {job.task_type}")
             await update_task(
@@ -179,6 +200,12 @@ async def _execute_job(job):
                     f"AI 互动课堂生成超时（超过 {timeout}s 未完成），已中止。"
                     "常见原因：多幕音视频与 AI 生图耗时较长，或外部生图/语音模型响应超时。"
                 )
+            elif job.task_type == "course_ontology_build":
+                err_msg = (
+                    f"课程图谱构建超时（超过 {timeout}s 未完成），已中止。"
+                    "常见原因：课程文档过多，可先减少关联文档后重试。"
+                    "已有图谱保持为上一次成功构建的版本，未受影响。"
+                )
             else:
                 err_msg = f"任务超时（超过 {timeout}s 未完成），已中止。"
 
@@ -190,6 +217,8 @@ async def _execute_job(job):
                 progress=0.0,
                 error=err_msg,
             )
+            if job.task_type == "course_ontology_build":
+                await _fail_course_ontology_build(job, db, err_msg)
             if job.task_type == "document_process":
                 doc_id = job.payload.get("doc_id")
                 if doc_id:
@@ -204,6 +233,8 @@ async def _execute_job(job):
             await update_task(
                 db, job.task_id, job.user_id, status="failed", progress=0.0, error=str(e)
             )
+            if job.task_type == "course_ontology_build":
+                await _fail_course_ontology_build(job, db, str(e))
             if job.task_type == "document_process":
                 doc_id = job.payload.get("doc_id")
                 if doc_id:
@@ -289,6 +320,76 @@ async def _run_document_auto_tag(job, db):
         }
 
 
+async def _run_course_ontology_build(job, db):
+    """课程知识图谱构建（plan §4.1）。"""
+    from app.db import CourseSpace, OntologyBuild, User
+    from app.services import course_ontology_service
+
+    course_id = job.payload.get("course_space_id")
+    build_id = job.payload.get("build_id")
+    if not course_id:
+        raise ValueError("课程图谱任务缺少 course_space_id")
+
+    user = await db.get(User, job.user_id)
+    if user is None:
+        raise ValueError("User not found")
+
+    # P0（评审）：worker 必须自己复核课程归属。POST /api/tasks 允许任意登录用户
+    # 传任意 task_type + payload，只靠建图接口的越权 404 挡不住跨租户 DELETE + 重建。
+    course = await db.get(CourseSpace, course_id)
+    if course is None or course.user_id != job.user_id:
+        raise ValueError("课程不存在或无权访问")
+
+    build = await db.get(OntologyBuild, build_id) if build_id else None
+    if build is None:
+        build = await course_ontology_service.create_build(db, user, course)
+    elif build.user_id != job.user_id or build.course_space_id != course.id:
+        raise ValueError("构建记录与任务不匹配")
+
+    async def progress_cb(value: float, message: str) -> None:
+        try:
+            await update_task(db, job.task_id, job.user_id, progress=value)
+            logger.debug("Task %s progress %.2f: %s", job.task_id, value, message)
+        except Exception as exc:  # noqa: BLE001 — 进度上报失败不应中断建图
+            logger.warning("Failed to update graph build progress %s: %s", job.task_id, exc)
+
+    try:
+        return await course_ontology_service.build_course_graph(
+            db,
+            user=user,
+            course=course,
+            build=build,
+            progress=progress_cb,
+        )
+    except Exception as exc:
+        # 换图只在成功路径提交，这里只需把构建记录收尾，图谱仍是上一版
+        await db.rollback()
+        await course_ontology_service.mark_build_failed(db, build, str(exc))
+        raise
+
+
+async def _fail_course_ontology_build(job, db, message: str) -> None:
+    """超时/异常路径释放构建闸门。
+
+    不释放的话 status=running 的构建行会一直占着「每课程只有一条未终态构建」的唯一索引，
+    该课程从此再也无法重建——比丢一次构建结果更糟。
+    """
+    from datetime import UTC, datetime
+
+    from app.db import OntologyBuild
+
+    build_id = job.payload.get("build_id")
+    if not build_id:
+        return
+    build = await db.get(OntologyBuild, build_id)
+    if build is None or build.status not in ("pending", "running"):
+        return
+    build.status = "failed"
+    build.error = (message or "")[:2000]
+    build.finished_at = datetime.now(UTC).replace(tzinfo=None)
+    await db.commit()
+
+
 async def _run_quiz_generate(job, db):
     """Generate quizzes in background."""
     from sqlalchemy import select
@@ -318,6 +419,50 @@ async def _run_quiz_generate(job, db):
         "choice_count": choice_cnt,
         "short_answer_count": short_cnt,
     }
+
+
+async def _run_ontology_neo4j_sync(job, db):
+    """Run an idempotent PostgreSQL-to-Neo4j compensation task."""
+    from app.config import settings
+    from app.db.database import ExpNetqaActionLog
+    from app.ontology.ir.impact import assert_cascade_depth
+    from app.ontology.outbox import compensate, require_sync_actor
+
+    domain = job.payload.get("domain")
+    scope_id = job.payload.get("scope_id")
+    if not domain or not scope_id:
+        raise ValueError("Missing domain/scope_id for ontology_neo4j_sync")
+    await require_sync_actor(db, user_id=job.user_id, domain=domain, scope_id=scope_id)
+
+    if settings.ontology_ir_guard_enabled:
+        try:
+            assert_cascade_depth(
+                job.payload.get("causation_id"), int(job.payload.get("cascade_depth", 0))
+            )
+        except RuntimeError as exc:
+            db.add(
+                ExpNetqaActionLog(
+                    actor_id=job.user_id,
+                    actor_role="system",
+                    action_type="EngineCycleGuard",
+                    target_type="async_task",
+                    target_id=job.task_id,
+                    payload=dict(job.payload),
+                    validation_passed=False,
+                    error_msg=str(exc),
+                )
+            )
+            await db.commit()
+            raise
+    result = await compensate(
+        db,
+        domain=domain,
+        scope_id=scope_id,
+        expected_revision=job.payload.get("pg_revision"),
+    )
+    if not result.get("ok") and not result.get("degraded"):
+        raise RuntimeError(result.get("reason") or "ontology_neo4j_sync failed")
+    return result
 
 
 async def _run_classroom_generate(job, db):

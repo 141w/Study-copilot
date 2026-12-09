@@ -27,6 +27,7 @@ from app.config import settings
 from app.core.embedder import embedder
 from app.db import AsyncSessionLocal
 from app.exceptions import ValidationError
+from app.ontology.ir.filters import TEXT_CHUNK, VECTOR_CHUNK, raw_sql
 
 logger = logging.getLogger(__name__)
 
@@ -313,14 +314,18 @@ class PgVectorStore:
               AND to_tsvector('{fts_cfg}', content) @@ plainto_tsquery('{fts_cfg}', :query)
             """
 
+        vector_chunk_filter = raw_sql(
+            VECTOR_CHUNK, "document_chunks", ("is_parent", "embedding")
+        )
+        text_chunk_filter = raw_sql(TEXT_CHUNK, "document_chunks", ("is_parent",))
+
         sql = f"""
         WITH vector_results AS (
             SELECT id, document_id, content, chunk_metadata,
                    1.0 / ({rrf} + ROW_NUMBER() OVER (ORDER BY embedding <=> CAST(:q_emb AS vector))) AS v_score
             FROM document_chunks
             WHERE document_id = ANY(:doc_ids)
-              AND embedding IS NOT NULL
-              AND (is_parent IS NOT TRUE)
+              AND {vector_chunk_filter}
             ORDER BY embedding <=> CAST(:q_emb AS vector)
             LIMIT :overfetch
         ),
@@ -331,7 +336,7 @@ class PgVectorStore:
                    )) AS t_score
             FROM document_chunks
             WHERE document_id = ANY(:doc_ids)
-              AND (is_parent IS NOT TRUE)
+              AND {text_chunk_filter}
               {text_filter}
             ORDER BY ts_rank(to_tsvector('{fts_cfg}', content), plainto_tsquery('{fts_cfg}', :query)) DESC
             LIMIT :overfetch

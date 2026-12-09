@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AblationChart: typeof import('./components/netqa/AblationChart.vue')['default']
     AchievementStage: typeof import('./components/profile/AchievementStage.vue')['default']
     AchievementWallDropdown: typeof import('./components/profile/AchievementWallDropdown.vue')['default']
     AppHeader: typeof import('./components/common/AppHeader.vue')['default']
@@ -33,7 +34,9 @@ declare module 'vue' {
     DocumentPicker: typeof import('./components/common/DocumentPicker.vue')['default']
     ElButton: typeof import('element-plus/es/components/button/index.mjs')['ElButton']
     ElCard: typeof import('element-plus/es/components/card/index.mjs')['ElCard']
+    ElCheckbox: typeof import('element-plus/es/components/checkbox/index.mjs')['ElCheckbox']
     ElDialog: typeof import('element-plus/es/components/dialog/index.mjs')['ElDialog']
+    ElDrawer: typeof import('element-plus/es/components/drawer/index.mjs')['ElDrawer']
     ElDropdown: typeof import('element-plus/es/components/dropdown/index.mjs')['ElDropdown']
     ElDropdownItem: typeof import('element-plus/es/components/dropdown/index.mjs')['ElDropdownItem']
     ElDropdownMenu: typeof import('element-plus/es/components/dropdown/index.mjs')['ElDropdownMenu']
@@ -67,10 +70,13 @@ declare module 'vue' {
     LearningActivityGraph: typeof import('./components/profile/LearningActivityGraph.vue')['default']
     MemoryManager: typeof import('./components/profile/MemoryManager.vue')['default']
     ModelChip: typeof import('./components/chat/ModelChip.vue')['default']
+    NetQAGovernanceTabs: typeof import('./components/netqa/NetQAGovernanceTabs.vue')['default']
     NoteCard: typeof import('./components/NoteCard.vue')['default']
     NoteEditor: typeof import('./components/NoteEditor.vue')['default']
     NoteViewer: typeof import('./components/NoteViewer.vue')['default']
     NotificationBell: typeof import('./components/common/NotificationBell.vue')['default']
+    OntologyChatPanel: typeof import('./components/chat/OntologyChatPanel.vue')['default']
+    OntologySubgraphCard: typeof import('./components/netqa/OntologySubgraphCard.vue')['default']
     PageHeader: typeof import('./components/common/PageHeader.vue')['default']
     ParseTimeline: typeof import('./components/ParseTimeline.vue')['default']
     PersonaManageDialog: typeof import('./components/chat/PersonaManageDialog.vue')['default']

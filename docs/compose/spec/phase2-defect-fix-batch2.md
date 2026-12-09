@@ -8,7 +8,7 @@ commits: 1787cf6..8f23da7
 
 # 二期缺陷修复 · 第二批 F5–F9
 
-> 需求源：`WeKnora吸收二期-缺陷修复实施计划.md` §4。硬约束同 §0（先红测试、查库断言、PG 手测、禁 `git add -A`）。
+> 需求源：`docs/archive/plans/WeKnora吸收二期-缺陷修复实施计划.md` §4。硬约束同 §0（先红测试、查库断言、PG 手测、禁 `git add -A`）。
 >
 > **工作仓库**：`/Users/wweiqi/Desktop/update plan/Study-copilot`（`backend/` + `frontend/`）
 > **只读参照**：`WeKnora/`（禁止复制代码）。
@@ -75,7 +75,7 @@ commits: 1787cf6..8f23da7
 
 # 二期缺陷修复 · 第二批 F5–F9
 
-> 需求源：`WeKnora吸收二期-缺陷修复实施计划.md` §4。硬约束同 §0（先红测试、查库断言、PG 手测、禁 `git add -A`）。
+> 需求源：`docs/archive/plans/WeKnora吸收二期-缺陷修复实施计划.md` §4。硬约束同 §0（先红测试、查库断言、PG 手测、禁 `git add -A`）。
 >
 > **工作仓库**：`/Users/wweiqi/Desktop/update plan/Study-copilot`（`backend/` + `frontend/`）
 > **只读参照**：`WeKnora/`（禁止复制代码）。

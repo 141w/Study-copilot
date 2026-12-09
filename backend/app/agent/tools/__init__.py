@@ -6,6 +6,7 @@ from app.agent.tools.definitions import (
     GrepChunksTool,
     KnowledgeSearchTool,
     ListDocumentChunksTool,
+    OntologyLookupTool,
     SearchConversationsTool,
     SearchMemoryTool,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "KnowledgeSearchTool",
     "GrepChunksTool",
     "ListDocumentChunksTool",
+    "OntologyLookupTool",
     "GetDocumentInfoTool",
     "SearchConversationsTool",
     "SearchMemoryTool",

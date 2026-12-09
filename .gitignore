@@ -151,3 +151,35 @@ semantica.tar.gz
 # Agent 并行会话的 git worktree 根（1GB 量级）。git status 目前不显示它，
 # 但显式忽略可防止 `git add -A` 把整棵 worktree 卷进提交。
 .worktrees/
+
+# NetQA 毕业设计本地产物（原始语料、派生切片、OCR 缓存，勿入库）
+# 但 00-教学大纲/ 与 04-在线资源/ 是纯文本小体量语料（~63KB），纳入版本管理便于复现；
+# 其余（教材/课件 PDF、_derived 派生产物等）仍整体忽略。
+graduation-design/netqa_corpus/*
+!graduation-design/netqa_corpus/00-教学大纲/
+!graduation-design/netqa_corpus/00-教学大纲/**
+!graduation-design/netqa_corpus/04-在线资源/
+!graduation-design/netqa_corpus/04-在线资源/**
+backend/.ocr_cache/
+
+# 毕业设计个人材料与二进制附件（含姓名/校名/任务书/论文初稿，勿入库）
+graduation-design/毕业论文所需材料20261012/
+graduation-design/毕业论文初稿-*.docx
+graduation-design/artifacts/screenshots/
+graduation-design/artifacts/*.png
+
+# ==================== 2026-11-29 工作区收口 ====================
+# Agent 工具产物 / 运行期临时目录
+.dsh-progress/
+.archify/
+.workbuddy/
+pastes/
+scratch_diagram_focus.png
+.icons.json
+# 外部参照项目（52M 上游仓库，参照用，不入库）
+semantica/
+semantica.log
+# 个人论文规划草稿（含姓名/校名，勿入库）
+NET_ONTOLOGY_RAG_THESIS_PLAN.md
+OS_ONTOLOGY_RAG_THESIS_PLAN.md
+graduation-design/working-notes/

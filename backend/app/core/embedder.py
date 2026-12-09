@@ -194,5 +194,18 @@ class Embedder:
         arr = await self.embed_texts([query])
         return arr[0]
 
+    # ------------------------------------------------------------------
+    # Token accounting (used by NetQA chunker; no behavior change elsewhere)
+    # ------------------------------------------------------------------
+    def count_tokens(self, text: str) -> int:
+        """Count tokens including special tokens, aligned with model max length."""
+        return len(
+            self.model.tokenizer.encode(text, add_special_tokens=True, verbose=False)
+        )
+
+    @property
+    def max_seq_length(self) -> int:
+        return int(self.model.max_seq_length)
+
 
 embedder = Embedder()

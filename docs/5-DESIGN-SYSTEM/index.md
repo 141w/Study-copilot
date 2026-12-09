@@ -2,6 +2,8 @@
 
 Study Copilot 前端的唯一设计规范参考。所有前端开发者必须遵循。
 
+> 同目录的 [spacex-monochrome-spec.md](spacex-monochrome-spec.md)（原仓库根目录 `DESIGN.md`）是一份**单色设计语言规格稿**（黑底 / 全大写 D-DIN 展示字 / 极简单一胶囊按钮的 Spacex 式取向），记录了 Bot 皮肤与通知色等改动背后的 monochrome 取值依据。**它是来源规格，不是现行规范**：颜色变量、暗色模式与组件规范一律以本文件为准。两者取值冲突时以本文件为准。
+
 ## 目录
 
 - [颜色系统](#颜色系统)

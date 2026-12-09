@@ -310,7 +310,7 @@ DEBUG=True
 ```bash
 cd backend
 conda activate study-c
-python run.py              # Starts uvicorn on port 8000
+python run.py              # Starts uvicorn on port 8000 (binds 127.0.0.1 by default; HOST=0.0.0.0 to expose on LAN)
 pytest tests/ -v           # Run tests
 ```
 

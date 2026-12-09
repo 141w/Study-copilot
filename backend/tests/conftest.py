@@ -82,6 +82,24 @@ async def _disable_turnstile_in_tests(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+async def _block_netqa_qa_log_writes(monkeypatch):
+    """单测禁止经 /netqa/ask 穿透写 exp_netqa_qa_logs（防止误写真实 PostgreSQL）。
+
+    需要验证落库逻辑的测试，请直接调用 qa_log.record_qa(db_session, ...) 显式写测试库。
+    """
+    try:
+        import app.experimental.netqa.router as _netqa_router
+
+        async def _noop(*_a, **_k):
+            return None
+
+        monkeypatch.setattr(_netqa_router, "_persist_qa_log", _noop)
+    except Exception:
+        pass
+    yield
+
+
+@pytest.fixture(autouse=True)
 async def _fake_embedder_in_ci(monkeypatch):
     """HF_HUB_OFFLINE=1 或 CI 时替换全局 embedder，避免 Runner 拉模型。"""
     if not _should_mock_embedder():

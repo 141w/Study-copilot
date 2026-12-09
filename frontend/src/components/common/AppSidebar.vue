@@ -15,6 +15,26 @@
     :class="sidebarStore.isOpen ? 'translate-x-0' : '-translate-x-full'"
     style="background: var(--bg-primary); box-shadow: 1px 0 0 var(--border-default);"
   >
+    <!-- 角色徽章 -->
+    <div v-if="authStore.isAuthenticated" class="px-4 pt-3 pb-1 flex items-center justify-between">
+      <span
+        class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border border-[var(--border-default)]"
+        :class="authStore.isTeacher
+          ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+          : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'"
+      >
+        <el-icon :size="12"><component :is="authStore.isTeacher ? GraduationCap : User" /></el-icon>
+        {{ authStore.isTeacher ? '教师治理视角' : '学生学习视角' }}
+      </span>
+      <span
+        v-if="!authStore.isTeacher && authStore.user?.class_name"
+        class="text-[11px] text-[var(--text-muted)] truncate max-w-[96px]"
+        :title="authStore.user.class_name"
+      >
+        {{ authStore.user.class_name }}
+      </span>
+    </div>
+
     <el-menu
       :default-active="currentRoute"
       :collapse="false"
@@ -64,16 +84,19 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '../../stores/auth'
 import { useDocumentStore } from '../../stores/document'
 import { useSidebarStore } from '../../stores/sidebar'
 import type { Document as DocumentModel } from '../../types/models'
 import {
   HomeFilled, Upload, Document, Reading, Edit,
-  ChatDotSquare, DocumentChecked, TrendCharts, Setting, List, Link
+  ChatDotSquare, DocumentChecked, TrendCharts, Setting, List, Link,
+  User, GraduationCap
 } from '@/components/icons'
 import type { Component } from 'vue'
 
 const route = useRoute()
+const authStore = useAuthStore()
 const documentStore = useDocumentStore()
 const sidebarStore = useSidebarStore()
 
@@ -88,20 +111,37 @@ interface MenuItem {
   icon: Component
 }
 
-const menuItems: MenuItem[] = [
+const studentMenuItems: MenuItem[] = [
   { path: '/', label: '首页', icon: HomeFilled },
-  { path: '/upload', label: '上传文档', icon: Upload },
-  { path: '/documents', label: '文档阅读', icon: Document },
   { path: '/courses', label: '课程空间', icon: Reading },
+  { path: '/chat', label: 'AI 问答', icon: ChatDotSquare },
+  { path: '/upload', label: '上传资料', icon: Upload },
+  { path: '/documents', label: '我的文档', icon: Document },
+  { path: '/quiz', label: '做题与作业', icon: DocumentChecked },
+  { path: '/analysis', label: '学习分析', icon: TrendCharts },
   { path: '/notes', label: '笔记', icon: Edit },
   { path: '/wiki', label: '知识Wiki', icon: Link },
-  { path: '/chat', label: 'AI问答', icon: ChatDotSquare },
-  { path: '/quiz', label: '做题练习', icon: DocumentChecked },
-  { path: '/analysis', label: '学习分析', icon: TrendCharts },
   { path: '/model-config', label: '模型配置', icon: Setting },
-  // P3-2：后台任务入口（原侧栏缺失，TasksView 只能 URL 直达）
   { path: '/tasks', label: '后台任务', icon: List }
 ]
+
+const teacherMenuItems: MenuItem[] = [
+  { path: '/', label: '教学总览', icon: HomeFilled },
+  { path: '/courses', label: '课程与本体治理', icon: Reading },
+  { path: '/analysis', label: '班级学情看板', icon: TrendCharts },
+  { path: '/teacher/students', label: '学生与班级管理', icon: GraduationCap },
+  { path: '/quiz', label: '测验管理', icon: DocumentChecked },
+  { path: '/chat', label: 'AI 问答调试', icon: ChatDotSquare },
+  { path: '/documents', label: '文档库', icon: Document },
+  { path: '/upload', label: '上传文档', icon: Upload },
+  { path: '/notes', label: '教研笔记', icon: Edit },
+  { path: '/model-config', label: '模型配置', icon: Setting },
+  { path: '/tasks', label: '后台任务', icon: List }
+]
+
+const menuItems = computed<MenuItem[]>(() =>
+  authStore.isTeacher ? teacherMenuItems : studentMenuItems
+)
 
 function handleSelect(_index: string): void {
   sidebarStore.close()

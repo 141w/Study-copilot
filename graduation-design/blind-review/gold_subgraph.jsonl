@@ -1,0 +1,11 @@
+{"source_id": "NET_CON_CongestionControl", "target_id": "NET_ALG_CongestionAvoid", "relation_type": "ImplementedBy", "edge_id": "E020", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "spotcheck"}
+{"source_id": "NET_CON_CongestionControl", "target_id": "NET_ALG_FastRecovery", "relation_type": "ImplementedBy", "edge_id": "E021", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "spotcheck"}
+{"source_id": "NET_CON_FlowControl", "target_id": "NET_CON_SlidingWindow", "relation_type": "ImplementedBy", "edge_id": "E033", "review": "AI_arbitrated_correct", "channels": "A,B,F", "pool": "extra"}
+{"source_id": "NET_CON_Forwarding", "target_id": "NET_DS_ForwardTable", "relation_type": "ImplementedBy", "edge_id": "E035", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "arbitration"}
+{"source_id": "NET_CON_IPHeader", "target_id": "NET_DS_IPDatagram", "relation_type": "PartOf", "edge_id": "E044", "review": "AI_arbitrated_correct", "channels": "A,B,F", "pool": "extra"}
+{"source_id": "NET_CON_IPv6", "target_id": "NET_STATE_IPv4Exhaust", "relation_type": "SolvesProblem", "edge_id": "E046", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "spotcheck"}
+{"source_id": "NET_CON_Routing", "target_id": "NET_ALG_BGP", "relation_type": "ImplementedBy", "edge_id": "E061", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "arbitration"}
+{"source_id": "NET_CON_Routing", "target_id": "NET_ALG_RIP", "relation_type": "ImplementedBy", "edge_id": "E063", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "spotcheck"}
+{"source_id": "NET_CON_TTL", "target_id": "NET_CON_IPHeader", "relation_type": "PartOf", "edge_id": "E069", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "spotcheck"}
+{"source_id": "NET_DS_TCPHeader", "target_id": "NET_DS_TCPSegment", "relation_type": "PartOf", "edge_id": "E074", "review": "AI_arbitrated_correct", "channels": "A,B,F", "pool": "extra"}
+{"source_id": "NET_V2_44e821ab83", "target_id": "NET_DS_HTTPRequest", "relation_type": "PartOf", "edge_id": "E078", "review": "AI_arbitrated_correct", "channels": "A,B,C,D,E", "pool": "spotcheck"}

@@ -1,0 +1,97 @@
+{
+  "edges": 86,
+  "kappa_binary": {
+    "n": 86,
+    "po": 0.8953,
+    "pe": 0.5562,
+    "kappa": 0.7642
+  },
+  "kappa_3class": {
+    "n": 86,
+    "po": 0.8372,
+    "pe": 0.3317,
+    "kappa": 0.7564
+  },
+  "disagreements": [
+    {
+      "edge_id": "E005",
+      "A": "uncertain",
+      "B": "correct"
+    },
+    {
+      "edge_id": "E014",
+      "A": "uncertain",
+      "B": "correct"
+    },
+    {
+      "edge_id": "E018",
+      "A": "correct",
+      "B": "wrong"
+    },
+    {
+      "edge_id": "E019",
+      "A": "uncertain",
+      "B": "wrong"
+    },
+    {
+      "edge_id": "E035",
+      "A": "uncertain",
+      "B": "correct"
+    },
+    {
+      "edge_id": "E036",
+      "A": "uncertain",
+      "B": "wrong"
+    },
+    {
+      "edge_id": "E038",
+      "A": "uncertain",
+      "B": "correct"
+    },
+    {
+      "edge_id": "E041",
+      "A": "uncertain",
+      "B": "correct"
+    },
+    {
+      "edge_id": "E049",
+      "A": "uncertain",
+      "B": "wrong"
+    },
+    {
+      "edge_id": "E051",
+      "A": "correct",
+      "B": "wrong"
+    },
+    {
+      "edge_id": "E061",
+      "A": "uncertain",
+      "B": "correct"
+    },
+    {
+      "edge_id": "E064",
+      "A": "correct",
+      "B": "wrong"
+    },
+    {
+      "edge_id": "E071",
+      "A": "uncertain",
+      "B": "wrong"
+    },
+    {
+      "edge_id": "E076",
+      "A": "uncertain",
+      "B": "wrong"
+    }
+  ],
+  "verdict_counts_A": {
+    "wrong": 29,
+    "uncertain": 30,
+    "correct": 27
+  },
+  "verdict_counts_B": {
+    "wrong": 37,
+    "correct": 30,
+    "uncertain": 19
+  }
+}

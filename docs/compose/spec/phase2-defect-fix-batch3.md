@@ -8,7 +8,7 @@ commits: 9de4ba3..9de4ba3
 
 # 二期缺陷修复 · 第三批 F10–F13
 
-> 需求源：`WeKnora吸收二期-缺陷修复实施计划.md` §5。F10/F11/F12 同热路径一次做完。
+> 需求源：`docs/archive/plans/WeKnora吸收二期-缺陷修复实施计划.md` §5。F10/F11/F12 同热路径一次做完。
 
 ## Report
 

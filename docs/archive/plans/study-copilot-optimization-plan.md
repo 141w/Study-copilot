@@ -137,7 +137,7 @@
 - 支持密钥文件（Docker secret）、多密钥解密窗口、轮转操作手册、泄露应急预案。
 - 评估 KMS 仅在多租户 SaaS 化之后。
 - **验收**：轮转可演练；主密钥可不常驻进程环境变量明文历史。
-- **落地**：MultiFernet + `ENCRYPTION_KEY_FILE` + `ENCRYPTION_FALLBACK_KEYS` + `docs/KEY_ROTATION.md`。
+- **落地**：MultiFernet + `ENCRYPTION_KEY_FILE` + `ENCRYPTION_FALLBACK_KEYS` + `docs/1-INSTALLATION/KEY_ROTATION.md`。
 
 ### 15. SSE Resume【原 #13】✅ Batch3（单机内存）
 

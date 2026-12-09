@@ -45,6 +45,8 @@ from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
 # 线程池，用于 CPU 密集型的 Docling 解析
@@ -569,6 +571,14 @@ class PPTXParser(BaseParser):
     def _parse_sync(self, file_path: str) -> dict[str, Any]:
         """同步解析 PowerPoint 文件（在线程池中执行，避免阻塞事件循环）。"""
         from pptx import Presentation
+
+        if settings.pptx_parser_v2:
+            # V2：递归组合形状 + 视觉顺序 + 表格 Markdown + 标题/章节。
+            # 默认关闭，避免改变既有 PPTX 文档的切片结果。
+            from app.core.pptx_extract import extract_pptx_pages
+
+            pages, metadata = extract_pptx_pages(file_path)
+            return {"metadata": metadata, "pages": pages}
 
         prs = Presentation(file_path)
 

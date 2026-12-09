@@ -1,0 +1,67 @@
+{
+  "seed": 20261203,
+  "strategy": "stratified_by_relation_type_proportional_min1",
+  "pool": "gold_subgraph.preliminary.jsonl (24 A/B-agreed correct)",
+  "n": 10,
+  "quota": {
+    "ImplementedBy": 3,
+    "PartOf": 3,
+    "SolvesProblem": 2,
+    "ContrastsWith": 1,
+    "PrerequisiteOf": 1
+  },
+  "edge_ids": [
+    "E006",
+    "E011",
+    "E020",
+    "E021",
+    "E028",
+    "E046",
+    "E063",
+    "E069",
+    "E075",
+    "E078"
+  ],
+  "edges": [
+    {
+      "edge_id": "E006",
+      "relation_type": "SolvesProblem"
+    },
+    {
+      "edge_id": "E011",
+      "relation_type": "ContrastsWith"
+    },
+    {
+      "edge_id": "E020",
+      "relation_type": "ImplementedBy"
+    },
+    {
+      "edge_id": "E021",
+      "relation_type": "ImplementedBy"
+    },
+    {
+      "edge_id": "E028",
+      "relation_type": "PrerequisiteOf"
+    },
+    {
+      "edge_id": "E046",
+      "relation_type": "SolvesProblem"
+    },
+    {
+      "edge_id": "E063",
+      "relation_type": "ImplementedBy"
+    },
+    {
+      "edge_id": "E069",
+      "relation_type": "PartOf"
+    },
+    {
+      "edge_id": "E075",
+      "relation_type": "PartOf"
+    },
+    {
+      "edge_id": "E078",
+      "relation_type": "PartOf"
+    }
+  ]
+}
