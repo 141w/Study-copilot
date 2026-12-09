@@ -1,10 +1,10 @@
 # 三类本体融合与主链路闭环 · 验收报告
 
-> 验收对象：Wave 1（Phase 0–2）+ Wave 2（Phase 3）+ 外部审阅 P0/P1/P2 整改  
-> 报告日期：2026-12-08  
+> 验收对象：Wave 1（Phase 0–2）+ Wave 2（Phase 3）+ Wave 3（Phase 4）+ 外部审阅 P0/P1/P2 整改  
+> 报告日期：2026-12-09  
 > 仓库：Study Copilot  
 > 分支：`feat/unified-ontology-wave1`  
-> 最终提交：`7482802`  
+> 最终提交：`71a413c`  
 > 结论：**提交验收；核心指标、回归门禁与五条红线均通过**
 
 ---
@@ -16,12 +16,13 @@
 1. Wave 1：可观测基线、统一元模型、C1–C3 单一真源、双 Profile、先修支架/辨析矩阵、推理边持久化与增量失效、双组 A/B。
 2. Wave 2：6 个版本化指标、A1 对象级权限试点、Neo4j Outbox 补偿。
 3. 外部审阅整改：P0-1～P0-4、P1-1～P1-6、P2 文档与 EntityURN 兼容。
-4. 迁移、测试、前端开关、评测脚本与报告。
+4. Wave 3：8 类薄 IR AST、Python/SQLAlchemy 双解释器、T-Box 影响预览、静态/运行时防环、第 7 个只读 Agent 工具。
+5. 迁移、测试、前端开关、评测脚本与报告。
 
 ### 不在本轮范围
 
-- Wave 3（薄 IR、T-Box 影响预览、跨引擎防环）按方案评估后延后。
 - 真实 Neo4j 服务未配置；Outbox 的并发、重试、删边、游标推进通过专项测试验证，未做真实 Neo4j 断连/恢复演练。
+- 薄 IR 双解释器已交付；存量生产检索过滤仍保留原手写 SQL，未做全量替换（见进度台账 D11）。
 
 ---
 
@@ -36,7 +37,7 @@
 | B+D Context Recall | Pub `0.0825 → 0.3342`；Std `0.1517 → 0.1683` |
 | C 辨析配对同框率 | Pub `pair@5=0%`、`pair@context=70%` |
 | ontology P95 | Pub `64.59ms` / Std `28.42ms`，均 ≤120ms |
-| 后端测试 | `1362 passed / 1 skipped`，覆盖率 `79.11%` |
+| 后端测试 | `1370 passed / 1 skipped`，覆盖率 `79.10%` |
 | 前端测试 | `523 passed`，vue-tsc / build 通过 |
 | 静态门禁 | Ruff 0 / mypy 0 |
 | Alembic | 单头 `a6b7c8d9e0f1` |
@@ -113,7 +114,7 @@ Full 相对 Off：
 
 | 门禁 | 结果 |
 |---|---|
-| 后端全量 | `1362 passed / 1 skipped`，覆盖率 `79.11%` |
+| 后端全量 | `1370 passed / 1 skipped`，覆盖率 `79.10%` |
 | 前端全量 | `523 passed` |
 | vue-tsc | 0 errors |
 | 前端 build | 成功 |
@@ -209,7 +210,8 @@ conda run -n study-c alembic heads
 | `16d1946` | 审阅整改台账与复审证据 |
 | `7482802` | 分离 strict/context pair 指标并刷新最终报告 |
 | `6f58c8b` | Wave 2 仪表盘收尾 |
-| `7ad4613` | Gate 3 与 Wave 3 延后决策 |
+| `7ad4613` | Gate 3 与当时 Wave 3 延后决策 |
+| `71a413c` | Wave 3 薄 IR、影响预览、防环与 OntologyLookupTool |
 | `2092f56` | M3 Outbox 与直接延迟指标 |
 
 ---
@@ -226,7 +228,7 @@ conda run -n study-c alembic heads
 - [ ] 后端/前端全量门禁通过。
 - [ ] 五条红线通过，冻结计数 `959/1001` 零漂移。
 - [ ] 6 个开关默认关闭，可一键回滚。
-- [ ] Wave 3 延后决策确认。
+- [ ] Wave 3 薄 IR、影响预览、防环与只读工具验收。
 
 **当前状态：已提交验收，等待审阅确认。**
 
@@ -250,8 +252,23 @@ conda run -n study-c alembic heads
 | Step 3.2 A1 对象级权限 | ✅ 完成 | 三入口一致、学生越权审计、owner/teacher 放行 |
 | Step 3.3 Neo4j Outbox | ✅ 代码完成 | M3、worker、lag、原子游标、删边；真实 Neo4j 未配置 |
 | Step 3.4 Gate 3 | ✅ 完成 | `1362 passed / 1 skipped / 79.11%` |
-| Step 4.1 薄 IR + 影响预览 + 防环 | ⏸️ 按设计延后 | Wave 3 远期可选 |
-| Step 4.2 OntologyLookupTool | ⏸️ 按设计延后 | Wave 3 可选增强 |
-| Step 4.3 Gate 4 | ⏸️ 按设计延后 | 随 Wave 3 启动 |
+| Step 4.1 薄 IR + 影响预览 + 防环 | ✅ 完成 | 8 类 AST、双解释器、教师影响预览、Kahn 防环、depth>2 熔断 |
+| Step 4.2 OntologyLookupTool | ✅ 完成 | 第 7 个只读工具、注册与作用域校验 |
+| Step 4.3 Gate 4 | ✅ 完成 | `1370 passed / 1 skipped / 79.10%` |
 
-复核补充：原计划 §6.2 指定的 `test_ontology_dual_read_parity.py` 已补齐并通过 2 个同构/只读/开关契约用例。当前范围的 7 组专项测试文件全部存在；第 8 组 IR 测试随 Wave 3 延后。
+复核补充：原计划 §6.2 指定的 `test_ontology_dual_read_parity.py` 已补齐并通过 2 个同构/只读/开关契约用例；`test_ontology_ir_and_cycles.py` 已补齐并通过 8 个 IR/影响/防环/工具用例。
+
+---
+
+## 11. Wave 3 交付明细（2026-12-09）
+
+| 能力 | 实现 | 验证 |
+|---|---|---|
+| 薄 IR AST | `Eq / In / Compare(Gt/Lt) / And / Or / Not / HasRelation / StatusIs`，支持 JSON 序列化 | Python 求值与失败路径测试 |
+| SQLAlchemy 解释器 | 标量谓词编译为 WHERE；关系谓词明确要求 join | SQLite 与 Python 结果对拍 |
+| T-Box 影响预览 | `POST /api/teacher/tbox-extensions/impact-preview` | 教师 200 / 学生 403 / 零写入；真库 ContrastsWith=149、PrerequisiteOf=219、Concept 类影响边=789 |
+| 静态防环 | `DependencyGraph` + Kahn + `EngineCycleGuard` | 构造跨引擎环被拒绝；默认依赖图无环 |
+| 运行时熔断 | Outbox payload 透传 `causation_id / cascade_depth`；worker 超深阻断并写审计 | depth=3 不执行 compensate，落 `validation_passed=False` |
+| Agent 只读工具 | `ontology_lookup` 查询先修/解锁/辨析对 | 默认 registry 7 工具、并发安全、越权拒绝、无 DB 写入 |
+
+**边界说明**：本轮交付 IR 内核与影响/防环能力，未将存量 `pgvector_store / course_ontology_service / scaffold_engine` 的手写过滤全量替换为 IR，避免一次性回归风险；后续新增规则可直接使用 IR。

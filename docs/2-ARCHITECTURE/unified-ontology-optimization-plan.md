@@ -539,7 +539,7 @@ cd ../frontend && npx vitest run && npx vue-tsc --noEmit && npm run build
 
 ## 8. 执行手册（按波次顺序施工清单）
 
-> 截至 2026-12-08：Wave 1 与 Wave 2 已全部完成并通过 Gate 2 / Gate 3；Wave 3 为远期可选，经评估延后。
+> 截至 2026-12-09：Wave 1、Wave 2、Wave 3 已全部完成并通过 Gate 2 / Gate 3 / Gate 4。
 
 本节供直接落地执行使用。**每完成一个 Phase 必须先过门禁再进入下一 Phase**，且每个开关默认 `False`，确保随时可安全停下或回滚。
 
@@ -592,6 +592,6 @@ cd backend && conda run -n study-c alembic heads   # 期望仅输出 c2d3e4f5a6b
 
 ### Wave 3（远期可选：Phase 4，按需启动）
 
-- [ ] **Step 4.1**：实现 `backend/app/ontology/ir/{ast,evaluator,impact}.py` + `POST /api/teacher/tbox-extensions/impact-preview` + `EngineCycleGuard`（`cascade_depth <= 2`）。
-- [ ] **Step 4.2（可选）**：给 ReAct Agent 增加第 7 只读工具 `OntologyLookupTool`。
-- [ ] **Step 4.3（Gate 4）**：补 `test_ontology_ir_and_cycles.py`，跑全量门禁。
+- [x] **Step 4.1**：实现 `backend/app/ontology/ir/{ast,evaluator,impact}.py` + `POST /api/teacher/tbox-extensions/impact-preview` + `EngineCycleGuard`（`cascade_depth <= 2`）。
+- [x] **Step 4.2（可选）**：给 ReAct Agent 增加第 7 只读工具 `OntologyLookupTool`。
+- [x] **Step 4.3（Gate 4）**：补 `test_ontology_ir_and_cycles.py`，跑全量门禁。

@@ -8,8 +8,8 @@
 | **跟踪方案** | [unified-ontology-optimization-plan.md](unified-ontology-optimization-plan.md)（`Approved v1.1`，方案 A + 双组对照） |
 | **基线提交** | `master @ 6bcc252`（起始 Alembic 单头：`c2d3e4f5a6b7`） |
 | **执行分支** | `feat/unified-ontology-wave1`（从 `master @ 6bcc252` 创建，2026-12-08） |
-| **最后更新** | 2026-12-08 |
-| **总体进度** | Wave 1 核心必做：**10 / 10**（100%）｜Wave 2 推荐衔接：**4 / 4**（100%）｜Wave 3 远期可选：**0 / 3**（0%，经评估延后） |
+| **最后更新** | 2026-12-09 |
+| **总体进度** | Wave 1 核心必做：**10 / 10**（100%）｜Wave 2 推荐衔接：**4 / 4**（100%）｜Wave 3 Phase 4：**3 / 3**（100%） |
 | **当前开关状态** | `ONTOLOGY_RAG_ENABLED=false`｜`ONTOLOGY_INFERRED_STORAGE_ENABLED=false`｜`ONTOLOGY_UNIFIED_READ_ENABLED=false`｜`ONTOLOGY_OBJECT_POLICY_ENABLED=false`｜`ONTOLOGY_NEO4J_OUTBOX_ENABLED=false`｜`ONTOLOGY_IR_GUARD_ENABLED=false` |
 
 ---
@@ -39,7 +39,7 @@
 | **Wave 1 · Phase 1**（最小元模型内核） | 3 | 3 | ✅ | `backend/app/ontology/` 独立成核；C1–C3 在 `reasoning.py` / `actions.py` **零重复**；预留应用本体两处扩展位；既有推理/动作单测 100% 等价无漂移 | 双 Profile 真库冒烟通过，Gate 1 全量通过 |
 | **Wave 1 · Phase 2**（主检索闭环 + 增量失效 + A/B） | 4 | 4 | ✅ | 主产品问答支持 70/30 先修支架 + 辨析矩阵（不顶掉 Top-3 核心命中）；`scaffold_hit_rate ≥ 30%`、总体 `hit@5/MRR` 不劣化（$\Delta \ge -0.01$）、B/D 机理题正向提升、P95 额外延迟 ≤ +120ms；A1/A2 单边变更触发推理边增量失效 < 500ms；关开关一键回滚 | 通过；A/B 与五红线证据见 §2.2 / §4 |
 | **Wave 2 · Phase 3**（指标层 + 权限试点 + Outbox） | 4 | 4 | ✅ | 6 个核心指标经 `MetricRegistry` 统一口径与 `grain`（消除 `Quiz.concept_ids` 扇出虚高）；`GET /api/metrics/catalog` 上线；A1 权限在 3 个入口判定 100% 一致；Neo4j 断连自动入队补偿、恢复后 `lag=0` | Gate 3 全量通过；M3 单头可逆；Outbox 未配 Neo4j 优雅降级 |
-| **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 0 | ⏸️ | 8 节点表达式 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环被静态拦截且运行时 `cascade_depth <= 2` 熔断 | 远期可选 |
+| **Wave 3 · Phase 4**（薄 IR + 跨引擎防环） | 3 | 3 | ✅ | 8 类不可变 AST 支持 Python + SQLAlchemy 双后端；T-Box 变更前可预览影响面；跨引擎执行环静态拦截且运行时 `cascade_depth <= 2` 熔断；第 7 个只读 Agent 工具 | Gate 4 全量通过；真库影响预览冒烟通过 |
 
 ---
 
@@ -151,9 +151,9 @@
 
 | 步骤 | 事项 | 状态 | 预期效果与硬验收标准 | 实际产出与实测证据（填 commit / 文件 / 实测数） |
 |---|---|---|---|---|
-| **Step 4.1** | `backend/app/ontology/ir/{ast,evaluator,impact}.py` + T-Box 影响预检 + `EngineCycleGuard` | ⏸️ | 8 节点 AST 在 Python 与 SQLAlchemy 双后端求值等价；`POST /api/teacher/tbox-extensions/impact-preview` 返回准确受影响边/规则/指标/Action；静态防环 + 运行时 `cascade_depth <= 2` 熔断 | `commit:` <br>`files:` <br>`evidence:` |
-| **Step 4.2** | （可选）ReAct Agent 第 7 只读工具 `OntologyLookupTool` | ⏸️ | 深度研究模式可查询概念先修链与辨析对，保持全部 Agent 工具严格只读 | `commit:` <br>`evidence:` |
-| **Step 4.3** | `test_ontology_ir_and_cycles.py` + **Gate 4** | ⏸️ | AST 双后端对拍、影响分析与防环/熔断单测全绿；全量门禁通过 | `commit:` <br>`gate4:` |
+| **Step 4.1** | `backend/app/ontology/ir/{ast,evaluator,impact}.py` + T-Box 影响预检 + `EngineCycleGuard` | ✅ | 8 类不可变 AST 在 Python 与 SQLAlchemy 双后端求值等价；`POST /api/teacher/tbox-extensions/impact-preview` 返回受影响边/规则/指标/Action；静态防环 + 运行时 `cascade_depth <= 2` 熔断 | `commit: 71a413cc5f71df4b9b94b5480d2ea5e79bbe2e2a`<br>`files: ontology/ir/{ast,evaluator,impact}.py + teacher.py + tbox_service.py + task_worker.py + outbox.py`<br>`evidence: AST/SQLite 对拍、Kahn 环检测、depth>2 审计、教师鉴权/只读端点 8 passed；真库 ContrastsWith=149、PrerequisiteOf=219、Concept 类影响边=789。` |
+| **Step 4.2** | （可选）ReAct Agent 第 7 只读工具 `OntologyLookupTool` | ✅ | 深度研究模式可查询概念先修链与辨析对，保持全部 Agent 工具严格只读 | `commit: 71a413cc5f71df4b9b94b5480d2ea5e79bbe2e2a`<br>`evidence: 默认 registry 7 工具、并发安全白名单、owner/public/teacher 作用域与越权拒绝测试通过。` |
+| **Step 4.3** | `test_ontology_ir_and_cycles.py` + **Gate 4** | ✅ | AST 双后端对拍、影响分析与防环/熔断单测全绿；全量门禁通过 | `commit: 71a413cc5f71df4b9b94b5480d2ea5e79bbe2e2a`<br>`gate4: 1370 passed / 1 skipped / cov 79.10%；前端 523 passed / vue-tsc 0 / build OK；ruff/mypy 0。` |
 
 ---
 
@@ -167,7 +167,7 @@
 | **Gate 2** | 2026-12-08 | `5b75782` | 单头 `e4f5a6b7c8d9` | 0 | 0 | `1315 passed / 1 skipped / 78.56%` | `523 / 0 / OK` | R1/R2 契约测试通过；R3 原子换图测试通过；R4 `959/1001` 零漂移；R5 pending/rejected 隔离测试通过 | off 回滚基线一致；6 开关默认 false |
 | **Gate 2 复审** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1362 passed / 1 skipped / 79.11%` | `523 / 0 / OK` | 严格 Top-5 四模式一致；Full context Recall Pub/Std=0.4733/0.2050；冻结 `959/1001` 零漂移 | off 回滚一致；6 开关默认 false |
 | **Gate 3** | 2026-12-08 | `2a08f8d` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1362 passed / 1 skipped / 79.11%` | `523 / 0 / OK` | R1–R5 全量回归通过；冻结 `959/1001` 零漂移 | 6 开关默认 false；M3/唯一约束/缓存 epoch 可逆；Outbox 未配 Neo4j 零报错 |
-| **Gate 4** | _待填_ | | | | | | | | |
+| **Gate 4** | 2026-12-09 | `71a413c` | 单头 `a6b7c8d9e0f1` | 0 | 0 | `1370 passed / 1 skipped / 79.10%` | `523 / 0 / OK` | R1–R5 全量回归通过；冻结 `959/1001` 零漂移；IR/防环专项 8 passed | `ONTOLOGY_IR_GUARD_ENABLED=false` 默认关闭；关开关保留原任务行为 |
 
 > **五条红线速查（审阅必查）**：
 > 1. **R1 来源引用不丢**：答案仍带完整 `sources` 且 `<source index>` 编号连续；
@@ -205,6 +205,7 @@
 | D8 | 2026-12-08 | Step 2.4 | 旧 40+20 题集只覆盖目标概念，加入先修/辨析金标后部分题缺少标注。 | 重新筛选全部金标可标注的 40+20 题并记录新 sha256；缺失标签仍非零退出，不补造。 | 已处置 |
 | D9 | 2026-12-08 | Step 2.4 | 端到端 P95 受本机并发/DB 负载抖动影响，重复运行差值不稳定，不能直接代表 ontology 附加成本。 | 新增每题 `ontology_latency_ms` 与 `ontology_p95_latency_ms`，直接计时 `enrich_context`；复审后 Pub full 64.59ms、Std full 28.42ms。 | 已处置 |
 | D10 | 2026-12-08 | 外部审阅修复 | 进程内 TTL 缓存无法在多 worker 间即时失效。 | 新增 `ontology_cache_state` 数据库 epoch；A1/A2/换图/推理重算均原子递增 epoch，Profile 缓存键包含 epoch，跨 worker 下一次读取自动换键。 | 已处置 |
+| D11 | 2026-12-09 | Step 4.1 | 薄 IR 已提供双解释器与序列化，但现有生产检索过滤仍保留原手写 SQL，未做全量替换。 | 本轮先交付 IR 内核、影响预览与防环；后续新增规则直接使用 IR，存量过滤按需迁移，避免一次性回归风险。 | 已记录边界 |
 
 ### 外部审阅整改台账（2026-12-08）
 
@@ -230,6 +231,7 @@
 
 | 日期 | 阶段 / 步骤 | 执行摘要与实测证据 |
 |---|---|---|
+| 2026-12-09 | Step 4.1–4.3 / Gate 4 | 完成 Wave 3（commit `71a413c`）：8 类薄 IR AST、Python/SQLAlchemy 双解释器、T-Box 影响预览端点、Kahn 静态防环、Outbox cascade_depth 熔断、第 7 个只读 OntologyLookupTool；后端 1370 passed/1 skipped/cov 79.10%，前端 523 passed，ruff/mypy 0；真库影响预览冒烟通过。 |
 | 2026-12-08 | 外部审阅修复 | 完成 P0–P2 整改并提交 `2a08f8d`：严格 Top-5 四模式一致，Pub Full context hit/Recall/MRR=0.850/0.4733/0.2827，Std Full context=0.550/0.2050/0.2850；ontology P95=64.59/28.42ms；前端 523 passed，ruff/mypy 0；冻结 959/1001 零漂移。 |
 | 2026-12-08 | 原计划复核 | 补齐计划指定的 `test_ontology_dual_read_parity.py`（2 passed）；Wave 1/2 全部 Step 完成，Wave 3 按设计延后；后端全量更新为 1362 passed/1 skipped/cov 79.11%。 |
 | 2026-12-08 | Step 2.3 | 完成管线/A/B API/前端/实体链接接线（commit `be03fae`）：标准课与公共课真库均产出支架上下文并保留 Top3；后端 1315 passed、前端 523 passed，静态门禁全绿。D2 镜像桥接已处置，D6 延迟待 Step 2.4 正式 A/B 验收。 |
