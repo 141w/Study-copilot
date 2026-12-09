@@ -492,7 +492,7 @@ class RAGEngine:
             else list(doc_ids)
         )
         mirror_to_product = {
-            row[2].removeprefix("exp_netqa:"): (row[0], row[1])
+            (row[2] or "").removeprefix("exp_netqa:"): (row[0], row[1])
             for row in doc_rows
             if (row[2] or "").startswith("exp_netqa:")
         }

@@ -53,7 +53,7 @@ async def _invalidate_profile_cache(
     )
     values = {"domain": domain, "scope_id": scope_id, "epoch": 1}
     stmt: Any
-    if db.bind.dialect.name == "postgresql":
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
         from sqlalchemy.dialects.postgresql import insert as pg_insert
 
         stmt = pg_insert(OntologyCacheState).values(**values)
