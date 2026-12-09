@@ -331,3 +331,12 @@ conda run -n study-c alembic heads
 
 **最终回归**：后端 1379 passed / 1 skipped / cov 79.23%；前端 523 passed / vue-tsc 0 / build OK；Ruff/mypy 0；A/B 非延迟指标与修复前逐项一致。
 
+---
+
+## 14. PR #1 收尾记录（2026-12-09）
+
+- CI：Backend Tests、Frontend Tests、All Tests Passed 全部通过。
+- PR #1：已合并到 master。
+- Merge commit：`ac429f37cd76f825ec3e1e204c71cf5dc1d14a31`。
+- 远端 master 已更新；功能分支远端与本地均已删除。
+

@@ -28,12 +28,17 @@ backend/
 │   │   ├── engine.py                  # Think-Act-Observe loop + stall/truncation guards
 │   │   ├── context.py                 # ContextCompactor + estimate_tokens
 │   │   ├── prompts.py                 # Agent system prompt
-│   │   └── tools/                     # 6 read-only tools + ToolRegistry + policy
+│   │   └── tools/                     # 7 read-only tools + ToolRegistry + policy
 │   ├── pipeline/                      # Onion chat pipeline V2 (WeKnora M4)
 │   │   ├── base.py                    # EventType / PipelineState / Plugin / emit_event
 │   │   ├── manager.py                 # EventManager onion chain
 │   │   ├── builder.py                 # PipelineBuilder
 │   │   └── plugins/                   # history/memory/query/retrieve/grade/context/generate/reflect
+│   ├── ontology/                      # Unified ontology core (Wave 1–3)
+│   │   ├── metamodel.py / identity.py / constraints.py / profiles.py
+│   │   ├── scaffold_engine.py / invalidation.py / entity_links.py
+│   │   ├── metrics_registry.py / policy.py / outbox.py
+│   │   └── ir/                         # Thin predicate AST, evaluators, impact, cycle guard
 │   ├── core/                          # Business logic (no HTTP concerns)
 │   │   ├── __init__.py
 │   │   ├── adaptive_retriever.py      # Adaptive retrieval strategies (4 strategies)
@@ -148,6 +153,24 @@ backend/
 ├── entrypoint.sh
 └── start.sh
 ```
+
+## Unified Ontology (Wave 1–3)
+
+- `app/ontology/profiles.py`: product and NetQA read-only adapters with cross-worker cache epochs.
+- `scaffold_engine.py` / `invalidation.py`: core-first scaffold/contrast enrichment and R1–R3 incremental invalidation.
+- `metrics_registry.py` / `policy.py`: six versioned metrics and object-level A1 policy.
+- `outbox.py` + `core/task_worker.py`: PostgreSQL revision cursor, Neo4j compensation, cascade guard.
+- `ir/`: immutable predicate AST, Python/SQLAlchemy evaluators, T-Box impact preview, Kahn cycle detection.
+- Agent tool `ontology_lookup` is the seventh read-only tool and uses trusted course/document scope.
+
+All ontology flags default to false; see `backend/.env.example`. Main endpoints: `GET /api/metrics/catalog`, `POST /api/teacher/tbox-extensions/impact-preview`, and `ontology_neo4j_lag` in `/api/metrics`.
+
+Design, validation and review records:
+
+- `docs/2-ARCHITECTURE/unified-ontology-optimization-plan.md`
+- `docs/2-ARCHITECTURE/unified-ontology-progress-tracker.md`
+- `docs/2-ARCHITECTURE/unified-ontology-acceptance-report-20261208.md`
+- `docs/2-ARCHITECTURE/unified-ontology-final-code-review-20261209.md`
 
 ## Key Patterns
 

@@ -7,6 +7,7 @@ Welcome to **Study Copilot** — an AI-powered learning assistant built with Fas
 Study Copilot helps you learn from your documents by:
 - **Parsing** PDF, DOCX, and PPTX files with intelligent text extraction
 - **Answering questions** using RAG (Retrieval-Augmented Generation) over your documents
+- **Building course knowledge graphs** with unified ontology scaffolds, contrast pairs, impact preview and optional Neo4j sync
 - **Generating quizzes** automatically from document content
 - **Tracking progress** with analytics and error analysis
 
@@ -56,5 +57,6 @@ Once running:
 
 - [Installation Guide](../1-INSTALLATION/index.md) — Detailed setup instructions
 - [Architecture Overview](../2-ARCHITECTURE/index.md) — Understand the system
+- [Unified Ontology Acceptance Report](../2-ARCHITECTURE/unified-ontology-acceptance-report-20261208.md) — Wave 1–3 delivery, validation and rollout flags
 - [API Reference](../3-API-REFERENCE/index.md) — Explore the endpoints
 - [Development Guide](../4-DEVELOPMENT/index.md) — Start contributing

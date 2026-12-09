@@ -7,6 +7,12 @@
 | [semantica-integration.md](semantica-integration.md) | 吸收 Semantica 设计：证据链（PROV-O 哈希链）/ 学习决策 / 冲突登记 / 确定性规则 | Draft（2026-09-24） |
 | [ontology-integration-plan.md](ontology-integration-plan.md) | 本体与概念层引入 RAG 建库链路：第 0 步检索基线修复 → chunk 概念标注 → 课程级 KG 归纳 → 检索期图扩展 | Revised v2（2026-10-13） |
 | [course-knowledge-graph-plan.md](course-knowledge-graph-plan.md) | 实验结论落地产品：课程知识图谱（产品表 DDL / course_ontology_build 异步任务 / 独立页面 / 与 exp_ 通道边界） | **v1.1 已实施**（2026-11-03，980+507 测试全绿） |
+| [unified-ontology-optimization-plan.md](unified-ontology-optimization-plan.md) | 三类本体融合：统一元模型、主检索闭环、指标/权限/Outbox、薄 IR 与跨引擎防环 | **Approved v1.1，Wave 1–3 已完成** |
+| [unified-ontology-progress-tracker.md](unified-ontology-progress-tracker.md) | 实际进度、A/B 指标、偏差、审阅整改与 PR 收尾记录 | 活文档（2026-12-09 更新） |
+| [unified-ontology-acceptance-report-20261208.md](unified-ontology-acceptance-report-20261208.md) | Wave 1–3 验收报告：指标、门禁、红线、真实 Neo4j 演练 | 已验收，PR #1 已合并 |
+| [unified-ontology-final-code-review-20261209.md](unified-ontology-final-code-review-20261209.md) | 最终代码审查与 9 项 Medium 修复闭环 | 0 Critical / 0 High / 0 Medium |
+
+统一本体已在主检索链路落地：核心 Top-5 保持不变，先修支架与辨析矩阵进入完整生成上下文；T-Box 影响预览、对象级权限、Neo4j Outbox 和薄 IR 防环均已接通。开关默认关闭，见 [实施方案](unified-ontology-optimization-plan.md) 与 [验收报告](unified-ontology-acceptance-report-20261208.md)。
 
 ## System Architecture
 

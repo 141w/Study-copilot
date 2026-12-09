@@ -13,7 +13,7 @@ frontend/
 │   │   ├── RegisterView.vue   # Registration form
 │   │   ├── UploadView.vue     # Document upload with drag-and-drop
 │   │   ├── DocumentView.vue   # Document list & management
-│   │   ├── ChatView.vue       # RAG Q&A with citations + streaming
+│   │   ├── ChatView.vue       # RAG Q&A with citations + streaming + ontology mode selector
 │   │   ├── QuizView.vue       # Quiz taking (exam & practice modes)
 │   │   ├── AnalysisView.vue   # Learning analytics dashboard
 │   │   ├── ModelConfigView.vue # LLM provider configuration
@@ -121,6 +121,12 @@ frontend/
 ├── vite.config.js            # Vite dev/build config
 ├── package.json
 ```
+
+## Unified Ontology UI
+
+`ChatView.vue` reads `/api/metrics` capability flags and exposes an `off / scaffold / contrast / full` selector in normal QA mode. The selector is disabled and resets to `off` when ontology capabilities are unavailable. The selected `ontologyMode` is sent with chat requests; deep research uses the trusted course scope for the `ontology_lookup` tool.
+
+Backend design and acceptance records live in `docs/2-ARCHITECTURE/unified-ontology-*.md`.
 
 ## Key Patterns
 

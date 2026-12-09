@@ -114,3 +114,5 @@
 ## 5. 结论
 
 上述 9 个 Medium 已全部修复。最终回归：后端 `1379 passed / 1 skipped / cov 79.23%`；前端 `523 passed / vue-tsc 0 / build OK`；Ruff/mypy 0；A/B 非延迟指标与修复前逐项一致。当前未发现 Critical / High / Medium 遗留。
+
+PR #1 已合并，CI 全绿，merge commit：`ac429f37cd76f825ec3e1e204c71cf5dc1d14a31`。

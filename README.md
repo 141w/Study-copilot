@@ -41,7 +41,7 @@ Study Copilot 是一个 **本地优先、可自托管** 的 AI 学习助手：
 意图路由 · 自适应检索 · 纠错重试 · 答案自我反思 · **来源卡片**（正文 `[来源N]` 与卡片联动高亮）
 
 ### 深度研究 Agent
-ReAct 循环 + 6 只读工具；多层熔断（迭代 / Token 预算 / 重复调用 / 新颖度）
+ReAct 循环 + 7 只读工具（含 `ontology_lookup` 本体查询）；多层熔断（迭代 / Token 预算 / 重复调用 / 新颖度）
 
 ### 流式思考透明化
 SSE 逐 token 输出 · 原生 CoT · Agentic 决策流水线 · 三层折叠面板
@@ -66,6 +66,7 @@ pgvector 语义 + 全文检索 + **RRF 融合**（单条 SQL）；自适应分�
 |------|------|
 | 多 Provider LLM | OpenRouter / OpenAI / Anthropic / Gemini / 自定义端点；API Key Fernet 加密 |
 | 洋葱聊天管线 | 插件化 Pipeline，`PIPELINE_V2_ENABLED` 双轨灰度（默认关闭） |
+| 统一本体与课程 KG | 双 Profile、先修支架/辨析矩阵、增量失效、指标语义层、对象级权限、Neo4j Outbox、薄 IR 与跨引擎防环 |
 | 任务队列 | 文档解析 / 测验异步化，pending 落库 + 看门狗，重启可恢复 |
 | 可观测 | X-Trace-ID · 结构化日志 · 可选 Langfuse |
 | 互动课堂 | 集成 [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) 引擎（vendored），见 [归属说明](#-第三方与归属) |
@@ -84,7 +85,8 @@ flowchart TB
     subgraph BE["后端 · FastAPI · :8000"]
         API[REST + SSE]
         RAG[Agentic RAG<br/>路由 → 检索 → 纠错 → 反思]
-        AGENT[ReAct Agent<br/>6 工具 + 熔断护栏]
+        AGENT[ReAct Agent<br/>7 工具 + 熔断护栏]
+        ONTOLOGY[统一本体<br/>双 Profile / 支架 / 薄 IR]
         PIPE[洋葱管线 V2<br/>可插拔插件]
         MEM[长期记忆五分类]
         QZ[出题 / 分析 / 任务队列]
@@ -92,6 +94,7 @@ flowchart TB
 
     subgraph DATA["数据层"]
         PG[(PostgreSQL 16 + pgvector)]
+        NEO4J[(Neo4j 可选<br/>Outbox 同步)]
         FS[(uploads/ 文件)]
     end
 
@@ -100,15 +103,50 @@ flowchart TB
     end
 
     UI -->|HTTP + SSE| API
-    API --> RAG & AGENT & PIPE & MEM & QZ
-    RAG & AGENT & PIPE --> PG
+    API --> RAG & AGENT & PIPE & MEM & QZ & ONTOLOGY
+    RAG & AGENT & PIPE & ONTOLOGY --> PG
+    ONTOLOGY -.->|Outbox| NEO4J
     QZ --> PG & FS
     API -.->|任务调度 / 双通道自愈| MAIC
 ```
 
 > 详细模块说明见 [backend/CLAUDE.md](backend/CLAUDE.md)、[frontend/CLAUDE.md](frontend/CLAUDE.md)、[docs/2-ARCHITECTURE](docs/2-ARCHITECTURE/index.md)。
 
+## 统一本体（Wave 1–3）
+
+Study Copilot 已实现从课程建图到检索增强、推理失效、指标/权限和图库补偿的统一本体闭环：
+
+- **双 Profile**：产品课程 `ontology_*` 与 NetQA 只读实验语料统一读取。
+- **检索增强**：先修支架与易混辨析矩阵追加到完整上下文，不挤占核心 Top-5。
+- **推理与失效**：R1–R3 推导边持久化，A1/A2/A3 触发依赖感知的增量撤销与重算。
+- **指标与权限**：6 个版本化指标、`/api/metrics/catalog`、A1 对象级权限与审计。
+- **薄 IR 与防环**：8 类谓词 AST、Python/SQLAlchemy 双解释器、T-Box 影响预览、`cascade_depth <= 2` 熔断。
+- **可选 Neo4j**：PostgreSQL revision + Outbox 幂等补偿，断连恢复后自动追平。
+
+所有本体开关默认关闭，可按需灰度：
+
+| 开关 | 用途 |
+|---|---|
+| `ONTOLOGY_RAG_ENABLED` | 主检索本体增强 |
+| `ONTOLOGY_INFERRED_STORAGE_ENABLED` | 推理边物化与增量失效 |
+| `ONTOLOGY_UNIFIED_READ_ENABLED` | 双 Profile 统一读取 |
+| `ONTOLOGY_OBJECT_POLICY_ENABLED` | 对象级权限 |
+| `ONTOLOGY_NEO4J_OUTBOX_ENABLED` | Neo4j Outbox 补偿 |
+| `ONTOLOGY_IR_GUARD_ENABLED` | 跨引擎防环与级联熔断 |
+
+核心入口：`POST /api/teacher/tbox-extensions/impact-preview`、`GET /api/metrics/catalog`、`GET /api/metrics` 中的 `ontology_neo4j_lag`。
+
+文档与验收：
+
+- [实施方案](docs/2-ARCHITECTURE/unified-ontology-optimization-plan.md)
+- [实际进度台账](docs/2-ARCHITECTURE/unified-ontology-progress-tracker.md)
+- [验收报告](docs/2-ARCHITECTURE/unified-ontology-acceptance-report-20261208.md)
+- [最终代码审查报告](docs/2-ARCHITECTURE/unified-ontology-final-code-review-20261209.md)
+
+状态：Wave 1–3 全部完成；PR #1 已合并，CI 全绿，merge commit `ac429f3`。
+
 ---
+
 
 ## 快速开始
 
