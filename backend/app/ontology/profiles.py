@@ -33,6 +33,15 @@ from app.experimental.netqa.models import (
     ExpNetqaRelation,
 )
 from app.experimental.netqa.ontology import Concept, ConceptIndex
+from app.ontology.ir.filters import (
+    ACTIVE,
+    COURSE_CHUNK,
+    NETQA_CHUNK,
+    NOT_DELETED,
+    PRODUCT_DOCUMENT,
+    SUCCEEDED,
+    sql,
+)
 from app.services import course_service
 from app.services.course_ontology_service import chunk_payload
 
@@ -266,7 +275,7 @@ class ProductCourseProfileReader:
                         select(OntologyConcept)
                         .where(
                             OntologyConcept.course_space_id == self.course.id,
-                            OntologyConcept.status == "active",
+                            sql(ACTIVE, status=OntologyConcept.status),
                         )
                         .order_by(OntologyConcept.lexicon_id.asc())
                     )
@@ -338,7 +347,7 @@ class ProductCourseProfileReader:
                     select(OntologyRelation)
                     .where(
                         OntologyRelation.course_space_id == self.course.id,
-                        OntologyRelation.status == "active",
+                        sql(ACTIVE, status=OntologyRelation.status),
                     )
                     .order_by(
                         OntologyRelation.source_id.asc(),
@@ -396,8 +405,11 @@ class ProductCourseProfileReader:
             .options(defer(DocumentChunk.embedding))
             .where(
                 DocumentChunk.document_id.in_(document_ids),
-                DocumentChunk.is_parent.is_(False),
-                DocumentChunk.index_status == "ready",
+                sql(
+                    COURSE_CHUNK,
+                    is_parent=DocumentChunk.is_parent,
+                    index_status=DocumentChunk.index_status,
+                ),
                 DocumentChunk.id.in_(annotated_chunk_ids),
             )
         )
@@ -438,8 +450,11 @@ class ProductCourseProfileReader:
                 OntologyChunkConcept.course_space_id == self.course.id,
                 OntologyChunkConcept.lexicon_id.in_(set(concept_ids)),
                 DocumentChunk.document_id.in_(document_ids),
-                DocumentChunk.is_parent.is_(False),
-                DocumentChunk.index_status == "ready",
+                sql(
+                    COURSE_CHUNK,
+                    is_parent=DocumentChunk.is_parent,
+                    index_status=DocumentChunk.index_status,
+                ),
             )
             .subquery()
         )
@@ -450,8 +465,11 @@ class ProductCourseProfileReader:
             .where(
                 ranked.c.rn == 1,
                 DocumentChunk.document_id.in_(document_ids),
-                DocumentChunk.is_parent.is_(False),
-                DocumentChunk.index_status == "ready",
+                sql(
+                    COURSE_CHUNK,
+                    is_parent=DocumentChunk.is_parent,
+                    index_status=DocumentChunk.index_status,
+                ),
             )
             .order_by(ranked.c.lexicon_id.asc())
         )
@@ -466,8 +484,11 @@ class ProductCourseProfileReader:
             return set()
         allowed_chunks = select(DocumentChunk.id).where(
             DocumentChunk.document_id.in_(document_ids),
-            DocumentChunk.is_parent.is_(False),
-            DocumentChunk.index_status == "ready",
+            sql(
+                COURSE_CHUNK,
+                is_parent=DocumentChunk.is_parent,
+                index_status=DocumentChunk.index_status,
+            ),
         )
         rows = await self.db.execute(
             select(OntologyChunkConcept.lexicon_id).where(
@@ -505,8 +526,11 @@ class NetqaReadOnlyProfileReader:
                 await self.db.execute(
                     select(Document.vectorstore_path).where(
                         Document.course_space_id == self.course.id,
-                        Document.deleted_at.is_(None),
-                        Document.status == "ready",
+                        sql(
+                            PRODUCT_DOCUMENT,
+                            deleted_at=Document.deleted_at,
+                            status=Document.status,
+                        ),
                         Document.vectorstore_path.like("exp_netqa:%"),
                     )
                 )
@@ -536,10 +560,13 @@ class NetqaReadOnlyProfileReader:
     @staticmethod
     def _chunk_filters() -> tuple[Any, ...]:
         return (
-            ExpNetqaChunk.low_text.is_(False),
-            ExpNetqaChunk.duplicate_of.is_(None),
-            ExpNetqaChunk.subsumed_by.is_(None),
-            ExpNetqaChunk.embedding.is_not(None),
+            sql(
+                NETQA_CHUNK,
+                low_text=ExpNetqaChunk.low_text,
+                duplicate_of=ExpNetqaChunk.duplicate_of,
+                subsumed_by=ExpNetqaChunk.subsumed_by,
+                embedding=ExpNetqaChunk.embedding,
+            ),
         )
 
     def _scoped_concept_ids_query(self, document_ids: Collection[str]) -> Any:
@@ -584,7 +611,7 @@ class NetqaReadOnlyProfileReader:
                     await self.db.execute(
                         select(ExpNetqaConcept)
                         .where(
-                            ExpNetqaConcept.status == "active",
+                            sql(ACTIVE, status=ExpNetqaConcept.status),
                             ExpNetqaConcept.id.in_(scoped_ids),
                         )
                         .order_by(ExpNetqaConcept.id.asc())
@@ -655,7 +682,7 @@ class NetqaReadOnlyProfileReader:
             rows = (
                 await self.db.execute(
                     select(ExpNetqaRelation)
-                    .where(ExpNetqaRelation.status == "active")
+                    .where(sql(ACTIVE, status=ExpNetqaRelation.status))
                     .order_by(
                         ExpNetqaRelation.source_id.asc(),
                         ExpNetqaRelation.target_id.asc(),
@@ -781,7 +808,7 @@ class NetqaReadOnlyProfileReader:
             )
             .join(ExpNetqaChunk, ExpNetqaChunkConcept.chunk_id == ExpNetqaChunk.id)
             .where(
-                ExpNetqaConcept.status == "active",
+                sql(ACTIVE, status=ExpNetqaConcept.status),
                 ExpNetqaChunkConcept.concept_id.in_(set(concept_ids)),
                 ExpNetqaChunk.document_id.in_(set(document_ids)),
                 *self._chunk_filters(),
@@ -841,7 +868,7 @@ class NetqaReadOnlyProfileReader:
                         ExpNetqaChunkConcept.concept_id == ExpNetqaConcept.id,
                     )
                     .where(
-                        ExpNetqaConcept.status == "active",
+                        sql(ACTIVE, status=ExpNetqaConcept.status),
                         ExpNetqaChunkConcept.chunk_id.in_(set(chunk_ids)),
                         ExpNetqaChunkConcept.chunk_id.in_(allowed_chunks),
                     )
@@ -859,7 +886,7 @@ async def _has_successful_build(db: AsyncSession, course_id: str) -> bool:
             select(OntologyBuild.id)
             .where(
                 OntologyBuild.course_space_id == course_id,
-                OntologyBuild.status == "succeeded",
+                sql(SUCCEEDED, status=OntologyBuild.status),
             )
             .limit(1)
         )
@@ -911,7 +938,7 @@ async def _document_course_map(
         await db.execute(
             select(Document.id, Document.course_space_id).where(
                 Document.id.in_(document_ids),
-                Document.deleted_at.is_(None),
+                sql(NOT_DELETED, deleted_at=Document.deleted_at),
             )
         )
     ).all()

@@ -62,6 +62,7 @@ from app.experimental.netqa.ontology import (
     merge_relations,
     transitive_reduce,
 )
+from app.ontology.ir.filters import COURSE_CHUNK, sql
 from app.ontology.metrics_registry import build_metric_result, get_metric_spec
 from app.services import course_service
 
@@ -187,8 +188,11 @@ async def list_course_chunks(
         select(DocumentChunk)
         .where(
             DocumentChunk.document_id.in_(doc_ids),
-            DocumentChunk.is_parent.is_(False),
-            DocumentChunk.index_status == "ready",
+            sql(
+                COURSE_CHUNK,
+                is_parent=DocumentChunk.is_parent,
+                index_status=DocumentChunk.index_status,
+            ),
         )
         .order_by(DocumentChunk.document_id, DocumentChunk.chunk_index)
     )

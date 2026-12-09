@@ -201,6 +201,7 @@ def sync_relations(
 
 CLEAR_SCOPE_RELATIONS_CYPHER = """
 MATCH (c:Concept {scope_id: $scope_id})-[r:REL]-()
+WITH DISTINCT r
 DELETE r
 RETURN count(r) AS deleted
 """

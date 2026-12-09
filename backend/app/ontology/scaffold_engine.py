@@ -6,6 +6,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from app.ontology.ir.evaluator import evaluate
+from app.ontology.ir.filters import ACTIVE, SCAFFOLD_RELATION
 from app.ontology.profiles import ChunkView, OntologyProfileReader
 
 
@@ -150,13 +152,11 @@ def _normalise_inferred(relations: Sequence[Mapping[str, Any]]) -> list[dict[str
     result: list[dict[str, Any]] = []
     for raw in relations:
         status = str(raw.get("status") or "")
-        if status != "active":
-            continue
         original_type = str(raw.get("relation_type") or "")
         relation_type = (
             "PrerequisiteOf" if original_type == "ancestralPrerequisiteOf" else original_type
         )
-        if relation_type not in {"PrerequisiteOf", "ContrastsWith"}:
+        if not evaluate(SCAFFOLD_RELATION, {**raw, "relation_type": relation_type}):
             continue
         default_strength = "strong" if original_type == "ancestralPrerequisiteOf" else "weak"
         result.append(
@@ -178,7 +178,7 @@ def _merge_relations(
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
     for raw in [*base, *inferred]:
         relation = _relation_dict(raw)
-        if relation.get("status") != "active":
+        if not evaluate(ACTIVE, relation):
             continue
         key = (
             str(relation.get("source_id") or ""),
