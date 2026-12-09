@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.config import settings
 from app.experimental.netqa.retrieval import _build_or_tsquery, _context_text, search
 
 
@@ -46,6 +47,10 @@ def test_build_or_tsquery_tokenizes_and_joins():
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(
+    settings.database_url.startswith("sqlite"),
+    reason="requires PostgreSQL/pgvector integration data",
+)
 async def test_search_modes_contract():
     # Test dense mode
     res_dense = await search("TCP 拥塞控制", mode="dense", top_k=2)

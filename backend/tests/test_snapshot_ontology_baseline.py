@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from scripts.snapshot_ontology_baseline import (
-    DEFAULT_QUESTIONS,
     BaselineError,
     Question,
     _derive_expected,
@@ -20,10 +19,26 @@ from scripts.snapshot_ontology_baseline import (
 )
 
 
-def test_load_frozen_questions_and_select_twenty_stratified():
-    question_set = load_question_set(DEFAULT_QUESTIONS)
+def test_load_questions_and_select_twenty_stratified(tmp_path: Path):
+    rows = []
+    for subset in ("A", "B", "C", "D"):
+        for index in range(1, 26):
+            rows.append(
+                {
+                    "id": f"eval:{subset}:{index:02d}",
+                    "subset": subset,
+                    "query": f"question {subset}-{index}",
+                    "expected": [f"chunk-{subset}-{index}"],
+                }
+            )
+    path = tmp_path / "questions.jsonl"
+    path.write_text(
+        "\n".join(json.dumps(row) for row in rows) + "\n",
+        encoding="utf-8",
+    )
+    question_set = load_question_set(path)
     assert len(question_set.questions) == 100
-    assert question_set.sha256 == hashlib.sha256(DEFAULT_QUESTIONS.read_bytes()).hexdigest()
+    assert question_set.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
 
     selected = select_standard_questions(question_set)
     assert len(selected.questions) == 20

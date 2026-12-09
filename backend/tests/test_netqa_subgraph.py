@@ -11,6 +11,7 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
+from app.config import settings
 from app.experimental.netqa.router import (
     ROLE_NEIGHBOR,
     ROLE_PREREQ,
@@ -77,6 +78,10 @@ async def test_subgraph_requires_seed():
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(
+    settings.database_url.startswith("sqlite"),
+    reason="requires PostgreSQL integration data",
+)
 async def test_subgraph_structure_is_self_consistent():
     res = await get_ontology_subgraph(
         concepts="NET_ALG_TCP", query=None, hops=2, limit=60, include_pending=False
@@ -98,6 +103,10 @@ async def test_subgraph_structure_is_self_consistent():
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(
+    settings.database_url.startswith("sqlite"),
+    reason="requires PostgreSQL integration data",
+)
 async def test_subgraph_respects_node_limit():
     res = await get_ontology_subgraph(
         concepts="NET_ALG_TCP", query=None, hops=2, limit=5, include_pending=False
@@ -108,6 +117,10 @@ async def test_subgraph_respects_node_limit():
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(
+    settings.database_url.startswith("sqlite"),
+    reason="requires PostgreSQL integration data",
+)
 async def test_subgraph_resolves_seed_from_query():
     res = await get_ontology_subgraph(
         concepts=None, query="为什么 TCP 建立连接需要三次握手", hops=1, limit=30, include_pending=False

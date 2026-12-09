@@ -8,6 +8,8 @@ import re
 import time
 from collections.abc import AsyncGenerator
 
+from sqlalchemy.exc import SQLAlchemyError
+
 logger = logging.getLogger(__name__)
 
 from app.agent.context import trim_history
@@ -478,14 +480,18 @@ class RAGEngine:
         from app.db import Document
         from app.db.database import AsyncSessionLocal
 
-        async with AsyncSessionLocal() as db:
-            doc_rows = (
-                await db.execute(
-                    select(Document.id, Document.filename, Document.vectorstore_path).where(
-                        Document.id.in_(doc_ids), Document.deleted_at.is_(None)
+        try:
+            async with AsyncSessionLocal() as db:
+                doc_rows = (
+                    await db.execute(
+                        select(Document.id, Document.filename, Document.vectorstore_path).where(
+                            Document.id.in_(doc_ids), Document.deleted_at.is_(None)
+                        )
                     )
-                )
-            ).all()
+                ).all()
+        except SQLAlchemyError as exc:
+            logger.warning("Document metadata lookup failed; using requested doc_ids: %s", exc)
+            doc_rows = []
         product_ids = (
             [row[0] for row in doc_rows if not (row[2] or "").startswith("exp_netqa:")]
             if doc_rows
