@@ -207,6 +207,7 @@
 | D10 | 2026-12-08 | 外部审阅修复 | 进程内 TTL 缓存无法在多 worker 间即时失效。 | 新增 `ontology_cache_state` 数据库 epoch；A1/A2/换图/推理重算均原子递增 epoch，Profile 缓存键包含 epoch，跨 worker 下一次读取自动换键。 | 已处置 |
 | D11 | 2026-12-09 | Step 4.1 | 存量检索过滤原为手写 SQL/Python 条件，存在口径漂移风险。 | 已迁移到 `ir/filters.py`：pgvector 向量/词法通道、course_ontology_service、scaffold_engine、双 Profile 均复用 IR；raw SQL 编译加括号防止 OR 优先级绕过作用域。A/B 非延迟指标逐项一致。 | 已处置 |
 | D12 | 2026-12-09 | Neo4j 真实演练 | 真实环境发现 scope 清理使用无向 MATCH 导致同一条边被计数两次。 | Cypher 增加 `WITH DISTINCT r`；真实演练确认 2 条边清理计数为 2，图库剩余关系数正确。 | 已处置 |
+| D13 | 2026-12-09 | 最终代码审查 | OCR + 两轮独立审查发现 9 个 Medium：IR NULL/空布尔/HasRelation 语义、影响预览参数与大小写、Agent 课程作用域与鉴权、任务审计顺序、graph_acyclic 常量。 | 已生成最终审查报告；等待用户确认后修复并重跑门禁。 | 待修复 |
 
 ### 外部审阅整改台账（2026-12-08）
 
