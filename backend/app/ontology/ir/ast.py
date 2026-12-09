@@ -22,6 +22,9 @@ class In(Predicate):
     field: str
     values: tuple[Any, ...]
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "values", tuple(self.values))
+
 
 @dataclass(frozen=True, slots=True)
 class Compare(Predicate):

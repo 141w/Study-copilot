@@ -13,6 +13,8 @@ from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
 from app.ontology.metrics_registry import METRIC_SPECS
 
 MAX_CASCADE_DEPTH = 2
+CORE_CLASS_NAMES = ("Concept", "Algorithm", "Hardware", "DataStructure", "State")
+CORE_CLASS_DB_NAMES = {name: name.upper() for name in CORE_CLASS_NAMES}
 NODE_TYPES = frozenset(
     {
         "TBoxClass",
@@ -128,7 +130,7 @@ def build_default_graph() -> DependencyGraph:
 
     def add_edge(source: str, target: str) -> None:
         guard.register_edge(source, target)
-    for name in ("Concept", "Algorithm", "Hardware", "DataStructure", "State"):
+    for name in CORE_CLASS_NAMES:
         graph.add_node("TBoxClass", name)
     for name in ("PrerequisiteOf", "ContrastsWith", "PartOf", "ImplementedBy", "SolvesProblem"):
         graph.add_node("TBoxProperty", name)
@@ -150,9 +152,10 @@ def build_default_graph() -> DependencyGraph:
     graph.add_node("OntologyMutation", "Publish")
     graph.add_node("AutoRebuild", "Graph")
 
-    add_edge("TBoxClass:Concept", "ConstraintRule:C1")
-    add_edge("TBoxClass:Concept", "ConstraintRule:C2")
-    add_edge("TBoxClass:Concept", "ConstraintRule:C3")
+    for class_name in CORE_CLASS_NAMES:
+        for constraint in ("C1", "C2", "C3"):
+            add_edge(f"TBoxClass:{class_name}", f"ConstraintRule:{constraint}")
+        add_edge(f"TBoxClass:{class_name}", "ActionType:CurateConceptAction")
     add_edge("TBoxProperty:PrerequisiteOf", "InferenceRule:R2")
     add_edge("TBoxProperty:ContrastsWith", "InferenceRule:R1")
     add_edge("TBoxProperty:ImplementedBy", "InferenceRule:R3")
@@ -162,14 +165,14 @@ def build_default_graph() -> DependencyGraph:
     add_edge("InferenceRule:R1", "RetrievalMode:contrast")
     add_edge("RetrievalMode:scaffold", "RetrievalMode:full")
     add_edge("RetrievalMode:contrast", "RetrievalMode:full")
-    for metric in METRIC_SPECS:
-        add_edge("TBoxClass:Concept", f"MetricSpec:{metric}")
+    for class_name in CORE_CLASS_NAMES:
+        for metric in METRIC_SPECS:
+            add_edge(f"TBoxClass:{class_name}", f"MetricSpec:{metric}")
     for prop in ("PrerequisiteOf", "ContrastsWith", "PartOf", "ImplementedBy", "SolvesProblem"):
         for metric in METRIC_SPECS:
             add_edge(f"TBoxProperty:{prop}", f"MetricSpec:{metric}")
         add_edge(f"TBoxProperty:{prop}", "ActionType:ReviewRelationAction")
         add_edge(f"TBoxProperty:{prop}", "ActionType:ProposeAndApproveTBoxAction")
-    add_edge("TBoxClass:Concept", "ActionType:CurateConceptAction")
     add_edge("ActionType:PublishOntologyAction", "OntologyMutation:Publish")
     add_edge("OntologyMutation:Publish", "AutoRebuild:Graph")
     return graph
@@ -198,9 +201,41 @@ async def analyze_impact(
     if kind not in {"class", "relation"}:
         raise ValueError("kind must be class or relation")
     graph = build_default_graph()
+    guard = EngineCycleGuard(graph)
+    cycle_error: str | None = None
+
+    def add_candidate_edge(source: str, target: str) -> None:
+        nonlocal cycle_error
+        try:
+            guard.register_edge(source, target)
+        except EngineCycleError as exc:
+            cycle_error = str(exc)
+
     node_type = "TBoxClass" if kind == "class" else "TBoxProperty"
     node = graph.add_node(node_type, code_name)
-    affected = graph.descendants(node)
+    seeds = {node}
+    if kind == "class" and parent_class:
+        parent_node = graph.add_node("TBoxClass", parent_class)
+        seeds.add(parent_node)
+        add_candidate_edge(parent_node, node)
+    if kind == "relation":
+        for class_name in (domain_class, range_class):
+            if class_name:
+                class_node = graph.add_node("TBoxClass", class_name)
+                seeds.add(class_node)
+                add_candidate_edge(class_node, node)
+
+    axiom_names = _axiom_names(axioms)
+    if "SymmetricProperty" in axiom_names:
+        add_candidate_edge(node, "InferenceRule:R1")
+    if "TransitiveProperty" in axiom_names:
+        add_candidate_edge(node, "InferenceRule:R2")
+    if code_name in {"ImplementedBy", "SolvesProblem"}:
+        add_candidate_edge(node, "InferenceRule:R3")
+
+    affected: set[str] = set()
+    for seed in seeds:
+        affected.update(graph.descendants(seed))
 
     if kind == "relation":
         active_edges = (
@@ -211,14 +246,12 @@ async def analyze_impact(
             )
         ).scalar_one()
     else:
+        db_class_name = CORE_CLASS_DB_NAMES.get(code_name, code_name)
         source_ids = select(ExpNetqaConcept.id).where(
             ExpNetqaConcept.status == "active",
-            func.lower(ExpNetqaConcept.concept_type) == code_name.lower(),
+            ExpNetqaConcept.concept_type == db_class_name,
         )
-        target_ids = select(ExpNetqaConcept.id).where(
-            ExpNetqaConcept.status == "active",
-            func.lower(ExpNetqaConcept.concept_type) == code_name.lower(),
-        )
+        target_ids = source_ids
         active_edges = (
             await db.execute(
                 select(func.count())
@@ -231,14 +264,6 @@ async def analyze_impact(
         ).scalar_one()
 
     inference_rules = set(_names(affected, "InferenceRule"))
-    axiom_names = _axiom_names(axioms)
-    if "SymmetricProperty" in axiom_names:
-        inference_rules.add("R1")
-    if "TransitiveProperty" in axiom_names:
-        inference_rules.add("R2")
-    if code_name in {"ImplementedBy", "SolvesProblem"}:
-        inference_rules.add("R3")
-
     metrics = set(_names(affected, "MetricSpec"))
     actions = set(_names(affected, "ActionType"))
     if kind == "relation":
@@ -263,5 +288,6 @@ async def analyze_impact(
         "actions": sorted(actions),
         "retrieval_modes": sorted(retrieval_modes),
         "affected_nodes": sorted(affected),
-        "graph_acyclic": not graph.has_cycle(),
+        "graph_acyclic": cycle_error is None and not graph.has_cycle(),
+        "cycle_error": cycle_error,
     }

@@ -10,7 +10,8 @@ from sqlalchemy import select
 
 from app.agent.tools.base import Tool, ToolResult
 from app.core.rag_engine import rag_engine
-from app.db import AsyncSessionLocal, CourseSpace, Document, DocumentChunk, User
+from app.db import AsyncSessionLocal, Document, DocumentChunk, User
+from app.exceptions import NotFoundError
 from app.ontology.profiles import resolve_for_chat
 from app.services.memory_service import memory_service
 from app.utils.timefmt import isoformat_utc
@@ -434,26 +435,29 @@ class OntologyLookupTool(Tool):
                 "course_space_id": {"type": "string", "description": "课程空间 ID"},
                 "concept_id": {"type": "string", "description": "概念 ID 或精确概念名"},
             },
-            "required": ["course_space_id", "concept_id"],
+            "required": ["concept_id"],
         }
 
     async def execute(self, **kwargs: Any) -> ToolResult:
         user_id = kwargs.get("user_id")
         course_id = kwargs.get("course_space_id")
+        doc_ids = list(kwargs.get("doc_ids") or [])
         concept_query = str(kwargs.get("concept_id") or "").strip()
-        if not user_id or not course_id or not concept_query:
+        if not user_id or not concept_query or (not course_id and not doc_ids):
             return ToolResult(
-                success=False, output="缺少用户、课程或概念参数。", error="missing_parameter"
+                success=False, output="缺少用户、课程/文档范围或概念参数。", error="missing_parameter"
             )
         try:
             async with AsyncSessionLocal() as db:
                 user = await db.get(User, user_id)
-                course = await db.get(CourseSpace, course_id)
-                if user is None or course is None:
-                    return ToolResult(success=False, output="用户或课程不存在。", error="not_found")
-                if course.user_id != user_id and not course.is_public_course and user.role != "teacher":
-                    return ToolResult(success=False, output="无权读取该课程本体。", error="forbidden")
-                reader = await resolve_for_chat(db, user, course.id, set())
+                if user is None:
+                    return ToolResult(success=False, output="用户不存在。", error="not_found")
+                try:
+                    reader = await resolve_for_chat(db, user, course_id, doc_ids)
+                except NotFoundError:
+                    return ToolResult(
+                        success=False, output="课程空间不存在。", error="not_found"
+                    )
                 if reader is None:
                     return ToolResult(
                         success=True, output="该课程尚未启用统一本体读取。", data=[]

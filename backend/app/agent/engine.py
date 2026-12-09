@@ -11,6 +11,8 @@ from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.agent.context import ContextCompactor, estimate_tokens, trim_history
 from app.agent.prompts import build_agent_system_prompt
 from app.agent.tools.base import Tool, ToolRegistry, ToolResult
@@ -27,6 +29,7 @@ from app.agent.tools.policy import can_run_concurrently
 from app.core.llm import LLM, resolve_completion_max_tokens
 from app.core.rag_engine import extract_source_indices
 from app.core.tracing import async_trace_span_ctx, trace_span_ctx
+from app.db import User
 from app.services.memory_service import memory_service
 
 logger = logging.getLogger(__name__)
@@ -76,10 +79,14 @@ def _bind_trusted_tool_args(
     *,
     user_id: str | None,
     doc_ids: list[str] | None,
+    course_space_id: str | None = None,
 ) -> dict[str, Any]:
     """Strip model-supplied identity/scope params and re-inject trusted runtime values."""
     args.pop("user_id", None)
     args.pop("doc_ids", None)
+    args.pop("course_space_id", None)
+    if course_space_id:
+        args["course_space_id"] = course_space_id
     if doc_ids:
         args["doc_ids"] = list(doc_ids)
     if user_id:
@@ -322,6 +329,10 @@ class AgentEngine:
         history: list[dict[str, Any]] | None = None,
         user_config: dict[str, Any] | None = None,
         user_id: str | None = None,
+        course_space_id: str | None = None,
+        ontology_mode: str = "off",
+        db: AsyncSession | None = None,
+        user: User | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Execute the agent research loop, yielding fine-grained thinking and token events."""
         cfg = user_config or {}
@@ -566,7 +577,12 @@ class AgentEngine:
                     args = {}
 
                 # Force-bind trusted identity/scope; model cannot override user_id/doc_ids
-                args = _bind_trusted_tool_args(args, user_id=user_id, doc_ids=doc_ids)
+                args = _bind_trusted_tool_args(
+                    args,
+                    user_id=user_id,
+                    doc_ids=doc_ids,
+                    course_space_id=course_space_id,
+                )
                 # F12：透传用户检索参数（模型不可覆盖，与生产问答路径一致）
                 if fn_name == "knowledge_search":
                     args["retrieval_config"] = cfg.get("retrieval") or {}

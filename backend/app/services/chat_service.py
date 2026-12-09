@@ -376,6 +376,8 @@ async def ask_question_stream(
         "incomplete": True,
         "question": question,
         "document_ids": list(valid_doc_ids or []),
+        "course_space_id": course_space_id,
+        "ontology_mode": ontology_mode,
         "mode": mode,
         "session_id": session_id,
     }
@@ -1275,6 +1277,10 @@ async def resume_message_stream(
                 history=history,
                 user_config=llm_config,
                 user_id=user.id,
+                course_space_id=meta.get("course_space_id"),
+                ontology_mode=meta.get("ontology_mode") or "off",
+                db=db,
+                user=user,
             ):
                 if chunk.get("type") == "token":
                     tail_parts.append(chunk.get("content") or "")

@@ -18,7 +18,7 @@ from app.ontology.ir.impact import (
 
 
 def test_ast_python_evaluator_covers_all_predicate_families() -> None:
-    record = {"status": "active", "score": 8, "kind": "concept", "is_parent": False}
+    record = {"id": "A", "status": "active", "score": 8, "kind": "concept", "is_parent": False}
     relations = [
         {"source_id": "A", "target_id": "B", "relation_type": "ContrastsWith"},
     ]
@@ -35,6 +35,13 @@ def test_ast_python_evaluator_covers_all_predicate_families() -> None:
     assert failure_paths(expr, {**record, "status": "pending"}, relations) == [
         "status != 'active'"
     ]
+    assert evaluate(HasRelation("ContrastsWith"), {}, relations) is False
+    assert evaluate(Not(Eq("status", "active")), {"status": None}) is False
+    assert evaluate(In("kind", ("concept", None)), {"kind": None}) is False
+    assert evaluate(And(), {}) is True
+    assert evaluate(Or(), {}) is False
+    assert "true" in str(to_sql(And(), {}).compile(compile_kwargs={"literal_binds": True})).lower()
+    assert "false" in str(to_sql(Or(), {}).compile(compile_kwargs={"literal_binds": True})).lower()
 
 
 def test_ast_sqlalchemy_translation_matches_python_on_sqlite() -> None:
@@ -74,6 +81,32 @@ def test_ast_sqlalchemy_translation_matches_python_on_sqlite() -> None:
         if evaluate(expr, row)
     }
     assert sql_ids == python_ids == {1}
+    engine.dispose()
+
+
+def test_ir_null_negation_matches_sql_where_on_sqlite() -> None:
+    engine = create_engine("sqlite://")
+    metadata = MetaData()
+    items = Table(
+        "nullable_items",
+        metadata,
+        Column("id", Integer, primary_key=True),
+        Column("status", String),
+    )
+    metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.execute(items.insert(), [{"id": 1, "status": "active"}, {"id": 2, "status": None}])
+    expr = Not(Eq("status", "active"))
+    with engine.connect() as conn:
+        sql_ids = set(
+            conn.execute(select(items.c.id).where(to_sql(expr, {"status": items.c.status}))).scalars()
+        )
+    python_ids = {
+        row["id"]
+        for row in [{"id": 1, "status": "active"}, {"id": 2, "status": None}]
+        if evaluate(expr, row)
+    }
+    assert sql_ids == python_ids == set()
     engine.dispose()
 
 
@@ -132,6 +165,111 @@ async def test_impact_counts_active_edges_and_lists_dependents(db_session) -> No
 
 
 @pytest.mark.asyncio
+async def test_impact_custom_extension_uses_hierarchy(db_session) -> None:
+    relation = await analyze_impact(
+        db_session,
+        kind="relation",
+        code_name="CustomRel",
+        domain_class="Concept",
+        range_class="Algorithm",
+        axioms=["SymmetricProperty"],
+    )
+    assert relation["metrics"]
+    assert "CurateConceptAction" in relation["actions"]
+    assert "R1" in relation["inference_rules"]
+    assert relation["graph_acyclic"] is True
+
+    extension = await analyze_impact(
+        db_session,
+        kind="class",
+        code_name="CustomClass",
+        parent_class="Algorithm",
+    )
+    assert extension["metrics"]
+    assert "CurateConceptAction" in extension["actions"]
+
+
+@pytest.mark.asyncio
+async def test_impact_class_names_are_case_sensitive(db_session) -> None:
+    from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
+
+    db_session.add_all(
+        [
+            ExpNetqaConcept(id="core-a", name="core-a", concept_type="CONCEPT", status="active"),
+            ExpNetqaConcept(id="core-b", name="core-b", concept_type="CONCEPT", status="active"),
+            ExpNetqaConcept(id="custom-a", name="custom-a", concept_type="concept", status="active"),
+            ExpNetqaConcept(id="custom-b", name="custom-b", concept_type="concept", status="active"),
+            ExpNetqaRelation(
+                id="core-edge", source_id="core-a", target_id="core-b",
+                relation_type="PartOf", strength="weak", status="active", confidence=0.9,
+            ),
+            ExpNetqaRelation(
+                id="custom-edge", source_id="custom-a", target_id="custom-b",
+                relation_type="PartOf", strength="weak", status="active", confidence=0.9,
+            ),
+        ]
+    )
+    await db_session.commit()
+    core = await analyze_impact(db_session, kind="class", code_name="Concept")
+    custom = await analyze_impact(db_session, kind="class", code_name="concept")
+    assert core["active_edge_count"] == 1
+    assert custom["active_edge_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_impact_reports_candidate_cycle(db_session, monkeypatch) -> None:
+    from app.ontology.ir import impact as impact_module
+
+    graph = DependencyGraph()
+    graph.add_node("TBoxClass", "Parent")
+    graph.add_node("TBoxClass", "Child")
+    graph.add_edge("TBoxClass:Child", "TBoxClass:Parent")
+    monkeypatch.setattr(impact_module, "build_default_graph", lambda: graph)
+    result = await analyze_impact(
+        db_session, kind="class", code_name="Child", parent_class="Parent"
+    )
+    assert result["graph_acyclic"] is False
+    assert result["cycle_error"]
+
+
+@pytest.mark.asyncio
+async def test_worker_denies_before_cascade_audit(db_session, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from sqlalchemy import select
+
+    from app.config import settings
+    from app.core.task_worker import _run_ontology_neo4j_sync
+    from app.db.database import ExpNetqaActionLog
+    from tests.test_ontology_policy_pilot import _user
+
+    student = await _user(db_session, "ir-worker-student", "student")
+    monkeypatch.setattr(settings, "ontology_ir_guard_enabled", True)
+    job = SimpleNamespace(
+        task_id="unauthorized-task", user_id=student.id, task_type="ontology_neo4j_sync",
+        payload={"domain": "netqa_exp", "scope_id": "netqa_v2_ed8", "cascade_depth": 3},
+    )
+    with pytest.raises(PermissionError):
+        await _run_ontology_neo4j_sync(job, db_session)
+    rows = (await db_session.execute(select(ExpNetqaActionLog))).scalars().all()
+    assert rows == []
+
+
+def test_agent_binds_trusted_course_scope() -> None:
+    from app.agent.engine import _bind_trusted_tool_args
+
+    bound = _bind_trusted_tool_args(
+        {"course_space_id": "model-guess", "concept_id": "A"},
+        user_id="trusted-user",
+        doc_ids=["doc-1"],
+        course_space_id="trusted-course",
+    )
+    assert bound["course_space_id"] == "trusted-course"
+    assert bound["user_id"] == "trusted-user"
+    assert bound["doc_ids"] == ["doc-1"]
+
+
+@pytest.mark.asyncio
 async def test_worker_blocks_deep_cascade_and_writes_audit(db_session, monkeypatch) -> None:
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
@@ -142,12 +280,14 @@ async def test_worker_blocks_deep_cascade_and_writes_audit(db_session, monkeypat
     from app.core.task_worker import _run_ontology_neo4j_sync
     from app.db.database import ExpNetqaActionLog
     from app.ontology import outbox
+    from tests.test_ontology_policy_pilot import _user
 
+    teacher = await _user(db_session, "ir-worker-teacher", "teacher")
     monkeypatch.setattr(settings, "ontology_ir_guard_enabled", True)
     compensate = AsyncMock()
     monkeypatch.setattr(outbox, "compensate", compensate)
     job = SimpleNamespace(
-        task_id="deep-task", user_id="user-1", task_type="ontology_neo4j_sync",
+        task_id="deep-task", user_id=teacher.id, task_type="ontology_neo4j_sync",
         payload={"domain": "netqa_exp", "scope_id": "netqa_v2_ed8", "cascade_depth": 3},
     )
     with pytest.raises(RuntimeError, match="cascade_depth"):
@@ -224,11 +364,19 @@ async def test_ontology_lookup_tool_is_registered_read_only_and_scoped(db_sessio
                 RelationView("A", "C", "ContrastsWith", "weak", "active", 0.9),
             ]
 
+    async def fake_resolve(db, user, course_space_id, doc_ids):
+        if user.id == stranger.id:
+            from app.exceptions import NotFoundError
+
+            raise NotFoundError("课程空间不存在")
+        return Reader()
+
     monkeypatch.setattr(definitions, "AsyncSessionLocal", lambda: db_session)
-    monkeypatch.setattr(definitions, "resolve_for_chat", AsyncMock(return_value=Reader()))
+    monkeypatch.setattr(definitions, "resolve_for_chat", fake_resolve)
     engine = AgentEngine()
     tool = engine.registry.get("ontology_lookup")
     assert tool is not None
+    assert tool.parameters_schema["required"] == ["concept_id"]
     assert can_run_concurrently("ontology_lookup") is True
     result = await tool.execute(
         user_id=owner.id, course_space_id=course.id, concept_id="Alpha"
@@ -240,5 +388,9 @@ async def test_ontology_lookup_tool_is_registered_read_only_and_scoped(db_sessio
     denied = await tool.execute(
         user_id=stranger.id, course_space_id=course.id, concept_id="Alpha"
     )
-    assert denied.success is False and denied.error == "forbidden"
+    assert denied.success is False and denied.error == "not_found"
+    fallback = await tool.execute(
+        user_id=owner.id, doc_ids=["doc-1"], concept_id="Alpha"
+    )
+    assert fallback.success is True
     assert not db_session.new and not db_session.dirty and not db_session.deleted

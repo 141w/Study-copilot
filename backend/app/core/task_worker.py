@@ -428,6 +428,12 @@ async def _run_ontology_neo4j_sync(job, db):
     from app.ontology.ir.impact import assert_cascade_depth
     from app.ontology.outbox import compensate, require_sync_actor
 
+    domain = job.payload.get("domain")
+    scope_id = job.payload.get("scope_id")
+    if not domain or not scope_id:
+        raise ValueError("Missing domain/scope_id for ontology_neo4j_sync")
+    await require_sync_actor(db, user_id=job.user_id, domain=domain, scope_id=scope_id)
+
     if settings.ontology_ir_guard_enabled:
         try:
             assert_cascade_depth(
@@ -448,12 +454,6 @@ async def _run_ontology_neo4j_sync(job, db):
             )
             await db.commit()
             raise
-
-    domain = job.payload.get("domain")
-    scope_id = job.payload.get("scope_id")
-    if not domain or not scope_id:
-        raise ValueError("Missing domain/scope_id for ontology_neo4j_sync")
-    await require_sync_actor(db, user_id=job.user_id, domain=domain, scope_id=scope_id)
     result = await compensate(
         db,
         domain=domain,
