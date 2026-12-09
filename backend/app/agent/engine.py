@@ -19,6 +19,7 @@ from app.agent.tools.definitions import (
     GrepChunksTool,
     KnowledgeSearchTool,
     ListDocumentChunksTool,
+    OntologyLookupTool,
     SearchConversationsTool,
     SearchMemoryTool,
 )
@@ -264,6 +265,7 @@ class AgentEngine:
         self.registry.register(GetDocumentInfoTool())
         self.registry.register(SearchConversationsTool())
         self.registry.register(SearchMemoryTool())
+        self.registry.register(OntologyLookupTool())
 
     async def _load_documents(self, doc_ids: list[str]) -> list[dict[str, Any]]:
         """Fetch filenames for selected document IDs (best-effort)."""

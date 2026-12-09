@@ -352,7 +352,7 @@ def test_all_default_tools_schemas_are_valid():
 
     engine = AgentEngine()
     schemas = engine.registry.to_openai_schemas()
-    assert len(schemas) == 6
+    assert len(schemas) == 7
     for s in schemas:
         assert s["type"] == "function"
         assert s["function"]["name"]

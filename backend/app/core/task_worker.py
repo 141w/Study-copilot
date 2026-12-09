@@ -423,7 +423,31 @@ async def _run_quiz_generate(job, db):
 
 async def _run_ontology_neo4j_sync(job, db):
     """Run an idempotent PostgreSQL-to-Neo4j compensation task."""
+    from app.config import settings
+    from app.db.database import ExpNetqaActionLog
+    from app.ontology.ir.impact import assert_cascade_depth
     from app.ontology.outbox import compensate, require_sync_actor
+
+    if settings.ontology_ir_guard_enabled:
+        try:
+            assert_cascade_depth(
+                job.payload.get("causation_id"), int(job.payload.get("cascade_depth", 0))
+            )
+        except RuntimeError as exc:
+            db.add(
+                ExpNetqaActionLog(
+                    actor_id=job.user_id,
+                    actor_role="system",
+                    action_type="EngineCycleGuard",
+                    target_type="async_task",
+                    target_id=job.task_id,
+                    payload=dict(job.payload),
+                    validation_passed=False,
+                    error_msg=str(exc),
+                )
+            )
+            await db.commit()
+            raise
 
     domain = job.payload.get("domain")
     scope_id = job.payload.get("scope_id")

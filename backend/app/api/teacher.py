@@ -154,6 +154,23 @@ async def list_tbox(
     return await tbox_service.list_extensions(db, status=status, kind=kind)
 
 
+@teacher_only.post("/tbox-extensions/impact-preview")
+async def preview_tbox_impact(
+    body: TboxPropose,
+    current_user: User = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    return await tbox_service.preview_impact(
+        db,
+        kind=body.kind,
+        code_name=body.code_name,
+        parent_class=body.parent_class,
+        domain_class=body.domain_class,
+        range_class=body.range_class,
+        axioms=body.axioms,
+    )
+
+
 @teacher_only.post("/tbox-extensions")
 async def propose_tbox(
     body: TboxPropose, current_user: User = Depends(require_teacher), db: AsyncSession = Depends(get_db)

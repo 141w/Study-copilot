@@ -121,6 +121,7 @@ async def enqueue_compensation(
     scope_id: str,
     user_id: str,
     causation_id: str | None = None,
+    cascade_depth: int = 0,
 ) -> AsyncTask | None:
     """Enqueue one idempotent compensation task for the current PG revision."""
     if not settings.ontology_neo4j_outbox_enabled:
@@ -143,6 +144,7 @@ async def enqueue_compensation(
         "scope_id": scope_id,
         "pg_revision": state.pg_revision,
         "causation_id": causation_id,
+        "cascade_depth": cascade_depth,
     }
     task = AsyncTask(
         id=task_id,

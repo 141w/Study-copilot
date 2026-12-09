@@ -95,6 +95,30 @@ def _validate_axioms(axioms: list[str]) -> list[str]:
     return cleaned
 
 
+async def preview_impact(
+    db: AsyncSession,
+    *,
+    kind: str,
+    code_name: str,
+    parent_class: str | None = None,
+    domain_class: str | None = None,
+    range_class: str | None = None,
+    axioms: list[str] | None = None,
+) -> dict[str, Any]:
+    """Read-only T-Box change impact preview; never writes an extension row."""
+    from app.ontology.ir.impact import analyze_impact
+
+    return await analyze_impact(
+        db,
+        kind=kind,
+        code_name=code_name,
+        parent_class=parent_class,
+        domain_class=domain_class,
+        range_class=range_class,
+        axioms=axioms,
+    )
+
+
 async def propose_extension(
     db: AsyncSession,
     *,

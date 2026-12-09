@@ -10,6 +10,7 @@ CONCURRENT_SAFE_TOOLS = {
     "get_document_info",
     "search_conversations",
     "search_memory",
+    "ontology_lookup",
 }
 
 

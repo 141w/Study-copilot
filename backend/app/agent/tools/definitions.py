@@ -1,4 +1,4 @@
-"""The 6 foundational read-only Agent tools for Study Copilot (aligned with WeKnora agent tools)."""
+"""The 7 foundational read-only Agent tools for Study Copilot."""
 
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ from sqlalchemy import select
 
 from app.agent.tools.base import Tool, ToolResult
 from app.core.rag_engine import rag_engine
-from app.db import AsyncSessionLocal, Document, DocumentChunk
+from app.db import AsyncSessionLocal, CourseSpace, Document, DocumentChunk, User
+from app.ontology.profiles import resolve_for_chat
 from app.services.memory_service import memory_service
 from app.utils.timefmt import isoformat_utc
 
@@ -412,6 +413,87 @@ class SearchConversationsTool(Tool):
         except Exception as e:
             logger.warning("[Tool:search_conversations] Failed: %s", e)
             return ToolResult(success=False, output=f"搜索历史会话失败: {e}", error=str(e))
+
+
+class OntologyLookupTool(Tool):
+    """Tool: ontology_lookup — read a concept's prerequisite and contrast edges."""
+
+    @property
+    def name(self) -> str:
+        return "ontology_lookup"
+
+    @property
+    def description(self) -> str:
+        return "查询课程本体中指定概念的先修链、后续解锁概念与易混辨析对；严格只读。"
+
+    @property
+    def parameters_schema(self) -> dict[str, Any]:
+        return {
+            "type": "object",
+            "properties": {
+                "course_space_id": {"type": "string", "description": "课程空间 ID"},
+                "concept_id": {"type": "string", "description": "概念 ID 或精确概念名"},
+            },
+            "required": ["course_space_id", "concept_id"],
+        }
+
+    async def execute(self, **kwargs: Any) -> ToolResult:
+        user_id = kwargs.get("user_id")
+        course_id = kwargs.get("course_space_id")
+        concept_query = str(kwargs.get("concept_id") or "").strip()
+        if not user_id or not course_id or not concept_query:
+            return ToolResult(
+                success=False, output="缺少用户、课程或概念参数。", error="missing_parameter"
+            )
+        try:
+            async with AsyncSessionLocal() as db:
+                user = await db.get(User, user_id)
+                course = await db.get(CourseSpace, course_id)
+                if user is None or course is None:
+                    return ToolResult(success=False, output="用户或课程不存在。", error="not_found")
+                if course.user_id != user_id and not course.is_public_course and user.role != "teacher":
+                    return ToolResult(success=False, output="无权读取该课程本体。", error="forbidden")
+                reader = await resolve_for_chat(db, user, course.id, set())
+                if reader is None:
+                    return ToolResult(
+                        success=True, output="该课程尚未启用统一本体读取。", data=[]
+                    )
+                concepts = await reader.get_concepts()
+                concept = next(
+                    (item for item in concepts if item.id == concept_query or item.name == concept_query),
+                    None,
+                )
+                if concept is None:
+                    return ToolResult(success=False, output="未找到指定概念。", error="concept_not_found")
+                relations = await reader.get_relations({concept.id})
+                names = {item.id: item.name for item in concepts}
+                prerequisites = sorted(
+                    {names.get(rel.source_id, rel.source_id) for rel in relations
+                     if rel.target_id == concept.id and rel.relation_type == "PrerequisiteOf"}
+                )
+                unlocks = sorted(
+                    {names.get(rel.target_id, rel.target_id) for rel in relations
+                     if rel.source_id == concept.id and rel.relation_type == "PrerequisiteOf"}
+                )
+                contrasts = sorted(
+                    {names.get(rel.target_id if rel.source_id == concept.id else rel.source_id,
+                               rel.target_id if rel.source_id == concept.id else rel.source_id)
+                     for rel in relations if rel.relation_type == "ContrastsWith"}
+                )
+                data = {
+                    "concept": {"id": concept.id, "name": concept.name, "type": concept.type},
+                    "prerequisites": prerequisites,
+                    "unlocks": unlocks,
+                    "contrasts": contrasts,
+                }
+                lines = [f"概念：{concept.name}（{concept.id}）"]
+                lines.append("先修概念：" + ("、".join(prerequisites) if prerequisites else "无"))
+                lines.append("后续解锁：" + ("、".join(unlocks) if unlocks else "无"))
+                lines.append("易混辨析：" + ("、".join(contrasts) if contrasts else "无"))
+                return ToolResult(success=True, output="\n".join(lines), data=data)
+        except Exception as exc:
+            logger.warning("[Tool:ontology_lookup] Failed: %s", exc)
+            return ToolResult(success=False, output=f"本体查询失败: {exc}", error=str(exc))
 
 
 class SearchMemoryTool(Tool):
