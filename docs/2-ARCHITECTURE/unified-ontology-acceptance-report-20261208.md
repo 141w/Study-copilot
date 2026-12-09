@@ -4,7 +4,7 @@
 > 报告日期：2026-12-09  
 > 仓库：Study Copilot  
 > 分支：`feat/unified-ontology-wave1`  
-> 最终提交：`71a413c`  
+> 最终提交：`b395ba5`  
 > 结论：**提交验收；核心指标、回归门禁与五条红线均通过**
 
 ---
@@ -21,8 +21,8 @@
 
 ### 不在本轮范围
 
-- 真实 Neo4j 服务未配置；Outbox 的并发、重试、删边、游标推进通过专项测试验证，未做真实 Neo4j 断连/恢复演练。
-- 薄 IR 双解释器已交付；存量生产检索过滤仍保留原手写 SQL，未做全量替换（见进度台账 D11）。
+- 真实 Neo4j 5 Community 演练已完成；临时容器 `study-copilot-neo4j-drill` 保留供验收观察。
+- 存量检索过滤已全部 IR 化；双组 A/B 非延迟指标与迁移前逐项一致。
 
 ---
 
@@ -37,7 +37,7 @@
 | B+D Context Recall | Pub `0.0825 → 0.3342`；Std `0.1517 → 0.1683` |
 | C 辨析配对同框率 | Pub `pair@5=0%`、`pair@context=70%` |
 | ontology P95 | Pub `64.59ms` / Std `28.42ms`，均 ≤120ms |
-| 后端测试 | `1370 passed / 1 skipped`，覆盖率 `79.10%` |
+| 后端测试 | `1373 passed / 1 skipped`，覆盖率 `79.14%` |
 | 前端测试 | `523 passed`，vue-tsc / build 通过 |
 | 静态门禁 | Ruff 0 / mypy 0 |
 | Alembic | 单头 `a6b7c8d9e0f1` |
@@ -114,7 +114,7 @@ Full 相对 Off：
 
 | 门禁 | 结果 |
 |---|---|
-| 后端全量 | `1370 passed / 1 skipped`，覆盖率 `79.10%` |
+| 后端全量 | `1373 passed / 1 skipped`，覆盖率 `79.14%` |
 | 前端全量 | `523 passed` |
 | vue-tsc | 0 errors |
 | 前端 build | 成功 |
@@ -144,6 +144,9 @@ Full 相对 Off：
 | `docs/2-ARCHITECTURE/unified-ontology-progress-tracker.md` | 实际进度、验收台账、外部审阅整改台账 |
 | `backend/evaluation/results/ontology-ab-20261208.json` | 双组四模式完整 A/B 数据 |
 | `backend/evaluation/results/ontology-ab-20261208.md` | 双组四模式 A/B 报告 |
+| `backend/evaluation/results/ontology-ab-20261209.json` | IR 迁移后双组四模式 A/B 数据 |
+| `backend/evaluation/results/ontology-ab-20261209.md` | IR 迁移后双组四模式 A/B 报告 |
+| `backend/app/ontology/ir/filters.py` | 存量检索过滤统一 IR 谓词与 SQL 编译 |
 | `backend/evaluation/results/ontology-baseline-20261208.json` | P-Base 快照 |
 | `backend/evaluation/results/ontology-baseline-20261208.md` | P-Base 可读报告 |
 | `backend/scripts/run_ontology_ab.py` | 可复现 A/B runner |
@@ -212,6 +215,7 @@ conda run -n study-c alembic heads
 | `6f58c8b` | Wave 2 仪表盘收尾 |
 | `7ad4613` | Gate 3 与当时 Wave 3 延后决策 |
 | `71a413c` | Wave 3 薄 IR、影响预览、防环与 OntologyLookupTool |
+| `b395ba5` | 存量过滤 IR 化、A/B 复核与 Neo4j scope 清理计数修复 |
 | `2092f56` | M3 Outbox 与直接延迟指标 |
 
 ---
@@ -250,11 +254,11 @@ conda run -n study-c alembic heads
 | Step 2.4 Gate 2 + 双组 A/B | ✅ 完成 | 四模式 A/B、严格/context 双口径、五红线、回滚 |
 | Step 3.1 指标语义层 | ✅ 完成 | 6 指标、catalog、三服务接入、freshness/fanout |
 | Step 3.2 A1 对象级权限 | ✅ 完成 | 三入口一致、学生越权审计、owner/teacher 放行 |
-| Step 3.3 Neo4j Outbox | ✅ 代码完成 | M3、worker、lag、原子游标、删边；真实 Neo4j 未配置 |
+| Step 3.3 Neo4j Outbox | ✅ 完成 | M3、worker、lag、原子游标、删边；真实 Neo4j 断连/恢复演练通过 |
 | Step 3.4 Gate 3 | ✅ 完成 | `1362 passed / 1 skipped / 79.11%` |
 | Step 4.1 薄 IR + 影响预览 + 防环 | ✅ 完成 | 8 类 AST、双解释器、教师影响预览、Kahn 防环、depth>2 熔断 |
 | Step 4.2 OntologyLookupTool | ✅ 完成 | 第 7 个只读工具、注册与作用域校验 |
-| Step 4.3 Gate 4 | ✅ 完成 | `1370 passed / 1 skipped / 79.10%` |
+| Step 4.3 Gate 4 | ✅ 完成 | `1373 passed / 1 skipped / 79.14%` |
 
 复核补充：原计划 §6.2 指定的 `test_ontology_dual_read_parity.py` 已补齐并通过 2 个同构/只读/开关契约用例；`test_ontology_ir_and_cycles.py` 已补齐并通过 8 个 IR/影响/防环/工具用例。
 
@@ -271,4 +275,39 @@ conda run -n study-c alembic heads
 | 运行时熔断 | Outbox payload 透传 `causation_id / cascade_depth`；worker 超深阻断并写审计 | depth=3 不执行 compensate，落 `validation_passed=False` |
 | Agent 只读工具 | `ontology_lookup` 查询先修/解锁/辨析对 | 默认 registry 7 工具、并发安全、越权拒绝、无 DB 写入 |
 
-**边界说明**：本轮交付 IR 内核与影响/防环能力，未将存量 `pgvector_store / course_ontology_service / scaffold_engine` 的手写过滤全量替换为 IR，避免一次性回归风险；后续新增规则可直接使用 IR。
+**补充结论**：存量 `pgvector_store / course_ontology_service / scaffold_engine / profiles` 过滤已全部迁移到 IR；真实 Neo4j 演练已完成，详见 §12。
+
+---
+
+## 12. 存量过滤 IR 化与真实 Neo4j 演练（2026-12-09）
+
+### 12.1 过滤迁移
+
+| 路径 | 迁移前 | 迁移后 |
+|---|---|---|
+| `pgvector_store` 向量通道 | `embedding IS NOT NULL AND is_parent IS NOT TRUE` | `VECTOR_CHUNK` IR → 参数化 raw SQL |
+| `pgvector_store` 词法通道 | `is_parent IS NOT TRUE` | `TEXT_CHUNK` IR → 参数化 raw SQL |
+| `course_ontology_service` | `is_parent = false AND index_status = ready` | `COURSE_CHUNK` IR |
+| `scaffold_engine` | 手写 active/relation_type 判断 | `ACTIVE / SCAFFOLD_RELATION` IR Python 求值 |
+| 双 Profile | 手写 status/deleted/low_text/duplicate/subsumed/embedding 条件 | `ACTIVE / PRODUCT_DOCUMENT / NETQA_CHUNK / COURSE_CHUNK` IR |
+
+- raw SQL 编译结果统一加括号，避免 OR 优先级绕过文档作用域；已加 SQLite 优先级回归测试。
+- 新 A/B 报告：`backend/evaluation/results/ontology-ab-20261209.json` / `.md`。
+- 与 12-08 报告逐项比较：8 个模式的所有非延迟指标完全一致。
+
+### 12.2 真实 Neo4j 演练
+
+| 场景 | 结果 |
+|---|---|
+| 临时容器 | `study-copilot-neo4j-drill`，Neo4j 5 Community，7474/7687 |
+| 首次写入 | 3 概念 / 2 关系，先修路径查询返回 A→B |
+| scope 替换 | 清理旧边计数 2，图库剩余 1 条关系 |
+| 显式删边 | 删除指定关系，图库剩余 0 条关系 |
+| 真实 PG 同步 | 959 概念 / 995 关系写入；6 条 active 边因源概念缺失被跳过并明确报告 |
+| worker 成功 | task `e3c87d2e…` completed，revision 3/3，lag 0 |
+| 断连 | 停止容器后 task `b711d007…` 5 次重试后 failed，`retry_exhausted`，lag 1 |
+| 恢复 | 重启容器后 task `7b036f47…` completed，revision 5/5，lag 0 |
+| metrics | 鉴权 `/api/metrics` 返回 `ontology_neo4j_lag=0` |
+
+> 冻结数据说明：6 条跳过边均指向不存在的源概念，未修改任何 `exp_netqa_*` 冻结行。
+> 容器清理：`docker rm -f study-copilot-neo4j-drill`。
