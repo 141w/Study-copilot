@@ -236,6 +236,7 @@
 | 2026-12-09 | IR 存量替换 + Neo4j 真实演练 | 提交 `b395ba5`：pgvector/course ontology/scaffold/Profile 过滤全部 IR 化；A/B 非延迟指标与 12-08 完全一致；真实 Neo4j 完成首次同步、scope 替换、显式删边、断连 5 次重试失败（lag=1）、恢复后追平（revision 5/5，lag=0，959 节点/995 关系）。 |
 | 2026-12-09 | 最终代码审查修复 | 提交 `fef848e`：9 项 Medium 全部修复（IR 三值逻辑/空布尔/HasRelation、影响预览层级/大小写/候选环、Agent 课程作用域/鉴权、任务审计顺序）；后端 1379 passed/1 skipped/cov 79.23%，前端 523 passed，ruff/mypy 0，A/B 非延迟指标一致。 |
 | 2026-12-09 | PR #1 收尾 | CI 全绿（Backend / Frontend / All Tests Passed）；PR #1 已合并，merge commit `ac429f37cd76f825ec3e1e204c71cf5dc1d14a31`；远端 master 已更新，功能分支远端/本地均已删除。 |
+| 2026-12-09 | 文档收尾 CI | 文档提交 `3cd7af7bb1150567ea0d7cd4eaa8cda67f385d73` 触发 CI Tests run `48277153347`；Backend Tests、Frontend Tests、All Tests Passed 全部 success，完成时间 `2026-12-09T10:06:51Z`。 |
 | 2026-12-09 | Step 4.1–4.3 / Gate 4 | 完成 Wave 3（commit `71a413c`）：8 类薄 IR AST、Python/SQLAlchemy 双解释器、T-Box 影响预览端点、Kahn 静态防环、Outbox cascade_depth 熔断、第 7 个只读 OntologyLookupTool；真库影响预览冒烟通过。 |
 | 2026-12-08 | 外部审阅修复 | 完成 P0–P2 整改并提交 `2a08f8d`：严格 Top-5 四模式一致，Pub Full context hit/Recall/MRR=0.850/0.4733/0.2827，Std Full context=0.550/0.2050/0.2850；ontology P95=64.59/28.42ms；前端 523 passed，ruff/mypy 0；冻结 959/1001 零漂移。 |
 | 2026-12-08 | 原计划复核 | 补齐计划指定的 `test_ontology_dual_read_parity.py`（2 passed）；Wave 1/2 全部 Step 完成，Wave 3 按设计延后；后端全量更新为 1362 passed/1 skipped/cov 79.11%。 |
