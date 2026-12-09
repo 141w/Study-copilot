@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from scripts.netqa_exam_ingest import (
     build_documents_units_chunks,
     build_stats,
@@ -131,7 +133,15 @@ def test_validate_counts_flags_and_hashes():
     assert all(q["content_hash"] for q in qs)
 
 
-def test_build_units_chunks_and_answer_isolation():
+def test_build_units_chunks_and_answer_isolation(monkeypatch):
+    monkeypatch.setattr(
+        "scripts.netqa_exam_ingest.ChunkConfig",
+        lambda: SimpleNamespace(max_tokens=128, overlap_tokens=0, min_chars=20),
+    )
+    monkeypatch.setattr(
+        "app.experimental.netqa.chunking.embedder.count_tokens",
+        lambda text: len(text.split()),
+    )
     qs = parse_exam_markdown(SAMPLE, source="sample.md")
     docs, units, chunks = build_documents_units_chunks(
         qs, source_name="sample.md", source_sha="abc"
