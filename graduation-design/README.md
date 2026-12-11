@@ -77,7 +77,9 @@
 | 46 | [46-KAITI-ANNOTATION-ANALYSIS-20261207.md](46-KAITI-ANNOTATION-ANALYSIS-20261207.md) | 开题报告 v2 批注分析 + v3 提交版 + **版式修正**：引号/引注/蓝色/批注/表格行高 | **v3 版式修正版（3页）** |
 | 47 | [47-THESIS-QUOTE-FONT-FIX-20261207.md](47-THESIS-QUOTE-FONT-FIX-20261207.md) | 论文正文引号字体修复记录（4 runs/8 pairs；PDF 55页） | 已完成 |
 | 48 | [48-LITERATURE-REVIEW-YU-CHAOFU-2026.md](48-LITERATURE-REVIEW-YU-CHAOFU-2026.md) | 庾朝富《本体增强行业智能体的关键技术及应用》精读：五类语义/四层架构/验证数据/对本项目启示 | 文献精读（[67] 已入参考文献） |
-| 49 | [49-ACTION-STATE-EVAL-PLAN-20261211.md](49-ACTION-STATE-EVAL-PLAN-20261211.md) | 动作语义/状态语义/整题通过率改造清单（P0–P4） | 改造方案（未实施代码） |
+| 49 | [49-ACTION-STATE-EVAL-PLAN-20261211.md](49-ACTION-STATE-EVAL-PLAN-20261211.md) | 动作语义/状态语义/整题通过率改造清单（P0–P4） | 改造方案（已开始实施） |
+| 50 | [50-TASKPASS-REPORT-20261211.md](50-TASKPASS-REPORT-20261211.md) | TaskPass@1：G0′ .34 vs G3+ .65 | 实测报告 |
+| 51 | [51-ACTION-STATE-IMPLEMENTATION-REPORT-20261211.md](51-ACTION-STATE-IMPLEMENTATION-REPORT-20261211.md) | 动作/状态/OCR 实施报告：已完成项与缺口 | 实施记录 |
 
 ---
 

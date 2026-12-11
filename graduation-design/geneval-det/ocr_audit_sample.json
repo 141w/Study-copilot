@@ -1,0 +1,26 @@
+[
+  {
+    "page": 30,
+    "native_chars": 1241,
+    "ocr_available": false,
+    "ocr_chars": 0,
+    "confidence": 0.0,
+    "error": ""
+  },
+  {
+    "page": 100,
+    "native_chars": 977,
+    "ocr_available": false,
+    "ocr_chars": 0,
+    "confidence": 0.0,
+    "error": ""
+  },
+  {
+    "page": 200,
+    "native_chars": 1592,
+    "ocr_available": false,
+    "ocr_chars": 0,
+    "confidence": 0.0,
+    "error": ""
+  }
+]

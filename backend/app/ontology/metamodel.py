@@ -211,3 +211,59 @@ class VersionStamp:
             raise ValueError("version must be a non-empty string")
         if self.recorded_at is not None and not self.recorded_at.strip():
             raise ValueError("recorded_at must be null or a non-empty string")
+
+
+@dataclass(frozen=True, slots=True)
+class ActionSpec:
+    """Semantic card for one externally visible ontology action."""
+
+    action_type: str
+    name: str
+    target_type: str
+    allowed_roles: tuple[str, ...]
+    preconditions: tuple[str, ...] = ()
+    postconditions: tuple[str, ...] = ()
+    effects: tuple[str, ...] = ()
+    status: str = "active"
+    version: str = "1.0"
+
+    def __post_init__(self) -> None:
+        for field in (self.action_type, self.name, self.target_type, self.version):
+            if not isinstance(field, str) or not field.strip():
+                raise ValueError("action fields must be non-empty strings")
+        if not isinstance(self.allowed_roles, tuple) or not self.allowed_roles:
+            raise ValueError("allowed_roles must be a non-empty tuple")
+        for clause in (self.preconditions, self.postconditions, self.effects):
+            if not isinstance(clause, tuple):
+                raise TypeError("action clauses must be tuples")
+        if self.status not in {"active", "draft", "deprecated"}:
+            raise ValueError("unsupported action status")
+
+
+@dataclass(frozen=True, slots=True)
+class StateAssertion:
+    """A time-bounded state assertion about an ontology subject."""
+
+    subject_urn: str
+    state_type: str
+    value: str
+    version: str = "1.0"
+    source: str = "human"
+    confidence: float = 1.0
+    valid_from: str | None = None
+    valid_to: str | None = None
+
+    def __post_init__(self) -> None:
+        for field in (self.subject_urn, self.state_type, self.value, self.version, self.source):
+            if not isinstance(field, str) or not field.strip():
+                raise ValueError("state fields must be non-empty strings")
+        if not 0.0 <= float(self.confidence) <= 1.0:
+            raise ValueError("confidence must be between 0 and 1")
+
+    def is_active(self, now: str | None = None) -> bool:
+        if now is None:
+            return True
+        if self.valid_from and now < self.valid_from:
+            return False
+        return not (self.valid_to and now >= self.valid_to)
+

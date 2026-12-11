@@ -18,6 +18,7 @@ from app.api.memory import router as memory_router
 from app.api.metrics import router as metrics_router
 from app.api.notes import router as notes_router
 from app.api.notifications import router as notifications_router
+from app.api.ontology_actions import router as ontology_actions_router
 from app.api.quiz import router as quiz_router
 from app.api.student import router as student_router
 from app.api.tasks import router as tasks_router
@@ -175,6 +176,7 @@ app.include_router(config_router, prefix="/api")
 app.include_router(courses_router, prefix="/api")
 app.include_router(course_ontology_router, prefix="/api")
 app.include_router(notes_router, prefix="/api")
+app.include_router(ontology_actions_router, prefix="/api")
 app.include_router(favorites_router, prefix="/api")
 app.include_router(evaluation_router, prefix="/api")
 app.include_router(wiki_router, prefix="/api")

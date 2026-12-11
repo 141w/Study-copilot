@@ -241,12 +241,17 @@ def read_docx_source(path: Path) -> str:
     return "\n\n".join(parts)
 
 
-def read_pdf_source(path: Path, max_pages: int | None = 60, page_filter: Any = None) -> str:
-    """读 PDF 文本层（教材核心章）。
+def read_pdf_source(
+    path: Path,
+    max_pages: int | None = 60,
+    page_filter: Any = None,
+    ocr_fallback: bool = True,
+    ocr_min_chars: int = 20,
+) -> str:
+    """读 PDF 文本层；无文字层时用 macOS Vision OCR 兜底（[OCR] 标记）。
 
-    用 PyMuPDF 而非 Docling：教材 PDF 走 Docling 会触发版面分析与 OCR 模型，
-    单文件动辄数分钟，而这里只需要文字层做语料。扫瞄件无文字层时返回空，
-    由调用方记 warning——拒绝把 OCR 噪声当教材正文入库。
+    正常教材 PDF 仍走 PyMuPDF 文本层（速度优先）；只有页面文字过短时
+    才调用 OCR，避免把 OCR 噪声大面积混入正文，并保留 [OCR] 标记供审查。
     """
     try:
         import fitz  # PyMuPDF
@@ -260,6 +265,7 @@ def read_pdf_source(path: Path, max_pages: int | None = 60, page_filter: Any = N
         return ""
 
     parts: list[str] = []
+    ocr = None
     try:
         for i, page in enumerate(doc):
             if max_pages is not None and i >= max_pages:
@@ -269,6 +275,21 @@ def read_pdf_source(path: Path, max_pages: int | None = 60, page_filter: Any = N
             if page_filter is not None and page_filter(i + 1):
                 continue
             t = (page.get_text() or "").strip()
+            if len(t) < ocr_min_chars and ocr_fallback:
+                try:
+                    if ocr is None:
+                        from app.experimental.netqa.ocr import make_ocr
+
+                        ocr = make_ocr()
+                    if ocr is not None:
+                        pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+                        ocr_res = ocr(pix.tobytes("png"), "png")
+                        ocr_text = str(ocr_res.get("text") or "").strip()
+                        if len(ocr_text) > len(t):
+                            t = "[OCR]\n" + ocr_text
+                            logger.info("%s: page %d OCR fallback (%d chars)", path.name, i + 1, len(ocr_text))
+                except Exception as exc:  # OCR must not break corpus ingestion
+                    logger.warning("%s: OCR fallback failed page %d: %s", path.name, i + 1, exc)
             if t:
                 parts.append(t)
     finally:

@@ -205,6 +205,8 @@ class Quiz(Base):
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     assigned_class: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     concept_ids: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="ready")
+    version: Mapped[str] = mapped_column(String(32), default="1.0")
 
 
 class QuizResult(Base):
@@ -279,6 +281,7 @@ class CourseSpace(Base):
         default=_utcnow_naive,
         onupdate=_utcnow_naive,
     )
+    version: Mapped[str] = mapped_column(String(32), default="1.0")
     # ── 课程绑定桥接（双端架构核心决策）─────────────────────────────────
     # ontology_engine: 该课程走哪套本体底座。
     #   standard  —— 默认，走产品通道 ontology_* 轻量图谱；
@@ -729,6 +732,11 @@ class OntologyRelation(Base):
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
 
+    # ── 状态语义（2026-12-11）：关系有效期/版本 ──
+    valid_from: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    valid_to: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    version: Mapped[str] = mapped_column(String(32), default="1.0")
+
 
 class OntologyInferredRelation(Base):
     """Derived ontology edge, physically separated from asserted relations."""
@@ -962,3 +970,70 @@ async def ensure_current_schema() -> None:
     """Create any missing tables from ORM models (idempotent)."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+
+class OntologyActionSpec(Base):
+    """Action semantic card (versioned, storage-independent)."""
+
+    __tablename__ = "ontology_action_specs"
+    __table_args__ = (
+        Index("ix_ontology_action_specs_type", "action_type"),
+        Index("ix_ontology_action_specs_status", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(128), primary_key=True, default=lambda: str(uuid.uuid4()))
+    action_type: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(128))
+    target_type: Mapped[str] = mapped_column(String(64))
+    input_schema: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
+    output_schema: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
+    preconditions: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
+    postconditions: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
+    effects: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
+    allowed_roles: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    version: Mapped[str] = mapped_column(String(32), default="1.0")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
+
+class OntologyActionRun(Base):
+    __tablename__ = "ontology_action_runs"
+    __table_args__ = (
+        Index("ix_ontology_action_runs_actor", "actor_id"),
+        Index("ix_ontology_action_runs_status", "status"),
+        Index("ix_ontology_action_runs_created", "started_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    action_spec_id: Mapped[str | None] = mapped_column(ForeignKey("ontology_action_specs.id"), nullable=True)
+    action_type: Mapped[str] = mapped_column(String(64))
+    actor_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    target_urn: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    input_json: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
+    result_json: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="started")
+    trace_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class OntologyStateAssertion(Base):
+    __tablename__ = "ontology_state_assertions"
+    __table_args__ = (
+        Index("ix_ontology_state_subject", "subject_urn"),
+        Index("ix_ontology_state_type", "state_type"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    subject_urn: Mapped[str] = mapped_column(String(256))
+    state_type: Mapped[str] = mapped_column(String(64))
+    value: Mapped[dict | list | str | None] = mapped_column(JSON, nullable=True)
+    valid_from: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    valid_to: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    version: Mapped[str] = mapped_column(String(32), default="1.0")
+    source: Mapped[str] = mapped_column(String(32), default="human")
+    confidence: Mapped[float] = mapped_column(Float, default=1.0)
+    recorded_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow_naive)
+
