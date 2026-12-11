@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user
@@ -71,7 +72,11 @@ async def _get_or_create_spec(db: AsyncSession, action_type: str) -> OntologyAct
             version=spec.version,
         )
         db.add(row)
-        await db.flush()
+        try:
+            await db.flush()
+        except IntegrityError:
+            await db.rollback()
+            row = (await db.execute(select(OntologyActionSpec).where(OntologyActionSpec.action_type == action_type))).scalar_one_or_none()
     return row
 
 
@@ -166,6 +171,12 @@ async def execute(
             run.finished_at = datetime.utcnow()
             await db.commit()
             return {"ok": True, "action_type": req.action_type, "result": result, "run_id": run.id}
+        except HTTPException:
+            run.status = "failed"
+            run.result_json = {"error": "http_exception"}
+            run.finished_at = datetime.utcnow()
+            await db.commit()
+            raise
         except Exception as exc:
             run.status = "failed"
             run.result_json = {"error": str(exc)[:500]}

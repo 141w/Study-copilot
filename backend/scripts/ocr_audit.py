@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import fitz
@@ -36,6 +37,9 @@ def main() -> None:
                 rec["error"] = str(exc)
         rows.append(rec)
     doc.close()
+    if not any(r["ocr_available"] for r in rows):
+        print("WARNING: OCR engine unavailable; report has no OCR comparison", file=sys.stderr)
+        raise SystemExit(2)
     Path(args.out).write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(rows, ensure_ascii=False)[:1200])
 

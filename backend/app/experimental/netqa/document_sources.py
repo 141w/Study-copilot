@@ -286,7 +286,7 @@ def read_pdf_source(
                         ocr_res = ocr(pix.tobytes("png"), "png")
                         ocr_text = str(ocr_res.get("text") or "").strip()
                         if len(ocr_text) > len(t):
-                            t = "[OCR]\n" + ocr_text
+                            t = ocr_text + "\n[OCR]"
                             logger.info("%s: page %d OCR fallback (%d chars)", path.name, i + 1, len(ocr_text))
                 except Exception as exc:  # OCR must not break corpus ingestion
                     logger.warning("%s: OCR fallback failed page %d: %s", path.name, i + 1, exc)

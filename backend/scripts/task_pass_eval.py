@@ -24,7 +24,14 @@ async def load_concepts() -> dict[str, dict[str, Any]]:
         rows = (await s.execute(text("SELECT id,name,aliases,status FROM exp_netqa_concepts"))).all()
     out: dict[str, dict[str, Any]] = {}
     for cid, name, aliases, status in rows:
-        out[cid] = {"name": name or "", "aliases": aliases or [], "status": status}
+        if isinstance(aliases, str):
+            try:
+                aliases = json.loads(aliases)
+            except (TypeError, ValueError):
+                aliases = []
+        elif not isinstance(aliases, list):
+            aliases = []
+        out[cid] = {"name": name or "", "aliases": aliases, "status": status}
     return out
 
 

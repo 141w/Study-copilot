@@ -31,3 +31,15 @@
 - 单测：`pytest tests/test_ontology_action_state.py -q`；
 - TaskPass：`python scripts/task_pass_eval.py --out ...`；
 - OCR 审计：`python scripts/ocr_audit.py --pdf ... --pages 30 100 200 --out ...`。
+## 五、OCR Review 发现与修复（2026-12-11）
+
+用 `ocr-review` 对本改造 commit `d1c7b70` 做代码评审：**0 critical / 2 high / 4 medium**，已全部修复：
+
+- **HIGH 迁移 nullable 漂移**：新增 `a9c0d1e2f3a4`，回填 `quizzes.status/version`、`course_spaces.version`、`ontology_relations/exp_netqa_relations.version` 并设 `NOT NULL + server_default`；
+- **HIGH TaskPass aliases**：`task_pass_eval.py` 对 JSONB 字符串 `json.loads`，避免字符串被逐字符拆开；
+- **MEDIUM OCR audit 空报告**：无 OCR 引擎时 `ocr_audit.py` 现在 **exit 2**，不再产出“看似完成”的假审计；
+- **MEDIUM `[OCR]` 标记位置**：改为 OCR 文本末尾，避免覆盖真实标题；
+- **MEDIUM API 异常**：`HTTPException` 不再被 broad except 吞成 500；
+- **MEDIUM `_get_or_create_spec` 竞态**：捕获 `IntegrityError` 后回查。
+
+> 真实 OCR 仍未执行：本机无可用 OCR 引擎；`ocr_audit_sample.json` 已删除，避免把它当 OCR 证据。
