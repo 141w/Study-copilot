@@ -339,7 +339,7 @@ flowchart TB
 3. **Neo4j 为可选第二轨**：PostgreSQL/pgvector 仍是在线检索真源；Neo4j 先修 Cypher 当前固定 1–2 跳。
 4. **SSE 续流为单机能力**：默认内存缓冲、TTL 120 秒、最多 2000 事件；多 worker/HA 需共享后端或保证会话粘性。
 5. **答案反思是启发式质检**：引用覆盖率为字符 shingle 规则，不等同于完整 Faithfulness 证明。
-6. **Docker 完整镜像构建未重跑**：构建上下文已收敛，但当前环境未执行完整 `make build`，部署前应补验。
+6. **Docker 镜像构建已通过，应用启动待本地密钥修复**：两个镜像均构建成功，前端静态页 200、数据库 `vector/zhparser` 扩展正常；后端因本地 `ENCRYPTION_KEY` 无效返回 502，详见 [Docker 部署验证报告](docker-deployment-verification-20261211.md)。
 7. **真实学生小样本验证仍待补充**：系统已具备学情采集与看板，但真实教学应用效果仍需后续跟踪。
 8. **A/B 仍有方法学边界**：公共课 40 题、标准课本 20 题；Top-10 是切片数对照而非严格等 token 对照；尚未补充端到端 LLM 回答盲评。
 
