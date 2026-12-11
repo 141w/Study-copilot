@@ -37,7 +37,7 @@ This file provides architectural guidance for contributors working on Study Copi
 ## Current State (2026-12-11 文档核对)
 
 - **Git**: `master` 分支（WeKnora 设计落地 + 流式管线 + Agent；课堂引擎为 OpenMAIC vendored）
-- **Tests**（以最近一次全量门禁为准）: 后端 **1412 passed / 1 skipped**（覆盖率门禁 `≥65%`）/ 前端 **531 passed** / mypy 0 / ruff 0 / vue-tsc 0
+- **Tests**（以最近一次全量门禁为准）: 后端 **1418 passed / 1 skipped**（覆盖率门禁 `≥65%`）/ 前端 **534 passed** / mypy 0 / ruff 0 / vue-tsc 0
 - **Ports**: 前端 3000，后端 8000；课堂引擎（可选）3001
 - **Frontend**: Vue3 + Vite + TypeScript + Pinia + TailwindCSS + GSAP + Element Plus
 - **Backend**: FastAPI + SQLAlchemy 2.0 (async) + PostgreSQL 16+ + pgvector + sentence-transformers

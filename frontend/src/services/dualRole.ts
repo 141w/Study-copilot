@@ -5,6 +5,7 @@
 
 import api from './api'
 import { withBase } from './base'
+import { fetchWithAuthRefresh } from './authRefresh'
 import type { UserRole } from '../types/models'
 
 // ── 常量枚举 ───────────────────────────────────────────────────────────────
@@ -639,12 +640,10 @@ export async function streamNetqaAsk(
   },
   signal?: AbortSignal
 ): Promise<void> {
-  const token = localStorage.getItem('token')
-  const resp = await fetch(withBase('/api/experimental/netqa/ask'), {
+  const resp = await fetchWithAuthRefresh(withBase('/api/experimental/netqa/ask'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ ...payload, stream: true }),
     signal,

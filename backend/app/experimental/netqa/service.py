@@ -538,15 +538,22 @@ async def export_ontology_files(
     from pathlib import Path
 
     from app.experimental.netqa.owl_exporter import export_owl, verify_roundtrip
+    from app.experimental.netqa.tbox_service import get_approved_extensions
 
+    extensions = await get_approved_extensions(session)
     concepts, relations = await load_ontology_from_db(
         session, include_pending=include_pending
     )
     if not concepts:
         return {"ok": False, "reason": "no_concepts"}
 
-    res = export_owl(concepts, relations, Path(out_dir), only_active=not include_pending)
-    rt = verify_roundtrip(Path(res["owl_path"]), Path(res["ttl_path"]))
+    res = export_owl(
+        concepts, relations, Path(out_dir),
+        only_active=not include_pending, extensions=extensions,
+    )
+    rt = verify_roundtrip(
+        Path(res["owl_path"]), Path(res["ttl_path"]), extensions=extensions
+    )
     return {
         "ok": True,
         "owl_path": res["owl_path"],

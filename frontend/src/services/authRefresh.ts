@@ -20,6 +20,26 @@ export interface RefreshOutcome {
 // 防抖：并发多个 401 时只弹一次"登录已过期"提示
 let sessionExpiredToastShown = false
 
+/** Fetch with a single 401 refresh/retry, shared by all SSE paths. */
+export async function fetchWithAuthRefresh(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const headers = new Headers(init?.headers)
+  const token = localStorage.getItem('token')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+
+  const response = await fetch(input, { ...init, headers })
+  if (response.status !== 401) return response
+
+  const outcome = await refreshAccessToken()
+  if (!outcome.ok || !outcome.accessToken) return response
+
+  const retryHeaders = new Headers(headers)
+  retryHeaders.set('Authorization', `Bearer ${outcome.accessToken}`)
+  return fetch(input, { ...init, headers: retryHeaders })
+}
+
 export async function refreshAccessToken(): Promise<RefreshOutcome> {
   const refreshToken = localStorage.getItem('refreshToken')
   if (!refreshToken) return { ok: false }

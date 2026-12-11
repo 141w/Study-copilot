@@ -136,6 +136,7 @@ async def step_extract(args, out: Path) -> dict:
     from app.db.database import AsyncSessionLocal
     from app.experimental.netqa import llm_extractor as ex
     from app.experimental.netqa.models import ExpNetqaConcept, ExpNetqaRelation
+    from app.experimental.netqa.tbox_service import get_approved_extensions
 
     llm = None if args.mock else await _llm_for(args.user)
     cache = out / "extract_cache.jsonl"
@@ -148,12 +149,24 @@ async def step_extract(args, out: Path) -> dict:
 
     async def fetch(batch: list[dict], known: list[dict]) -> dict:
         async with sem:
-            cand = await ex.extract_candidates_from_chunks(llm, batch, known)
+            cand = await ex.extract_candidates_from_chunks(
+                llm, batch, known, extensions=extensions
+            )
             if not cand.get("concepts") and not cand.get("relations") and retries > 0:
-                cand = await ex.extract_candidates_from_chunks(llm, batch, known)
+                cand = await ex.extract_candidates_from_chunks(
+                    llm, batch, known, extensions=extensions
+                )
             return cand
 
     async with AsyncSessionLocal() as db:
+        extensions = await get_approved_extensions(db)
+        extension_key = json.dumps(
+            {
+                kind: sorted(items, key=lambda item: item["code_name"])
+                for kind, items in extensions.items()
+            },
+            sort_keys=True, ensure_ascii=False,
+        )
         rows = (await db.execute(text(
             "SELECT c.id, c.unit_title, c.section_path, c.content "
             "FROM exp_netqa_chunks c JOIN exp_netqa_documents d ON d.id = c.document_id "
@@ -171,7 +184,8 @@ async def step_extract(args, out: Path) -> dict:
         pending: list[tuple[str, list[dict]]] = []
         for i in range(0, len(chunks), bsize):
             batch = chunks[i:i + bsize]
-            key = ov2.cache_key(*[c["id"] for c in batch])
+            # 审批增删后必须重抽，旧缓存不能继续放行已撤销的扩展类型。
+            key = ov2.cache_key(*[c["id"] for c in batch], extension_key)
             if key in done:
                 continue
             pending.append((key, batch))

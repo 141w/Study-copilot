@@ -98,7 +98,7 @@ This file provides architectural guidance for contributors working on Study Copi
 - **Auth**: JWT via python-jose + passlib (bcrypt)
 - **Validation**: Pydantic v2 + pydantic-settings
 - **Migrations**: Alembic
-- **Testing**: pytest + pytest-asyncio + pytest-cov（最近全量 1412 passed / 1 skipped，覆盖率约 79%）
+- **Testing**: pytest + pytest-asyncio + pytest-cov（最近全量 1418 passed / 1 skipped，覆盖率约 79%）
 
 ### Frontend (`frontend/`)
 - **Framework**: Vue 3.4 (Composition API with `<script setup lang="ts">`)
@@ -110,7 +110,7 @@ This file provides architectural guidance for contributors working on Study Copi
 - **HTTP**: Axios 1.6 with JWT interceptors + auto-refresh
 - **Rendering**: markdown-it 14.1 + highlight.js 11.9
 - **Animations**: GSAP 3.15
-- **Testing**: Vitest 4.1 + Vue Test Utils 2.4 + Testing Library（最近全量 531 passed）
+- **Testing**: Vitest 4.1 + Vue Test Utils 2.4 + Testing Library（最近全量 534 passed）
 - **UI Library**: Element Plus 2.14 (auto-imported via unplugin-vue-components)
 
 ### Backend Internal Modules (`backend/app/`)

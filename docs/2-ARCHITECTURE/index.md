@@ -11,7 +11,7 @@
 | [unified-ontology-progress-tracker.md](unified-ontology-progress-tracker.md) | 实际进度、A/B 指标、偏差、审阅整改与 PR 收尾记录 | 活文档（2026-12-09 更新） |
 | [unified-ontology-acceptance-report-20261208.md](unified-ontology-acceptance-report-20261208.md) | Wave 1–3 验收报告：指标、门禁、红线、真实 Neo4j 演练 | 已验收，PR #1 已合并 |
 | [unified-ontology-final-code-review-20261209.md](unified-ontology-final-code-review-20261209.md) | 最终代码审查与 9 项 Medium 修复闭环 | 0 Critical / 0 High / 0 Medium |
-| [project-acceptance-20261210.md](project-acceptance-20261210.md) | Study Copilot 项目级验收：核心功能、创新点、特色点、实测证据与验收边界 | 核心功能验收通过，P0/P1 已修复（2026-12-11） |
+| [project-acceptance-20261210.md](project-acceptance-20261210.md) | Study Copilot 项目级验收：核心功能、创新点、特色点、实测证据与验收边界 | 核心功能验收通过，P0/P1 与高优先级缺口已闭环（2026-12-11） |
 
 统一本体已在主检索链路落地：核心 Top-5 保持不变，先修支架与辨析矩阵进入完整生成上下文；T-Box 影响预览、对象级权限、Neo4j Outbox 和薄 IR 防环均已接通。开关默认关闭，见 [实施方案](unified-ontology-optimization-plan.md) 与 [验收报告](unified-ontology-acceptance-report-20261208.md)。
 

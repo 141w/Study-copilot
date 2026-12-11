@@ -307,10 +307,10 @@ Study-copilot/
 ## 开发与测试
 
 ```bash
-# 后端：1412 passed / 1 skipped（含评测脚手架单测），覆盖率门禁 ≥65%
+# 后端：1418 passed / 1 skipped（含评测脚手架单测），覆盖率门禁 ≥65%
 cd backend && pytest tests/ -v
 
-# 前端：531 passed / 72 文件（含 bot 引擎）
+# 前端：534 passed / 74 文件（含 bot 引擎）
 cd frontend && npx vitest run && npx vue-tsc --noEmit
 ```
 

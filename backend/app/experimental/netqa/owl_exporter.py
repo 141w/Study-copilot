@@ -129,11 +129,30 @@ def _local_id(concept_id: str) -> str:
     return "".join(ch if (ch.isalnum() or ch == "_") else "_" for ch in cid)
 
 
+def _extension_maps(
+    extensions: dict[str, list[dict[str, Any]]] | None,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """返回扩展类/关系到 OWL 名称的映射；核心类型不可被扩展覆盖。"""
+    classes: dict[str, str] = {}
+    relations: dict[str, str] = {}
+    for item in (extensions or {}).get("classes") or []:
+        name = str(item.get("code_name") or "").strip()
+        if name and name != TOP_CLASS and name.upper() not in TYPE_TO_CLASS:
+            classes[name] = name
+            classes[name.upper()] = name
+    for item in (extensions or {}).get("relations") or []:
+        name = str(item.get("code_name") or "").strip()
+        if name and name not in RELATION_TO_PROPERTY and name not in OBJECT_PROPERTIES:
+            relations[name] = name
+    return classes, relations
+
+
 def _axiom_uri(axiom: str) -> URIRef | None:
     """公理名 → OWL 词汇 URI。"""
     mapping = {
         "AsymmetricProperty": OWL.AsymmetricProperty,
         "IrreflexiveProperty": OWL.IrreflexiveProperty,
+        "ReflexiveProperty": OWL.ReflexiveProperty,
         "SymmetricProperty": OWL.SymmetricProperty,
         "TransitiveProperty": OWL.TransitiveProperty,
         "FunctionalProperty": OWL.FunctionalProperty,
@@ -142,9 +161,14 @@ def _axiom_uri(axiom: str) -> URIRef | None:
     return mapping.get(axiom)
 
 
-def build_tbox(graph: Graph) -> int:
-    """往 graph 里写入 T-Box（类层级 + 对象属性公理）。返回写入的三元组数。"""
+def build_tbox(
+    graph: Graph,
+    *,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
+) -> int:
+    """往 graph 里写入 T-Box（核心与已审批扩展）。返回写入的三元组数。"""
     before = len(graph)
+    extension_classes, extension_relations = _extension_maps(extensions)
 
     top = NETQA[TOP_CLASS]
     graph.add((top, RDF.type, OWL.Class))
@@ -157,6 +181,15 @@ def build_tbox(graph: Graph) -> int:
         graph.add((c, RDFS.subClassOf, top))
         graph.add((c, RDFS.label, Literal(cls, lang="en")))
 
+    for item in (extensions or {}).get("classes") or []:
+        cls = str(item.get("code_name") or "").strip()
+        if extension_classes.get(cls) != cls:
+            continue
+        c = NETQA[cls]
+        graph.add((c, RDF.type, OWL.Class))
+        graph.add((c, RDFS.subClassOf, NETQA[item.get("parent_class") or TOP_CLASS]))
+        graph.add((c, RDFS.label, Literal(item.get("display_name") or cls, lang="zh")))
+
     for prop, spec in OBJECT_PROPERTIES.items():
         p = NETQA[prop]
         graph.add((p, RDF.type, OWL.ObjectProperty))
@@ -166,6 +199,22 @@ def build_tbox(graph: Graph) -> int:
         if spec.get("range"):
             graph.add((p, RDFS.range, NETQA[spec["range"]]))
         for axiom in spec.get("axioms") or []:
+            uri = _axiom_uri(axiom)
+            if uri is not None:
+                graph.add((p, RDF.type, uri))
+
+    for item in (extensions or {}).get("relations") or []:
+        prop = str(item.get("code_name") or "").strip()
+        if extension_relations.get(prop) != prop:
+            continue
+        p = NETQA[prop]
+        graph.add((p, RDF.type, OWL.ObjectProperty))
+        graph.add((p, RDFS.comment, Literal(item.get("display_name") or "")))
+        if item.get("domain_class"):
+            graph.add((p, RDFS.domain, NETQA[item["domain_class"]]))
+        if item.get("range_class"):
+            graph.add((p, RDFS.range, NETQA[item["range_class"]]))
+        for axiom in item.get("axioms") or []:
             uri = _axiom_uri(axiom)
             if uri is not None:
                 graph.add((p, RDF.type, uri))
@@ -189,6 +238,7 @@ def build_abox(
     relations: Iterable[dict[str, Any]],
     *,
     only_active: bool = True,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, int]:
     """往 graph 里写入 A-Box（个体断言 + 关系断言）。
 
@@ -204,12 +254,15 @@ def build_abox(
         {individuals, skipped_concepts, relations, skipped_relations}
     """
     stats = {"individuals": 0, "skipped_concepts": 0, "relations": 0, "skipped_relations": 0}
+    extension_classes, extension_relations = _extension_maps(extensions)
+    type_to_class = {**TYPE_TO_CLASS, **extension_classes}
+    relation_to_property = {**RELATION_TO_PROPERTY, **extension_relations}
     emitted_ids: set[str] = set()
 
     for c in concepts:
         cid = _local_id(c.get("id") or "")
-        ctype = (c.get("type") or "").strip().upper()
-        cls = TYPE_TO_CLASS.get(ctype)
+        ctype = (c.get("type") or "").strip()
+        cls = type_to_class.get(ctype) or type_to_class.get(ctype.upper())
         if not cid or not cls:
             stats["skipped_concepts"] += 1
             logger.warning("skip concept %r (type=%r)", c.get("id"), c.get("type"))
@@ -240,7 +293,7 @@ def build_abox(
         src = _local_id(r.get("source_id") or "")
         tgt = _local_id(r.get("target_id") or "")
         rtype = (r.get("relation_type") or "").strip()
-        prop = RELATION_TO_PROPERTY.get(rtype)
+        prop = relation_to_property.get(rtype)
         if not src or not tgt or not prop:
             stats["skipped_relations"] += 1
             logger.warning(
@@ -296,6 +349,7 @@ def build_graph(
     relations: Iterable[dict[str, Any]],
     *,
     only_active: bool = True,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> tuple[Graph, dict[str, int]]:
     """构建完整本体图（T-Box + A-Box）。"""
     g = Graph()
@@ -305,8 +359,10 @@ def build_graph(
     g.bind("skos", SKOS)
     g.bind("xsd", XSD)
 
-    tbox_n = build_tbox(g)
-    abox_stats = build_abox(g, concepts, relations, only_active=only_active)
+    tbox_n = build_tbox(g, extensions=extensions)
+    abox_stats = build_abox(
+        g, concepts, relations, only_active=only_active, extensions=extensions
+    )
     stats = {"tbox_triples": tbox_n, **abox_stats, "total_triples": len(g)}
     return g, stats
 
@@ -317,12 +373,15 @@ def export_owl(
     out_dir: Path,
     *,
     only_active: bool = True,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """导出 ontology.owl (RDF/XML) + ontology.ttl (Turtle)。"""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    g, stats = build_graph(concepts, relations, only_active=only_active)
+    g, stats = build_graph(
+        concepts, relations, only_active=only_active, extensions=extensions
+    )
     owl_path = out_dir / "ontology.owl"
     ttl_path = out_dir / "ontology.ttl"
     owl_path.write_text(g.serialize(format="xml"), encoding="utf-8")
@@ -368,7 +427,12 @@ def load_ontology_from_jsonl(
     return concepts, relations
 
 
-def verify_roundtrip(owl_path: Path, ttl_path: Path) -> dict[str, Any]:
+def verify_roundtrip(
+    owl_path: Path,
+    ttl_path: Path,
+    *,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
+) -> dict[str, Any]:
     """重载两个文件，校验个体/关系计数一致。
 
     这是 Stage 2 验收门禁「经 rdflib 重载个体与关系计数一致」的实现：
@@ -379,10 +443,17 @@ def verify_roundtrip(owl_path: Path, ttl_path: Path) -> dict[str, Any]:
     g_ttl = Graph()
     g_ttl.parse(str(ttl_path), format="turtle")
 
-    class_uris = {NETQA[c] for c in CONCEPT_CLASSES}
-    prop_uris = {NETQA[p] for p in RELATION_TO_PROPERTY.values()}
+    extension_classes, extension_relations = _extension_maps(extensions)
+    class_uris = {NETQA[c] for c in CONCEPT_CLASSES} | {
+        NETQA[c] for c in extension_classes.values()
+    }
+    prop_uris = {NETQA[p] for p in RELATION_TO_PROPERTY.values()} | {
+        NETQA[p] for p in extension_relations.values()
+    }
+    extension_class_uris = {NETQA[c] for c in extension_classes.values()}
+    extension_property_uris = {NETQA[p] for p in extension_relations.values()}
 
-    def _counts(g: Graph) -> tuple[int, int]:
+    def _counts(g: Graph) -> tuple[int, int, int, int]:
         individuals = set()
         rel_triples = 0
         for s, p, o in g:
@@ -390,7 +461,12 @@ def verify_roundtrip(owl_path: Path, ttl_path: Path) -> dict[str, Any]:
                 individuals.add(s)
             elif p in prop_uris:
                 rel_triples += 1
-        return len(individuals), rel_triples
+        return (
+            len(individuals),
+            rel_triples,
+            sum((c, RDF.type, OWL.Class) in g for c in extension_class_uris),
+            sum((p, RDF.type, OWL.ObjectProperty) in g for p in extension_property_uris),
+        )
 
     xml_counts = _counts(g_xml)
     ttl_counts = _counts(g_ttl)
@@ -398,11 +474,15 @@ def verify_roundtrip(owl_path: Path, ttl_path: Path) -> dict[str, Any]:
         "xml": {
             "individuals": xml_counts[0],
             "relations": xml_counts[1],
+            "extension_classes": xml_counts[2],
+            "extension_properties": xml_counts[3],
             "triples": len(g_xml),
         },
         "ttl": {
             "individuals": ttl_counts[0],
             "relations": ttl_counts[1],
+            "extension_classes": ttl_counts[2],
+            "extension_properties": ttl_counts[3],
             "triples": len(g_ttl),
         },
         "consistent": xml_counts == ttl_counts,

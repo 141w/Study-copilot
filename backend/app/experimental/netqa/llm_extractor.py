@@ -83,6 +83,24 @@ T-Box 约束下，从课程资料中抽取候选概念与候选关系。
 4. 资料中没有依据的内容不要抽——宁可少抽，不可编造。"""
 
 
+def _extension_types(
+    extensions: dict[str, list[dict[str, Any]]] | None,
+) -> tuple[dict[str, str], set[str]]:
+    """已审批扩展类名（兼容大写输入）与关系名；不修改核心常量。"""
+    classes: dict[str, str] = {}
+    relations: set[str] = set()
+    for item in (extensions or {}).get("classes") or []:
+        name = str(item.get("code_name") or "").strip()
+        if name and name != "TeachingEntity" and name.upper() not in CONCEPT_TYPES:
+            classes[name] = name
+            classes[name.upper()] = name
+    for item in (extensions or {}).get("relations") or []:
+        name = str(item.get("code_name") or "").strip()
+        if name and name not in RELATION_TYPES:
+            relations.add(name)
+    return classes, relations
+
+
 def _strip_code_fence(text: str) -> str:
     """剥掉模型偶尔输出的 ```json ... ``` 包裹。"""
     s = (text or "").strip()
@@ -92,7 +110,11 @@ def _strip_code_fence(text: str) -> str:
     return s
 
 
-def parse_extractor_response(raw: str) -> dict[str, list[dict[str, Any]]]:
+def parse_extractor_response(
+    raw: str,
+    *,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
+) -> dict[str, list[dict[str, Any]]]:
     """把模型输出解析成 {concepts: [...], relations: [...]}。
 
     解析失败或结构不符时返回空结果而不是抛异常——抽取是增强路径，
@@ -106,13 +128,18 @@ def parse_extractor_response(raw: str) -> dict[str, list[dict[str, Any]]]:
     if not isinstance(data, dict):
         return {"concepts": [], "relations": []}
 
+    extension_classes, extension_relations = _extension_types(extensions)
     concepts: list[dict[str, Any]] = []
     for c in data.get("concepts") or []:
         if not isinstance(c, dict):
             continue
         name = str(c.get("name") or "").strip()
-        ctype = str(c.get("type") or "").strip().upper()
-        if not name or ctype not in CONCEPT_TYPES:
+        ctype = str(c.get("type") or "").strip()
+        if ctype.upper() in CONCEPT_TYPES:
+            ctype = ctype.upper()
+        else:
+            ctype = extension_classes.get(ctype) or extension_classes.get(ctype.upper(), "")
+        if not name or not ctype:
             continue
         if not (MIN_CONCEPT_NAME_LEN <= len(name) <= MAX_CONCEPT_NAME_LEN):
             continue
@@ -135,7 +162,7 @@ def parse_extractor_response(raw: str) -> dict[str, list[dict[str, Any]]]:
         quote = str(r.get("evidence_quote") or "").strip()
         if not src_name or not tgt_name or src_name == tgt_name:
             continue
-        if rtype not in RELATION_TYPES:
+        if rtype not in RELATION_TYPES and rtype not in extension_relations:
             continue
         # 端点名也要过长度闸：超长的"概念名"多半是整句误抽，
         # 放过去会让本体里出现一个谁也对齐不上的幽灵节点。
@@ -157,9 +184,30 @@ def parse_extractor_response(raw: str) -> dict[str, list[dict[str, Any]]]:
 def build_extractor_prompt(
     chunks: list[dict[str, Any]],
     known_concepts: list[dict[str, Any]] | None = None,
+    *,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> str:
-    """组装 user prompt：待抽取资料 + 既有概念名（供关系端点对齐）。"""
+    """组装 user prompt：待抽取资料 + 既有概念名 + 已审批扩展。"""
     parts: list[str] = []
+    extension_classes = (extensions or {}).get("classes") or []
+    extension_relations = (extensions or {}).get("relations") or []
+    if extension_classes or extension_relations:
+        parts.append("【已审批 T-Box 扩展，允许使用；未列出的类型仍不得自造】")
+        for item in extension_classes:
+            name = str(item.get("code_name") or "").strip()
+            if name:
+                parts.append(
+                    f"- 类 {name}（{item.get('display_name') or name}，"
+                    f"父类 {item.get('parent_class') or 'TeachingEntity'}）"
+                )
+        for item in extension_relations:
+            name = str(item.get("code_name") or "").strip()
+            if name:
+                parts.append(
+                    f"- 关系 {name}（{item.get('display_name') or name}，"
+                    f"domain={item.get('domain_class')}，range={item.get('range_class')}）"
+                )
+        parts.append("")
     if known_concepts:
         names = [str(c.get("name") or "") for c in known_concepts if c.get("name")]
         if names:
@@ -183,6 +231,7 @@ async def extract_candidates_from_chunks(
     known_concepts: list[dict[str, Any]] | None = None,
     *,
     temperature: float = 0.0,
+    extensions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
     """对一批 chunk 调用 LLM 抽取候选概念与关系。
 
@@ -193,10 +242,13 @@ async def extract_candidates_from_chunks(
         return {"concepts": [], "relations": []}
     messages = [
         {"role": "system", "content": EXTRACTOR_SYSTEM_PROMPT},
-        {"role": "user", "content": build_extractor_prompt(chunks, known_concepts)},
+        {
+            "role": "user",
+            "content": build_extractor_prompt(chunks, known_concepts, extensions=extensions),
+        },
     ]
     raw = await llm.chat(messages, temperature=temperature)
-    return parse_extractor_response(raw)
+    return parse_extractor_response(raw, extensions=extensions)
 
 
 def align_concepts_to_existing(

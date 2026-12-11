@@ -341,6 +341,7 @@ import { useRoute } from 'vue-router'
 import api from '../services/api'
 import { useChatStore } from '../stores/chat'
 import { withBase } from '../services/base'
+import { fetchWithAuthRefresh } from '../services/authRefresh'
 import type { ChatStreamMessage, OntologyMode } from '../stores/chat'
 import type { BotMood } from '../components/CopilotBotAvatar.vue'
 import type { ExpressionId } from '../bot/expressions'
@@ -860,7 +861,6 @@ async function handleDiscuss(content: string): Promise<void> {
   discussAbortController?.abort()
   const controller = new AbortController()
   discussAbortController = controller
-  const token = localStorage.getItem('token')
   // 失败时等 isStreaming 落下后再播 alert：avatarMood 在 streaming 期间锁死 thinking
   let pendingAlert = false
 
@@ -891,11 +891,10 @@ async function handleDiscuss(content: string): Promise<void> {
   void nextTick().then(() => forceScrollToBottom())
 
   try {
-    const res = await fetch(withBase('/api/chat/discuss'), {
+    const res = await fetchWithAuthRefresh(withBase('/api/chat/discuss'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({
         question: content,

@@ -5,7 +5,7 @@
 > 验收版本：2026-12-11 安全与评测口径整改版（`master`）
 >
 > 验收方式：核心源码通读 + 后端/前端全量门禁 + 真实 PostgreSQL/embedding A/B 重跑
-> 验收结论：**核心功能通过验收；已修复课堂/任务跨租户风险、来源编号截断、前端交互安全问题及 A/B 循环标注问题。剩余事项为评测局限与长期架构优化，不阻塞本次核心功能验收。**
+> 验收结论：**核心功能通过验收；P0/P1、T-Box 动态接线与 SSE 401 刷新已全部闭环。剩余事项为评测局限、完整镜像构建复核与长期架构优化，不阻塞本次核心功能验收。**
 
 ---
 
@@ -281,8 +281,8 @@ flowchart TB
 
 | 项目 | 结果 |
 |---|---|
-| 后端测试 | `1412 passed / 1 skipped`，覆盖率约 `79%` |
-| 前端测试 | `531 passed`，vue-tsc / build 通过 |
+| 后端测试 | `1418 passed / 1 skipped`，覆盖率约 `79%` |
+| 前端测试 | `534 passed`，vue-tsc / build 通过 |
 | 静态门禁 | Ruff 0 / mypy 0 |
 | Alembic | 单头 `a6b7c8d9e0f1` |
 | 最终代码审查 | 0 Critical / 0 High / 0 Medium |
@@ -329,11 +329,13 @@ flowchart TB
 | P2 | 本体开关隐式依赖与思考文本打印 Python 对象 | 增加配置 warning；thinking detail 改为可读摘要 | 31 个本体/管线用例通过 |
 | P2 | A/B 循环标注、context `@5` 命名失真、缺 Top-10 对照 | 概念覆盖率、canonical context 指标、Hybrid Top-10、contrast gold 隔离 | 6 个评测方法用例通过；真实 PG A/B 已重跑 |
 | P2 | Docker 构建上下文包含宿主大目录 | 根 `.dockerignore` 排除 node_modules、课堂、缓存、毕业设计等 | 静态核对通过；完整镜像构建未重跑 |
+| P1 | T-Box 审批结果未进入 OWL 导出/LLM 抽取 | 已批准类/关系动态注入导出与抽取；缓存键纳入审批指纹 | 6 个接线回归用例通过 |
+| P1 | 研讨与 NetQA SSE 未接入 401 刷新 | 共享 `fetchWithAuthRefresh`，一次刷新后重试 | 3 个前端回归用例通过 |
 
 ### 7.2 剩余验收边界
 
 1. **默认开关**：6 个 ontology 开关与 `corrective_retrieval`、`reranker`、`langfuse`、`experimental_netqa`、`pptx_parser_v2` 默认关闭；其中纠错与英文 reranker 因中文实测负增益主动止血。
-2. **T-Box 动态注入尚未完整接线**：审批存储、合法性校验与影响预检已完成，但 `get_approved_extensions()` 尚未接入 OWL exporter / LLM extractor 的动态读取链路。
+2. **T-Box 扩展仅 approved 生效**：动态接线已完成，pending/rejected 扩展不会进入 OWL 导出或 LLM 抽取；审批撤销后旧抽取缓存会失效。
 3. **Neo4j 为可选第二轨**：PostgreSQL/pgvector 仍是在线检索真源；Neo4j 先修 Cypher 当前固定 1–2 跳。
 4. **SSE 续流为单机能力**：默认内存缓冲、TTL 120 秒、最多 2000 事件；多 worker/HA 需共享后端或保证会话粘性。
 5. **答案反思是启发式质检**：引用覆盖率为字符 shingle 规则，不等同于完整 Faithfulness 证明。
@@ -343,7 +345,6 @@ flowchart TB
 
 ### 7.3 后续建议
 
-- 为研讨与 NetQA 的直接 SSE 请求接入统一 401 刷新。
 - 增加 PostgreSQL/pgvector、zhparser、Neo4j 的 CI 集成流程与 Playwright 浏览器冒烟。
 - 逐步上移 `experimental/netqa` 稳定内核，拆分 `chat_service.py`、`rag_engine.py` 与超大前端视图。
 - 扩大课程/题集，补充真实学生小样本与 LLM 端到端盲评。
@@ -360,7 +361,7 @@ flowchart TB
 - 质量门禁通过：CI 全绿，测试覆盖率满足要求，最终审查无 Critical/High/Medium。
 - 边界透明：默认关闭能力、尚未接线项与单机限制均已明确，不构成虚假验收。
 
-**建议通过核心功能验收，并以本轮整改后的 `master` 作为毕业设计系统实现与论文实验基线；第 7.1 节 P0/P1 项已修复，剩余事项按第 7.2–7.3 节持续跟进。**
+**建议通过核心功能验收，并以本轮整改后的 `master` 作为毕业设计系统实现与论文实验基线；第 7.1 节 P0/P1 及高优先级缺口已全部闭环，剩余事项按第 7.2–7.3 节持续跟进。**
 
 ---
 
