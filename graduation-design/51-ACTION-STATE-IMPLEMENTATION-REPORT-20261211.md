@@ -10,7 +10,7 @@
 | P0 Action/State 模型 | `metamodel.py` 增 `ActionSpec/StateAssertion`；新表 `ontology_action_specs/runs/state_assertions` 已迁移（`a7c8d9e0f1a2`） |
 | P0 状态字段 | `ontology_relations` / `exp_netqa_relations` / `quizzes` / `course_spaces` 增 `valid_from/valid_to/version/status`（`a8d9e0f1a2b3`） |
 | P1 动作卡/API | `action_semantics.py` 5 个动作卡；`/api/ontology/actions/catalog|preview|execute`；execute 复用既有 publish_quiz/submit_quiz/weak_alerts/tbox/export 服务 |
-| P2 状态语义 | `state_semantics.py` 状态断言有效期 + 状态转移校验；表已建；**检索过滤尚未接入**（下一步） |
+| P2 状态语义 | `state_semantics.py` 状态断言有效期 + 状态转移校验；表已建；**PostgreSQL 检索已加 valid_to 过滤**（SQLite 测试兼容跳过） |
 | P3 TaskPass | `scripts/task_pass_eval.py`；G0′ **0.34** vs G3+ **0.65**（100题） |
 | P4 OCR | `document_sources.read_pdf_source` 增低文本页 Vision OCR 兜底（`[OCR]` 标记）；`scripts/ocr_audit.py`；**本机 OCR 引擎不可用**（Vision 未安装），仅验证原生文本页 |
 
@@ -21,7 +21,7 @@
 - OCR：3 页审计原生文本 1241/977/1592 字符，`ocr_available=false`，未伪造 OCR 结果。
 
 ## 三、未完成/风险
-1. **状态过滤未接检索**：`exp_netqa_relations.valid_to` 尚未加入 `retrieval.search` 的 WHERE；下一步在关系查询处加 `status=active AND (valid_to IS NULL OR valid_to > now())`；
+1. ~~状态过滤未接检索~~ **已完成**：PostgreSQL 下 `retrieval.search` 已加 `valid_to` 过滤；SQLite 测试兼容跳过；
 2. **OCR 引擎缺失**：macOS Vision/pyobjc 或 tesseract 未安装；代码有兜底但本机不能做真实 OCR，需安装后再跑 `ocr_audit.py`；
 3. **动作执行只做基础接线**：`tbox_extend`/`export_ontology` 依赖现有服务，尚未补齐所有失败回滚/幂等测试；
 4. **TaskPass 是工程规则口径**，不是人工审阅；CITE 仅报告、不作硬门槛。

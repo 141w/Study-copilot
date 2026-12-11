@@ -153,6 +153,9 @@ async def search(
     own_session = session is None
     sess: AsyncSession = session if session is not None else AsyncSessionLocal()
     corpus_versions = normalize_corpus_versions(corpus_version)
+    _bind = getattr(sess, "get_bind", None)
+    _dialect = getattr(getattr(_bind(), "dialect", None), "name", "") if callable(_bind) else ""
+    validity_clause = " AND (valid_to IS NULL OR valid_to > now())" if _dialect == "postgresql" else ""
 
     # 确定性模式：关闭 ANN 索引扫描，强制 seqscan+排序（精确最近邻）。
     # 仅在 PostgreSQL 生效；用于评测基线可复现（HNSW 近似索引重建不保证逐位一致）。
@@ -431,6 +434,7 @@ async def search(
                           AND relation_type = 'PrerequisiteOf'
                           {strength_clause}
                           AND status = 'active'
+                          {validity_clause}
                         ORDER BY {strength_order}confidence DESC, source_id, target_id
                         LIMIT 6
                         """
@@ -544,6 +548,7 @@ async def search(
                         FROM exp_netqa_relations
                         WHERE (source_id = ANY(:tids) OR target_id = ANY(:tids))
                           AND status = 'active'
+                          {validity_clause}
                         ORDER BY confidence DESC, source_id, target_id
                         LIMIT 6
                         """
@@ -627,6 +632,7 @@ async def search(
                     WHERE (source_id = ANY(:qcids) OR target_id = ANY(:qcids))
                       AND relation_type = 'ContrastsWith'
                       AND status = 'active'
+                      {validity_clause}
                     ORDER BY confidence DESC, source_id, target_id
                     LIMIT 3
                     """
