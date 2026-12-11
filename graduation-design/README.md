@@ -76,6 +76,7 @@
 | 45 | [45-GATE-REPORT-20261206.md](45-GATE-REPORT-20261206.md) | 全量质量门禁报告（pytest/ruff/mypy/vitest/vue-tsc/build） | 现行（实测） |
 | 46 | [46-KAITI-ANNOTATION-ANALYSIS-20261207.md](46-KAITI-ANNOTATION-ANALYSIS-20261207.md) | 开题报告 v2 批注分析 + v3 提交版 + **版式修正**：引号/引注/蓝色/批注/表格行高 | **v3 版式修正版（3页）** |
 | 47 | [47-THESIS-QUOTE-FONT-FIX-20261207.md](47-THESIS-QUOTE-FONT-FIX-20261207.md) | 论文正文引号字体修复记录（4 runs/8 pairs；PDF 55页） | 已完成 |
+| 48 | [48-LITERATURE-REVIEW-YU-CHAOFU-2026.md](48-LITERATURE-REVIEW-YU-CHAOFU-2026.md) | 庾朝富《本体增强行业智能体的关键技术及应用》精读：五类语义/四层架构/验证数据/对本项目启示 | 文献精读（建议纳入[67]） |
 
 ---
 
