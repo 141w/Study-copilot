@@ -38,7 +38,7 @@ Study Copilot 是一个 **本地优先、可自托管** 的 AI 学习助手：
 <td width="50%" valign="top">
 
 ### Agentic RAG 问答
-意图路由 · 自适应检索 · 纠错重试 · 答案自我反思 · **来源卡片**（正文 `[来源N]` 与卡片联动高亮）
+意图路由 · 自适应检索 · 可选纠错重试 · 答案自我反思 · **来源卡片**（正文 `[来源N]` 与卡片联动高亮）
 
 ### 深度研究 Agent
 ReAct 循环 + 7 只读工具（含 `ontology_lookup` 本体查询）；多层熔断（迭代 / Token 预算 / 重复调用 / 新颖度）
@@ -65,7 +65,7 @@ pgvector 语义 + 全文检索 + **RRF 融合**（单条 SQL）；自适应分�
 | 还有 | 说明 |
 |------|------|
 | 多 Provider LLM | OpenRouter / OpenAI / Anthropic / Gemini / 自定义端点；API Key Fernet 加密 |
-| 洋葱聊天管线 | 插件化 Pipeline，`PIPELINE_V2_ENABLED` 双轨灰度（默认关闭） |
+| 洋葱聊天管线 | 插件化 Pipeline，`PIPELINE_V2_ENABLED` 双轨灰度（默认开启） |
 | 统一本体与课程 KG | 双 Profile、先修支架/辨析矩阵、增量失效、指标语义层、对象级权限、Neo4j Outbox、薄 IR 与跨引擎防环 |
 | 任务队列 | 文档解析 / 测验异步化，pending 落库 + 看门狗，重启可恢复 |
 | 可观测 | X-Trace-ID · 结构化日志 · 可选 Langfuse |
@@ -221,7 +221,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-> **已知问题**：`backend/Dockerfile` 前端构建阶段从仓库根目录 `COPY package*.json`（根 `package.json` 无 dependencies），`npm ci` / `npm run build` 当前会失败。Docker 路径需先修好该 COPY 上下文后再作为一键部署推荐；**日常开发请用方式一**。
+> **Docker 构建上下文**：`backend/Dockerfile` 已使用仓库根目录作为 context，并直接复制 `frontend/package.json` 与 `frontend/package-lock.json`；根 `.dockerignore` 已排除 `**/node_modules/`、`classroom/`、`.cache/`、`graduation-design/` 等本地大目录，避免宿主原生依赖进入 Alpine 镜像。当前环境未重新执行完整镜像构建，部署前建议先运行 `make build` 验证。
 
 ---
 
@@ -307,10 +307,10 @@ Study-copilot/
 ## 开发与测试
 
 ```bash
-# 后端：约 90 个测试文件 / 1191 个用例（含评测脚手架单测），覆盖率门禁 ≥65%
+# 后端：1412 passed / 1 skipped（含评测脚手架单测），覆盖率门禁 ≥65%
 cd backend && pytest tests/ -v
 
-# 前端：518 用例 / 70 文件（含 bot 引擎）
+# 前端：531 passed / 72 文件（含 bot 引擎）
 cd frontend && npx vitest run && npx vue-tsc --noEmit
 ```
 

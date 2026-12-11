@@ -378,13 +378,17 @@ const engineSrc = computed(() => {
   return withBase(`/classroom-engine/classroom/${resolvedClassroomId.value}?embedded=true&theme=${theme}`)
 })
 
+const engineOrigin = computed(() =>
+  engineSrc.value ? new URL(engineSrc.value, document.baseURI).origin : ''
+)
+
 // 监听宿主主题变化，跨 iframe 实时向 OpenMAIC 发送主题切换消息
 watch(
   () => themeStore.isDark,
   (isDark) => {
     const theme = isDark ? 'dark' : 'light'
-    if (engineIframe.value?.contentWindow) {
-      engineIframe.value.contentWindow.postMessage({ type: 'SET_THEME', theme }, '*')
+    if (engineOrigin.value && engineIframe.value?.contentWindow) {
+      engineIframe.value.contentWindow.postMessage({ type: 'SET_THEME', theme }, engineOrigin.value)
     }
   }
 )
@@ -400,8 +404,8 @@ function onIframeLoad() {
   setTimeout(() => {
     iframeReady.value = true
     const theme = themeStore.isDark ? 'dark' : 'light'
-    if (engineIframe.value?.contentWindow) {
-      engineIframe.value.contentWindow.postMessage({ type: 'SET_THEME', theme }, '*')
+    if (engineOrigin.value && engineIframe.value?.contentWindow) {
+      engineIframe.value.contentWindow.postMessage({ type: 'SET_THEME', theme }, engineOrigin.value)
     }
   }, 300)
 }
@@ -438,7 +442,7 @@ function handleFullscreenChange() {
 }
 
 function sendConfigToIframe() {
-  if (engineIframe.value?.contentWindow) {
+  if (engineOrigin.value && engineIframe.value?.contentWindow) {
     engineIframe.value.contentWindow.postMessage(
       {
         type: 'SET_CONFIG',
@@ -447,7 +451,7 @@ function sendConfigToIframe() {
         muted: playerConfig.value.muted,
         autoPlay: playerConfig.value.autoPlay,
       },
-      '*'
+      engineOrigin.value
     )
   }
 }
@@ -472,10 +476,15 @@ function onAutoPlayChange() {
 
 function goToModelConfig() {
   settingsVisible.value = false
-  router.push('/config')
+  router.push('/model-config')
 }
 
 function handleWindowMessage(event: MessageEvent) {
+  if (
+    !engineOrigin.value ||
+    event.origin !== engineOrigin.value ||
+    event.source !== engineIframe.value?.contentWindow
+  ) return
   if (!event.data || typeof event.data !== 'object') return
   const { type } = event.data
 

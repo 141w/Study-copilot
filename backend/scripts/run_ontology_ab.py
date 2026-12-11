@@ -39,11 +39,13 @@ from scripts.snapshot_ontology_baseline import (  # noqa: E402
     DEFAULT_PUB_COURSE_ID,
     DEFAULT_QUESTIONS,
     EXPERIMENTAL_CORPUS_VERSION,
+    HYBRID_BASELINE_TOP_K,
     TEMPERATURE,
     TOP_K,
     BaselineError,
     Question,
     QuestionSet,
+    _concept_eval_inputs,
     _derive_expected,
     _load_group,
     _question_set_meta,
@@ -65,9 +67,16 @@ NUMERIC_METRICS = (
     "matched_concept_coverage",
     PAIR_RECALL5,
     PAIR_RECALL_CONTEXT,
-    "context_hit_rate@5",
-    "context_recall@5",
-    "context_mrr@5",
+    "context_hit",
+    "context_recall",
+    "context_mrr",
+    "concept_coverage@5",
+    "context_concept_coverage",
+    "hybrid_top10_hit_rate@10",
+    "hybrid_top10_recall@10",
+    "hybrid_top10_mrr@10",
+    "hybrid_top10_concept_coverage@10",
+    "hybrid_top10_avg_tokens",
     "avg_context_chunks",
     "avg_context_tokens",
     "avg_latency_ms",
@@ -117,10 +126,13 @@ def _subset_metrics(
         "hit@5": round(_mean([float(bool(row["hit@5"])) for row in rows]), 4),
         "recall@5": round(_mean([float(row["recall@5"]) for row in rows]), 4),
         "mrr@5": round(_mean([float(row["mrr@5"]) for row in rows]), 4),
-        "context_recall@5": round(
-            _mean([float(row["context_recall@5"]) for row in rows]), 4
+        "context_hit": round(_mean([float(bool(row["context_hit"])) for row in rows]), 4),
+        "context_recall": round(_mean([float(row["context_recall"]) for row in rows]), 4),
+        "context_mrr": round(_mean([float(row["context_mrr"]) for row in rows]), 4),
+        "concept_coverage@5": round(_mean([float(row["concept_coverage@5"]) for row in rows]), 4),
+        "context_concept_coverage": round(
+            _mean([float(row["context_concept_coverage"]) for row in rows]), 4
         ),
-        "context_mrr@5": round(_mean([float(row["context_mrr@5"]) for row in rows]), 4),
         "avg_context_chunks": round(
             _mean([float(row["context_chunk_count"]) for row in rows]), 2
         ),
@@ -144,12 +156,8 @@ def _subset_metrics(
         pair_hits: list[float] = []
         pair_context_hits: list[float] = []
         for question, row in selected:
-            concept_to_chunk = derivation[question.id]["concept_to_chunk"]
-            pair_chunk_ids = [
-                concept_to_chunk[concept]
-                for concept in question.target_concepts
-                if concept in concept_to_chunk
-            ]
+            concept_to_chunk = derivation[question.id].get("contrast_to_chunk", {})
+            pair_chunk_ids = list(dict.fromkeys(concept_to_chunk.values()))
             strict_ids = {hit["chunk_id"] for hit in row["strict_top"]}
             top_ids = {hit["chunk_id"] for hit in row["top"]}
             pair_hits.append(
@@ -235,6 +243,7 @@ async def _run_group(
     retrieval_config = await get_retrieval_config(db, user)
     fts_config = await _get_fts_config(db)
     modes: dict[str, Any] = {}
+    expected_concepts, chunk_concepts = _concept_eval_inputs(derivation)
     for mode in MODES:
         evaluation = await run_retrieval_eval(
             db,
@@ -246,6 +255,9 @@ async def _run_group(
             retrieval_config=retrieval_config,
             course_space_id=course_id,
             ontology_mode=mode,
+            expected_concepts=expected_concepts,
+            chunk_concepts=chunk_concepts,
+            baseline_top_k=HYBRID_BASELINE_TOP_K if mode == "off" else None,
         )
         meta = evaluation["meta"]
         rows = evaluation["results"]
@@ -276,9 +288,16 @@ async def _run_group(
             "hit@5": meta["hit_rate@5"],
             "recall@5": meta["recall@5"],
             "mrr@5": meta["mrr@5"],
-            "context_hit_rate@5": meta["context_hit_rate@5"],
-            "context_recall@5": meta["context_recall@5"],
-            "context_mrr@5": meta["context_mrr@5"],
+            "context_hit": meta["context_hit"],
+            "context_recall": meta["context_recall"],
+            "context_mrr": meta["context_mrr"],
+            "concept_coverage@5": meta["concept_coverage@5"],
+            "context_concept_coverage": meta["context_concept_coverage"],
+            "hybrid_top10_hit_rate@10": meta.get("hybrid_top10_hit_rate@10"),
+            "hybrid_top10_recall@10": meta.get("hybrid_top10_recall@10"),
+            "hybrid_top10_mrr@10": meta.get("hybrid_top10_mrr@10"),
+            "hybrid_top10_concept_coverage@10": meta.get("hybrid_top10_concept_coverage@10"),
+            "hybrid_top10_avg_tokens": meta.get("hybrid_top10_avg_tokens"),
             "avg_context_chunks": meta["avg_context_chunks"],
             "avg_context_tokens": meta["avg_context_tokens"],
             "scaffold_hit_rate": meta["scaffold_hit_rate"],
@@ -452,8 +471,8 @@ def render_markdown(report: dict[str, Any]) -> str:
                 "",
                 "### Overall metrics",
                 "",
-                "| Mode | hit@1 | hit@5 | Recall@5 | MRR@5 | context_hit@5 | context_Recall@5 | context_MRR@5 | avg_ctx_chunks | avg_ctx_tokens | scaffold_hit_rate | coverage | ontology_p95_ms | total_p95_ms | scaffold_gain_hit@k |",
-                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+                "| Mode | hit@1 | hit@5 | Recall@5 | MRR@5 | Context Hit | Context Recall | Context MRR | Concept Coverage@5 | Context Concept Coverage | avg_ctx_chunks | avg_ctx_tokens | scaffold_hit_rate | coverage | ontology_p95_ms | total_p95_ms | scaffold_gain_hit@k |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
             ]
         )
         for mode in report["mode_order"]:
@@ -468,9 +487,11 @@ def render_markdown(report: dict[str, Any]) -> str:
                         _fmt(metrics["hit@5"]),
                         _fmt(metrics["recall@5"]),
                         _fmt(metrics["mrr@5"]),
-                        _fmt(metrics["context_hit_rate@5"]),
-                        _fmt(metrics["context_recall@5"]),
-                        _fmt(metrics["context_mrr@5"]),
+                        _fmt(metrics["context_hit"]),
+                        _fmt(metrics["context_recall"]),
+                        _fmt(metrics["context_mrr"]),
+                        _fmt(metrics["concept_coverage@5"]),
+                        _fmt(metrics["context_concept_coverage"]),
                         _fmt(metrics["avg_context_chunks"]),
                         _fmt(metrics["avg_context_tokens"]),
                         _fmt(metrics["scaffold_hit_rate"]),
@@ -503,15 +524,28 @@ def render_markdown(report: dict[str, Any]) -> str:
                         _fmt(delta["hit@5"]),
                         _fmt(delta["recall@5"]),
                         _fmt(delta["mrr@5"]),
-                        _fmt(delta["context_hit_rate@5"]),
-                        _fmt(delta["context_recall@5"]),
-                        _fmt(delta["context_mrr@5"]),
+                        _fmt(delta["context_hit"]),
+                        _fmt(delta["context_recall"]),
+                        _fmt(delta["context_mrr"]),
                         _fmt(delta["ontology_p95_latency_ms"]),
                         _fmt(delta["p95_latency_ms"]),
                     )
                 )
                 + " |"
             )
+        off = group["modes"]["off"]["metrics"]
+        lines.extend([
+            "", "### Hybrid Top-10 budget control (off mode)", "",
+            "| Control | Hit@10 | Recall@10 | MRR@10 | Concept Coverage@10 | Avg tokens |",
+            "|---|---:|---:|---:|---:|---:|",
+            "| Hybrid Top-10 | " + " | ".join(_fmt(off.get(key)) for key in (
+                "hybrid_top10_hit_rate@10", "hybrid_top10_recall@10",
+                "hybrid_top10_mrr@10", "hybrid_top10_concept_coverage@10", "hybrid_top10_avg_tokens",
+            )) + " |",
+            "",
+            "Compare each enriched mode against both off@5 and Hybrid Top-10. Top-10 is a slice-count control, not an equal-token guarantee; inspect avg_context_tokens.",
+            "",
+        ])
         for mode in report["mode_order"]:
             lines.extend(
                 [
@@ -535,8 +569,8 @@ def render_markdown(report: dict[str, Any]) -> str:
                             _fmt(metrics["hit@5"]),
                             _fmt(metrics["recall@5"]),
                             _fmt(metrics["mrr@5"]),
-                            _fmt(metrics["context_recall@5"]),
-                            _fmt(metrics["context_mrr@5"]),
+                            _fmt(metrics["context_recall"]),
+                            _fmt(metrics["context_mrr"]),
                             _fmt(metrics.get(PAIR_RECALL5)),
                             _fmt(metrics.get(PAIR_RECALL_CONTEXT)),
                             _fmt(metrics["scaffold_hit_rate"]),

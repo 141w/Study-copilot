@@ -69,8 +69,15 @@ DEFAULT_QUESTIONS = (
 DEFAULT_OUTPUT_DIR = _BACKEND_ROOT / "evaluation" / "results"
 EXPERIMENTAL_CORPUS_VERSION = "netqa_v2_ed8"
 TOP_K = 5
+HYBRID_BASELINE_TOP_K = 10
 TEMPERATURE = 0.0
-METRIC_KEYS = ("hit@1", "hit@5", "recall@5", "mrr@5", "avg_latency_ms", "p95_latency_ms")
+METRIC_KEYS = (
+    "hit@1", "hit@5", "recall@5", "mrr@5",
+    "Context Hit", "Context Recall", "Context MRR", "Concept Coverage@5",
+    "Context Concept Coverage", "Hybrid Top-10 Hit@10", "Hybrid Top-10 Recall@10",
+    "Hybrid Top-10 MRR@10", "Hybrid Top-10 Concept Coverage@10", "Hybrid Top-10 Avg Tokens",
+    "avg_latency_ms", "p95_latency_ms",
+)
 
 
 class BaselineError(Exception):
@@ -261,7 +268,7 @@ async def _derive_expected(
     course_id: str | None = None,
     build_id: str | None = None,
 ) -> tuple[list[list[str]], dict[str, Any]]:
-    """Resolve each target concept to its deterministic highest-weight chunk."""
+    """Resolve target/prerequisite concepts; contrast gold is scored separately."""
     contrast_names = sorted(
         {name for question in questions for pair in question.contrast_pairs for name in pair}
     )
@@ -294,11 +301,17 @@ async def _derive_expected(
             for concept in (
                 *question.target_concepts,
                 *question.prerequisite_concepts,
-                *(name_to_id[name] for pair in question.contrast_pairs for name in pair),
             )
+        }
+        | {
+            name_to_id[name]
+            for question in questions
+            for pair in question.contrast_pairs
+            for name in pair
         }
     )
     best: dict[str, str] = {}
+    concept_to_chunks: dict[str, list[str]] = {}
     if concept_ids:
         if source == "ontology_chunk_concepts":
             if course_id is None or build_id is None:
@@ -329,6 +342,7 @@ async def _derive_expected(
         rows = (await db.execute(text(sql), params)).mappings().all()
         for row in rows:
             best.setdefault(row[concept_column], row["chunk_id"])
+            concept_to_chunks.setdefault(row[concept_column], []).append(row["chunk_id"])
 
     expected: list[list[str]] = []
     derivations: list[dict[str, Any]] = []
@@ -340,13 +354,7 @@ async def _derive_expected(
             method = "explicit_expected"
         else:
             gold_concepts = list(
-                dict.fromkeys(
-                    (
-                        *question.target_concepts,
-                        *question.prerequisite_concepts,
-                        *(name_to_id[name] for pair in question.contrast_pairs for name in pair),
-                    )
-                )
+                dict.fromkeys((*question.target_concepts, *question.prerequisite_concepts))
             )
             missing = [concept for concept in gold_concepts if concept not in best]
             if missing:
@@ -355,8 +363,14 @@ async def _derive_expected(
                     f"without {source} labels: {missing}"
                 )
             concept_to_chunk = {concept: best[concept] for concept in gold_concepts}
+            contrast_to_chunk = {
+                name_to_id[name]: best[name_to_id[name]]
+                for pair in question.contrast_pairs
+                for name in pair
+                if name_to_id[name] in best
+            }
             labels = list(dict.fromkeys(concept_to_chunk.values()))
-            method = "highest_weight_chunk_per_concept"
+            method = "highest_weight_chunk_per_target_or_prerequisite"
         expected.append(labels)
         derivations.append(
             {
@@ -364,6 +378,16 @@ async def _derive_expected(
                 "subset": question.subset,
                 "method": method,
                 "concept_to_chunk": concept_to_chunk,
+                "gold_concepts": gold_concepts if question.expected is None else [],
+                "concept_to_chunks": {
+                    concept: concept_to_chunks[concept]
+                    for concept in (gold_concepts if question.expected is None else [])
+                    if concept in concept_to_chunks
+                },
+                "contrast_to_chunk": contrast_to_chunk if question.expected is None else {},
+                "contrast_target_chunk_overlap": sorted(
+                    set(concept_to_chunk.values()) & set(contrast_to_chunk.values())
+                ) if question.expected is None else [],
                 "missing_concepts": missing,
                 "expected_ids": labels,
             }
@@ -376,8 +400,33 @@ async def _derive_expected(
         if source == "exp_netqa_chunk_concepts"
         else None,
         "selection": "weight DESC, chunk_id ASC",
+        "gold_scope": "target_concepts + prerequisite_gold_concepts only; contrast_gold_pairs excluded",
         "questions": derivations,
     }
+
+
+def _concept_eval_inputs(
+    derivation: dict[str, Any],
+) -> tuple[list[list[str]], dict[str, set[str]]]:
+    """Coverage accepts every annotated chunk, not only each concept's rn=1 ID."""
+    expected_concepts: list[list[str]] = []
+    chunk_concepts: dict[str, set[str]] = {}
+    for item in derivation["questions"]:
+        concepts = item.get("gold_concepts", [])
+        expected_concepts.append(concepts)
+        for concept in concepts:
+            for chunk_id in item.get("concept_to_chunks", {}).get(concept, []):
+                chunk_concepts.setdefault(chunk_id, set()).add(concept)
+    return expected_concepts, chunk_concepts
+
+
+def _coverage(
+    chunk_ids: list[str], concepts: list[str], chunk_concepts: dict[str, set[str]]
+) -> float:
+    if not concepts:
+        return 0.0
+    found = {concept for chunk_id in chunk_ids for concept in chunk_concepts.get(chunk_id, set())}
+    return len(set(concepts) & found) / len(set(concepts))
 
 
 def _metrics(scores: list[dict[str, float]], latencies: list[float]) -> dict[str, Any]:
@@ -387,6 +436,11 @@ def _metrics(scores: list[dict[str, float]], latencies: list[float]) -> dict[str
         "hit@5": round(sum(row["hit@5"] for row in scores) / count, 4),
         "recall@5": round(sum(row["recall@5"] for row in scores) / count, 4),
         "mrr@5": round(sum(row["mrr@5"] for row in scores) / count, 4),
+        "Context Hit": round(sum(row.get("Context Hit", 0.0) for row in scores) / count, 4),
+        "Context Recall": round(sum(row.get("Context Recall", 0.0) for row in scores) / count, 4),
+        "Context MRR": round(sum(row.get("Context MRR", 0.0) for row in scores) / count, 4),
+        "Concept Coverage@5": round(sum(row.get("Concept Coverage@5", 0.0) for row in scores) / count, 4),
+        "Context Concept Coverage": round(sum(row.get("Context Concept Coverage", 0.0) for row in scores) / count, 4),
         "avg_latency_ms": round(sum(latencies) / max(len(latencies), 1), 2),
         "p95_latency_ms": round(sorted(latencies)[max(0, math.ceil(len(latencies) * 0.95) - 1)], 2)
         if latencies
@@ -429,6 +483,9 @@ async def _product_eval(
         expected=expected,
         top_k=TOP_K,
         retrieval_config=retrieval_config,
+        expected_concepts=_concept_eval_inputs(derivation)[0],
+        chunk_concepts=_concept_eval_inputs(derivation)[1],
+        baseline_top_k=HYBRID_BASELINE_TOP_K,
     )
     meta = evaluation["meta"]
     base.update(
@@ -442,6 +499,16 @@ async def _product_eval(
                 "hit@5": meta["hit_rate@5"],
                 "recall@5": meta["recall@5"],
                 "mrr@5": meta["mrr@5"],
+                "Context Hit": meta["context_hit"],
+                "Context Recall": meta["context_recall"],
+                "Context MRR": meta["context_mrr"],
+                "Concept Coverage@5": meta["concept_coverage@5"],
+                "Context Concept Coverage": meta["context_concept_coverage"],
+                "Hybrid Top-10 Hit@10": meta["hybrid_top10_hit_rate@10"],
+                "Hybrid Top-10 Recall@10": meta["hybrid_top10_recall@10"],
+                "Hybrid Top-10 MRR@10": meta["hybrid_top10_mrr@10"],
+                "Hybrid Top-10 Concept Coverage@10": meta["hybrid_top10_concept_coverage@10"],
+                "Hybrid Top-10 Avg Tokens": meta["hybrid_top10_avg_tokens"],
                 "avg_latency_ms": meta["avg_latency_ms"],
                 "p95_latency_ms": meta["p95_latency_ms"],
             },
@@ -482,13 +549,15 @@ async def _experimental_eval(
         )
     results: list[dict[str, Any]] = []
     scores: list[dict[str, float]] = []
+    baseline_scores: list[dict[str, float]] = []
     latencies: list[float] = []
-    for question, labels in zip(questions, expected, strict=True):
+    expected_concepts, chunk_concepts = _concept_eval_inputs(derivation)
+    for index, (question, labels) in enumerate(zip(questions, expected, strict=True)):
         started = time.perf_counter()
         response = await search(
             question.query,
             mode="hybrid",
-            top_k=TOP_K,
+            top_k=HYBRID_BASELINE_TOP_K,
             source_type=None,
             corpus_version=EXPERIMENTAL_CORPUS_VERSION,
             session=db,
@@ -496,13 +565,26 @@ async def _experimental_eval(
         latency_ms = (time.perf_counter() - started) * 1000
         hits = response.get("hits", [])
         ranked_ids = [hit["id"] for hit in hits]
+        baseline_ids = ranked_ids[:HYBRID_BASELINE_TOP_K]
+        strict_ids = ranked_ids[:TOP_K]
         relevant = set(labels)
         row_scores = {
-            "hit@1": float(hit_rate_at_k(ranked_ids, relevant, 1)),
-            "hit@5": float(hit_rate_at_k(ranked_ids, relevant, TOP_K)),
-            "recall@5": recall_at_k(ranked_ids, relevant, TOP_K),
-            "mrr@5": mrr_at_k(ranked_ids, relevant, TOP_K),
+            "hit@1": float(hit_rate_at_k(strict_ids, relevant, 1)),
+            "hit@5": float(hit_rate_at_k(strict_ids, relevant, TOP_K)),
+            "recall@5": recall_at_k(strict_ids, relevant, TOP_K),
+            "mrr@5": mrr_at_k(strict_ids, relevant, TOP_K),
+            "Context Hit": float(hit_rate_at_k(ranked_ids, relevant, max(len(ranked_ids), 1))),
+            "Context Recall": recall_at_k(ranked_ids, relevant, max(len(ranked_ids), 1)),
+            "Context MRR": mrr_at_k(ranked_ids, relevant, max(len(ranked_ids), 1)),
+            "Concept Coverage@5": _coverage(strict_ids, expected_concepts[index], chunk_concepts),
+            "Context Concept Coverage": _coverage(ranked_ids, expected_concepts[index], chunk_concepts),
         }
+        baseline_scores.append({
+            "hit@10": float(hit_rate_at_k(baseline_ids, relevant, HYBRID_BASELINE_TOP_K)),
+            "recall@5": recall_at_k(baseline_ids, relevant, HYBRID_BASELINE_TOP_K),
+            "mrr@10": mrr_at_k(baseline_ids, relevant, HYBRID_BASELINE_TOP_K),
+            "concept_coverage": _coverage(baseline_ids, expected_concepts[index], chunk_concepts),
+        })
         scores.append(row_scores)
         latencies.append(latency_ms)
         results.append(
@@ -513,6 +595,10 @@ async def _experimental_eval(
                 "expected": labels,
                 **row_scores,
                 "latency_ms": round(latency_ms, 2),
+                "baseline_top": [
+                    {"chunk_id": hit.get("id"), "document_id": hit.get("document_id")}
+                    for hit in hits[:HYBRID_BASELINE_TOP_K]
+                ],
                 "top": [
                     {
                         "chunk_id": hit.get("id"),
@@ -535,7 +621,13 @@ async def _experimental_eval(
         "top_k": TOP_K,
         "temperature": TEMPERATURE,
         "fts_config": fts_config,
-        "metrics": _metrics(scores, latencies),
+        "metrics": {
+            **_metrics(scores, latencies),
+            "Hybrid Top-10 Hit@10": round(sum(row["hit@10"] for row in baseline_scores) / max(len(baseline_scores), 1), 4),
+            "Hybrid Top-10 Recall@10": round(sum(row["recall@5"] for row in baseline_scores) / max(len(baseline_scores), 1), 4),
+            "Hybrid Top-10 MRR@10": round(sum(row["mrr@10"] for row in baseline_scores) / max(len(baseline_scores), 1), 4),
+            "Hybrid Top-10 Concept Coverage@10": round(sum(row["concept_coverage"] for row in baseline_scores) / max(len(baseline_scores), 1), 4),
+        },
         "derivation": derivation,
         "results": results,
     }
@@ -649,7 +741,7 @@ def _append_eval_markdown(lines: list[str], title: str, evaluation: dict[str, An
     lines.append(f"- Status: ok; fts_config: {evaluation.get('fts_config')}")
     lines.extend(["", "| Metric | Value |", "|---|---:|"])
     for key in METRIC_KEYS:
-        lines.append(f"| {key} | {evaluation['metrics'][key]} |")
+        lines.append(f"| {key} | {evaluation['metrics'].get(key, 'n/a')} |")
     lines.extend(
         [
             "",

@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import CourseKgView from '@/views/CourseKgView.vue'
 import api from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('vue-router', async (importOriginal) => {
   const actual = await importOriginal()
@@ -76,13 +77,13 @@ const RELATIONS = {
   offset: 0,
 }
 
-function mockApi(overview) {
+function mockApi(overview, course = {}) {
   api.get.mockImplementation((url) => {
     if (url === ONTOLOGY + '/concepts') return Promise.resolve({ data: CONCEPTS })
     if (url === ONTOLOGY + '/relations') return Promise.resolve({ data: RELATIONS })
     if (url === ONTOLOGY) return Promise.resolve({ data: overview })
     if (url === '/courses/' + COURSE_ID) {
-      return Promise.resolve({ data: { id: COURSE_ID, name: '计算机网络' } })
+      return Promise.resolve({ data: { id: COURSE_ID, name: '计算机网络', ...course } })
     }
     return Promise.resolve({ data: {} })
   })
@@ -188,6 +189,7 @@ describe('CourseKgView', () => {
   })
 
   it('点击构建会触发 POST 并立即进入轮询态', async () => {
+    useAuthStore().user = { id: 'teacher-1', username: 'teacher', email: '', role: 'teacher' }
     mockApi(overviewPayload({ built: false, concept_count: 0 }))
     const wrapper = createWrapper()
     await flushPromises()
@@ -211,6 +213,49 @@ describe('CourseKgView', () => {
     expect(card.exists()).toBe(true)
     expect(card.props('endpoint')).toBe(ONTOLOGY + '/subgraph')
     expect(card.props('mode')).toBe('full')
+    wrapper.unmount()
+  })
+
+  it('学生查看公共课程时隐藏构建按钮且不能直接触发构建', async () => {
+    useAuthStore().user = { id: 'student-1', username: 'student', email: '', role: 'student' }
+    mockApi(overviewPayload(), { is_public_course: true, is_owner: false, owner_id: 'teacher-1' })
+    const wrapper = createWrapper()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="kg-build-button"]').exists()).toBe(false)
+    await wrapper.vm.triggerBuild()
+    expect(api.post).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="concept-table"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('教师即使不是公共课程所有者也可构建图谱', async () => {
+    useAuthStore().user = { id: 'teacher-1', username: 'teacher', email: '', role: 'teacher' }
+    mockApi(overviewPayload(), { is_public_course: true, is_owner: false, owner_id: 'other' })
+    const wrapper = createWrapper()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="kg-build-button"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('课程所有者通过 is_owner 标记可构建图谱', async () => {
+    useAuthStore().user = { id: 'student-1', username: 'student', email: '', role: 'student' }
+    mockApi(overviewPayload(), { is_owner: true })
+    const wrapper = createWrapper()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="kg-build-button"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('课程所有者通过 owner_id 匹配当前用户可构建图谱', async () => {
+    useAuthStore().user = { id: 'student-1', username: 'student', email: '', role: 'student' }
+    mockApi(overviewPayload(), { owner_id: 'student-1', is_owner: false })
+    const wrapper = createWrapper()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="kg-build-button"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

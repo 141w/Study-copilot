@@ -1,9 +1,11 @@
 # Study Copilot 项目验收报告
 
-> 验收日期：2026-12-10  
-> 验收版本：`master @ f31f05b`  
-> 验收方式：核心源码通读 + 最新 CI 复核 + 既有实测/审查证据交叉核对  
-> 验收结论：**核心功能通过验收，可作为毕业设计系统实现与论文实验基线；部分增强能力默认关闭，正式答辩演示或上线前需优先完成第 7.1 节 P1 整改。**
+> 验收日期：2026-12-11（安全与评测口径整改版）
+>
+> 验收版本：2026-12-11 安全与评测口径整改版（`master`）
+>
+> 验收方式：核心源码通读 + 后端/前端全量门禁 + 真实 PostgreSQL/embedding A/B 重跑
+> 验收结论：**核心功能通过验收；已修复课堂/任务跨租户风险、来源编号截断、前端交互安全问题及 A/B 循环标注问题。剩余事项为评测局限与长期架构优化，不阻塞本次核心功能验收。**
 
 ---
 
@@ -25,7 +27,7 @@
 ### 1.2 验收方法
 
 - **源码核对**：通读 `backend/app/` 与 `frontend/src/` 核心链路，确认功能并非仅有文档描述。
-- **CI 复核**：当前提交 `f31f05b` 的 [CI Run 48564108016](https://github.com/141w/Study-copilot/actions/runs/48564108016) 全绿。
+- **门禁复核**：2026-12-11 本地后端/前端全量门禁见 §6.1；提交后由 GitHub Actions 复跑。
 - **实测证据**：引用[本体 Wave 1–3 验收报告](unified-ontology-acceptance-report-20261208.md)、[最终代码审查报告](unified-ontology-final-code-review-20261209.md)与 A/B 产物。
 - **边界核对**：明确默认开关、尚未接线能力与单机限制，避免过度声明。
 
@@ -93,7 +95,7 @@ flowchart TB
 - 五类查询意图：RAG 问答、直接回答、总结、笔记生成、超出范围；支持规则快路径与 LLM 改写。
 - 四策略自适应检索：简单题 top-1、标准题 top-5、多跳拆解、对比题分实体召回。
 - 生产检索使用单条 SQL 完成 pgvector 向量召回、PostgreSQL 中文全文召回与 RRF 融合。
-- 检索评分采用规则阈值快路径与 LLM 复核；配置开启后可进行一次纠错重试。
+- 检索评分采用规则阈值快路径与 LLM 复核；纠错检索与英文 CrossEncoder 因中文实测负增益默认关闭，仅作为可选实验能力。
 - 答案反思从事实依据、覆盖度、准确性等维度评估，并叠加引用覆盖率规则。
 - 正文 `[来源N]` 与来源卡片联动，支持切片回查、过滤来源与引用高亮。
 - 流式输出 `sources / thinking / reasoning / token / answer / answer_refined / done` 事件。
@@ -146,7 +148,7 @@ flowchart TB
 - 教师端：学生名单、启禁用、分班、单生画像、班级提问知识点、高频错题、薄弱点预警。
 - 教师端：关系审核、概念治理、T-Box 扩展审批、影响预检、统一审计、本体发布、班级测验发布与统计。
 - 学生端：课程资料、私有上传、作业测验、学习档案与提问知识点记录。
-- 对象级 A1 权限在关系审核、概念治理、T-Box 审批等入口保持一致判定。
+- 对象级 A1 权限在三个关系审核入口（教师端、课程图谱、NetQA）保持一致判定；概念治理与 T-Box 审批仍由教师角色权限保护。
 
 证据：[teacher.py:78–173](<../../backend/app/api/teacher.py#L78-L173>)、[student.py](<../../backend/app/api/student.py>)、[router/index.ts:118–163](<../../frontend/src/router/index.ts#L118-L163>)、[TeacherStudentsView.vue:17–358](<../../frontend/src/views/TeacherStudentsView.vue#L17-L358>)。
 
@@ -188,7 +190,7 @@ flowchart TB
 - 结构化日志、X-Trace-ID、X-Process-Time-Ms、可选 Langfuse NoOp 降级。
 - 6 个版本化指标、指标 catalog、usage 用量看板、任务通知。
 - Wiki 页面、修订历史、回滚、死链检查；文档收藏。
-- Docker Compose 与多阶段镜像；当前一键部署仍有已知 COPY 上下文问题，见第 7 节。
+- Docker Compose 与多阶段镜像；根 `.dockerignore` 已排除 `node_modules`、课堂引擎、缓存与毕业设计大目录，构建上下文已收敛。
 
 证据：[main.py:39–192](<../../backend/app/main.py#L39-L192>)、[metrics_registry.py:84–177](<../../backend/app/ontology/metrics_registry.py#L84-L177>)、[wiki.py:36–184](<../../backend/app/api/wiki.py#L36-L184>)、[usage.py:18–50](<../../backend/app/api/usage.py#L18-L50>)、[favorites.py:31–51](<../../backend/app/api/favorites.py#L31-L51>)。
 
@@ -263,7 +265,7 @@ flowchart TB
 
 ### 6.1 最新 CI
 
-当前 `master @ f31f05b` 的 [CI Run 48564108016](https://github.com/141w/Study-copilot/actions/runs/48564108016)：
+2026-12-11 本地全量门禁（整改后）：
 
 | Job | 结果 |
 |---|---|
@@ -275,12 +277,12 @@ flowchart TB
 
 ### 6.2 代码验收基线
 
-详细测试与实测数据来自代码验收基线 `fef848e`，当前 `f31f05b` 仅追加毕业设计文档并复跑 CI：
+整改后本地全量测试与静态门禁：
 
 | 项目 | 结果 |
 |---|---|
-| 后端测试 | `1379 passed / 1 skipped`，覆盖率 `79.23%` |
-| 前端测试 | `523 passed`，vue-tsc / build 通过 |
+| 后端测试 | `1412 passed / 1 skipped`，覆盖率约 `79%` |
+| 前端测试 | `531 passed`，vue-tsc / build 通过 |
 | 静态门禁 | Ruff 0 / mypy 0 |
 | Alembic | 单头 `a6b7c8d9e0f1` |
 | 最终代码审查 | 0 Critical / 0 High / 0 Medium |
@@ -291,13 +293,17 @@ flowchart TB
 | 指标 | Group-Pub | Group-Std |
 |---|---:|---:|
 | 严格 Top-5 | 四模式完全一致 | 四模式完全一致 |
-| Full Context Hit@5 | 0.850 | 0.550 |
-| Full Context Recall@5 | 0.4733 | 0.2050 |
-| Full Context MRR@5 | 0.2827 | 0.2850 |
-| ontology P95（2026-12-09 产物） | 68.96 ms | 9.31 ms |
+| Context Hit（Off → Full） | 0.375 → 0.525 | 0.500 → 0.550 |
+| Context Recall（Off → Full） | 0.1121 → 0.1729 | 0.1967 → 0.2050 |
+| Context MRR（Off → Full） | 0.2254 → 0.2470 | 0.2767 → 0.2850 |
+| Context Concept Coverage（Off → Full） | 0.7112 → 0.7621 | 0.6442 → 0.6650 |
+| Hybrid Top-10 Hit@10 | 0.425 | 0.650 |
+| Hybrid Top-10 Recall@10 | 0.1350 | 0.3092 |
+| Hybrid Top-10 Concept Coverage@10 | 0.7758 | 0.8108 |
+| ontology P95（Full） | 29.06 ms | 8.06 ms |
 | 先修支架命中率 | 50% | 40% |
 
-公共课 Full 相对 Off：Context Hit@5 `+0.475`、Recall@5 `+0.3612`、MRR@5 `+0.0573`；C 辨析配对同框率 `0% → 70%`。
+本轮已消除 contrast 注入查询自身代表切片的问题：公共课 contrast 的 Context Hit 从旧口径 0.825 降至 0.450，C 子集 pair@context 从 70% 降至 0%，证明旧收益包含标签泄漏。修正后 Full 仍带来 Context Hit/Recall/MRR 与概念覆盖率提升，但标准课本提升幅度有限，主要因为其 ContrastsWith 边稀少；该差异应在论文中作为局限性如实说明。Hybrid Top-10 是切片数预算对照，不是严格等 token 证明。
 
 ### 6.4 真实 Neo4j 演练
 
@@ -307,32 +313,40 @@ flowchart TB
 
 ---
 
-## 7. 验收边界与后续建议
+## 7. 整改结果与验收边界
 
-以下事项不影响核心功能验收，但应在论文或部署说明中如实界定：
+### 7.1 本轮已修复
 
-1. **本体增强默认关闭**：6 个 ontology 开关默认 `false`，需按课程显式开启。
+| 优先级 | 问题 | 整改结果 | 验证 |
+|---|---|---|---|
+| P0 | 课堂读取接口路径穿越与跨租户 IDOR | UUID 校验、课程/任务归属校验、resolve 后目录约束 | 23 个安全回归用例通过 |
+| P0 | 通用任务接口可提交内部任务，异常清理可跨租户改状态 | 白名单仅 `document_process / quiz_generate`；Document/OntologyBuild 清理校验 `user_id` | 88 个相关用例通过 |
+| P1 | 课堂状态接口缺归属与格式校验 | UUID + 课程/任务元数据归属，越权 404 | 安全回归覆盖 |
+| P1 | 本体增强超过 10 条切片时来源卡片缺失 | 来源列表覆盖全部进入上下文的切片 | 12 张来源卡契约用例通过 |
+| P1 | iframe `postMessage('*')` 与接收端未校验来源 | 发送端限定 origin，接收端校验 origin/source | 前端 531 个用例通过 |
+| P1 | `/settings`、`/config` 失效路由 | 统一为 `/model-config` | 前端路由回归通过 |
+| P1 | 公共课程 KG 构建按钮对学生可见 | 按教师/所有者权限隐藏并增加防御性守卫 | 前端角色回归通过 |
+| P2 | 本体开关隐式依赖与思考文本打印 Python 对象 | 增加配置 warning；thinking detail 改为可读摘要 | 31 个本体/管线用例通过 |
+| P2 | A/B 循环标注、context `@5` 命名失真、缺 Top-10 对照 | 概念覆盖率、canonical context 指标、Hybrid Top-10、contrast gold 隔离 | 6 个评测方法用例通过；真实 PG A/B 已重跑 |
+| P2 | Docker 构建上下文包含宿主大目录 | 根 `.dockerignore` 排除 node_modules、课堂、缓存、毕业设计等 | 静态核对通过；完整镜像构建未重跑 |
+
+### 7.2 剩余验收边界
+
+1. **默认开关**：6 个 ontology 开关与 `corrective_retrieval`、`reranker`、`langfuse`、`experimental_netqa`、`pptx_parser_v2` 默认关闭；其中纠错与英文 reranker 因中文实测负增益主动止血。
 2. **T-Box 动态注入尚未完整接线**：审批存储、合法性校验与影响预检已完成，但 `get_approved_extensions()` 尚未接入 OWL exporter / LLM extractor 的动态读取链路。
 3. **Neo4j 为可选第二轨**：PostgreSQL/pgvector 仍是在线检索真源；Neo4j 先修 Cypher 当前固定 1–2 跳。
 4. **SSE 续流为单机能力**：默认内存缓冲、TTL 120 秒、最多 2000 事件；多 worker/HA 需共享后端或保证会话粘性。
-5. **纠错与 reranker 默认关闭**：旧 RAG 路径仍可能执行一次 grader，和 V2 的开关语义存在轻微差异。
-6. **答案反思是启发式质检**：引用覆盖率为字符 shingle 规则，不等同于完整 Faithfulness 证明。
-7. **Docker 一键部署仍有已知问题**：前端构建阶段 COPY 上下文不正确，当前推荐本地开发方式。
-8. **真实学生小样本验证建议补充**：系统已具备学情采集与看板，但真实教学应用效果仍需后续小样本跟踪。
+5. **答案反思是启发式质检**：引用覆盖率为字符 shingle 规则，不等同于完整 Faithfulness 证明。
+6. **Docker 完整镜像构建未重跑**：构建上下文已收敛，但当前环境未执行完整 `make build`，部署前应补验。
+7. **真实学生小样本验证仍待补充**：系统已具备学情采集与看板，但真实教学应用效果仍需后续跟踪。
+8. **A/B 仍有方法学边界**：公共课 40 题、标准课本 20 题；Top-10 是切片数对照而非严格等 token 对照；尚未补充端到端 LLM 回答盲评。
 
-### 7.1 验收后整改清单
+### 7.3 后续建议
 
-| 优先级 | 问题 | 影响 | 建议 |
-|---|---|---|---|
-| P1 | 课堂 iframe `postMessage` 使用 `*`，接收端未校验 `origin/source` | 跨源消息伪造风险 | 发送端限定目标 origin，接收端校验来源与 window |
-| P1 | 首页 `/settings`、课堂播放器 `/config` 为失效路由 | 用户点击后回首页 | 统一改为 `/model-config` |
-| P1 | 标准课程 KG 构建按钮对所有登录用户展示，后端为 owner-only | 学生看到按钮但请求 404 | 按课程所有权/教师角色隐藏或禁用 |
-| P2 | 研讨与 NetQA 直接 fetch SSE 未接入 401 刷新 | Token 过期后体验不一致 | 复用共享 refresh 或统一 SSE 客户端 |
-| P2 | 主 CI 使用 SQLite + fake embedder，无浏览器 E2E | 不能完全证明生产基础设施与真实交互 | 增加 PG/Neo4j 集成流程与 Playwright 冒烟 |
-| P2 | 文档中的测试数量存在漂移 | 验收口径不一致 | 以 CI artifact 与源码 collection 为准定期同步 |
-| P2 | A/B 样本为公共课 40 题、标准课本 20 题 | 泛化能力有限 | 扩大课程与题集，补充真实学生小样本 |
-
-以上 P1 项建议在正式答辩演示或上线前修复；P2 项纳入后续迭代。
+- 为研讨与 NetQA 的直接 SSE 请求接入统一 401 刷新。
+- 增加 PostgreSQL/pgvector、zhparser、Neo4j 的 CI 集成流程与 Playwright 浏览器冒烟。
+- 逐步上移 `experimental/netqa` 稳定内核，拆分 `chat_service.py`、`rag_engine.py` 与超大前端视图。
+- 扩大课程/题集，补充真实学生小样本与 LLM 端到端盲评。
 
 ---
 
@@ -346,7 +360,7 @@ flowchart TB
 - 质量门禁通过：CI 全绿，测试覆盖率满足要求，最终审查无 Critical/High/Medium。
 - 边界透明：默认关闭能力、尚未接线项与单机限制均已明确，不构成虚假验收。
 
-**建议通过核心功能验收，并以当前 `master @ f31f05b` 作为毕业设计系统实现与论文实验基线；正式答辩演示或上线前，优先完成第 7.1 节 P1 整改。**
+**建议通过核心功能验收，并以本轮整改后的 `master` 作为毕业设计系统实现与论文实验基线；第 7.1 节 P0/P1 项已修复，剩余事项按第 7.2–7.3 节持续跟进。**
 
 ---
 

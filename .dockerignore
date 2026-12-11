@@ -39,3 +39,27 @@ Thumbs.db
 *.db
 *.sqlite
 
+# Node / frontend build artifacts
+**/node_modules/
+frontend/dist/
+
+# Local secrets
+.env
+.env.*
+backend/.env
+backend/.env.*
+
+# Large local-only directories and documents
+classroom/
+.cache/
+graduation-design/
+pastes/
+.dsh-progress/
+.agents/
+.workbuddy/
+.archify/
+semantica/
+docs/
+*.docx
+*.pdf
+

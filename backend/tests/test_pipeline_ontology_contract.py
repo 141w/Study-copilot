@@ -72,9 +72,18 @@ async def test_plugin_enriches_and_emits_thinking(monkeypatch: pytest.MonkeyPatc
         context_text='<source index="1">先修知识</source>',
         meta={
             "query_concept_ids": ["TCP"],
+            "concept_names": {"TCP": "传输控制协议", "PRE": "前置知识"},
             "scaffold_concepts": ["PRE"],
+            "scaffold_paths": [["TCP", "PRE"]],
+            "contrast_pairs": [
+                {
+                    "concept_a_id": "TCP",
+                    "concept_b_id": "UDP",
+                    "concept_a": "TCP",
+                    "concept_b": "UDP",
+                }
+            ],
             "scaffold_hit": True,
-            "contrast_pairs": [],
         },
     )
     next_fn = AsyncMock()
@@ -99,6 +108,9 @@ async def test_plugin_enriches_and_emits_thinking(monkeypatch: pytest.MonkeyPatc
     assert state.retrieved_chunks[0]["chunk"]["id"] == "scaffold-1"
     assert state.ontology_meta["scaffold_hit"] is True
     assert state.thinking_events[-1]["step"] == "ontology_scaffold"
+    assert state.thinking_events[-1]["detail"] == (
+        "本体支架：命中概念 传输控制协议；先修链路 传输控制协议 → 前置知识；辨析对 TCP vs UDP"
+    )
     assert metrics_counters.snapshot()["ontology_scaffold_hits"] == 1
     next_fn.assert_awaited_once()
 
@@ -114,6 +126,24 @@ async def test_build_context_uses_ontology_context_and_keeps_sources() -> None:
     assert state.context_text == '<source index="1">本体上下文</source>'
     sources = next(event for event in state.event_queue._queue if event["type"] == "sources")
     assert sources["sources"][0]["chunk_id"] == "core-1"
+    next_fn.assert_awaited_once()
+
+
+async def test_build_context_emits_source_cards_beyond_top_ten() -> None:
+    state = _state(stream_mode=True, event_queue=asyncio.Queue())
+    state.retrieved_chunks = [
+        {"chunk": {"id": f"core-{index}", "document_id": "doc-1", "text": f"片段 {index}"}}
+        for index in range(1, 13)
+    ]
+    next_fn = AsyncMock()
+
+    await BuildContextPlugin().on_event(EventType.BUILD_CONTEXT, state, next_fn)
+
+    sources = next(event for event in state.event_queue._queue if event["type"] == "sources")
+    assert len(sources["sources"]) == 12
+    assert sources["sources"][-1]["index"] == 12
+    assert sources["sources"][-1]["chunk_id"] == "core-12"
+    assert sources["filtered_sources"] == sources["sources"]
     next_fn.assert_awaited_once()
 
 

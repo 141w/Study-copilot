@@ -7,7 +7,7 @@ This file provides architectural guidance for contributors working on Study Copi
 **Study Copilot** is an AI-powered learning assistant built with FastAPI + Vue3. It enables users to upload documents (PDF/DOCX/PPTX), ask questions via RAG (Retrieval-Augmented Generation), generate quizzes automatically, and track learning progress.
 
 ### v2 Features
-- **Agentic RAG**: 查询路由、上下文感知改写、自适应检索、纠错检索、会话摘要、答案自我反思、Hybrid检索（FAISS+BM25+RRF）
+- **Agentic RAG**: 查询路由、上下文感知改写、自适应检索、可选纠错检索、会话摘要、答案自我反思、生产 Hybrid 检索（PostgreSQL pgvector + 中文全文 + RRF；FAISS/BM25 仅 legacy）
 - **笔记系统**: 手动/AI 笔记，标签管理，语义搜索（FAISS向量索引）
 - **课程空间**: 按课程组织文档和笔记，课程-文档关联管理
 - **内容转换**: 9 种转换类型（摘要/要点/大纲/卡片/思维导图/问答/中英互译/通俗解释）
@@ -23,8 +23,8 @@ This file provides architectural guidance for contributors working on Study Copi
 - **Langfuse 可观测**: 可选全链路追踪（关闭时 NoOp 零开销），覆盖 RAG/路由/检索/反思/LLM
 - **自适应分块链**: 文档画像 → 策略链选择 → 五法则校验降级 → 面包屑上下文注入
 - **长期记忆五分类**: profile/preference（常驻）+ fact/task（情境）+ interest（检索意图）；pending 隔离 + CJK 词法召回（0 LLM）
-- **洋葱聊天管线**: PipelineBuilder 插件编排；`PIPELINE_V2_ENABLED` 双轨（**默认关闭**，开启后流式 SSE 走管线；深度研究仍走 Agent）
-- **ReAct 深度研究**: 6 只读工具 + Think-Act-Observe 护栏；前端「快速 / 深度研究」切换
+- **洋葱聊天管线**: PipelineBuilder 插件编排；`PIPELINE_V2_ENABLED` 双轨（**默认开启**，关闭后流式 SSE 回退旧 RAG；深度研究仍走 Agent）
+- **ReAct 深度研究**: 7 只读工具（含 `ontology_lookup`）+ Think-Act-Observe 护栏；前端「快速 / 深度研究」切换
 
 ### 第三方归属（对外文档勿写成自研）
 - **`classroom/`**: [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) 整体 vendored（约 2k 文件 / 40 万+ 行）。自研部分仅为集成层（`classroom_service.py` / `classroom_api.py` / 前端桥接 / 双通道自愈 / 契约与漂移哨兵）。详见 `classroom/VENDORED.md`。
@@ -34,10 +34,10 @@ This file provides architectural guidance for contributors working on Study Copi
 
 ---
 
-## Current State (2026-09 文档核对)
+## Current State (2026-12-11 文档核对)
 
 - **Git**: `master` 分支（WeKnora 设计落地 + 流式管线 + Agent；课堂引擎为 OpenMAIC vendored）
-- **Tests**（以源码计数为准，避免各文档数字漂移）: 后端 **55 个测试文件 / 634 个测试函数**（覆盖率门禁 `≥65%`）/ 前端 **约 298 用例**（28 个 SPA 测试文件约 207 + bot 引擎 91）/ mypy 0 / ruff 0 / vue-tsc 0
+- **Tests**（以最近一次全量门禁为准）: 后端 **1412 passed / 1 skipped**（覆盖率门禁 `≥65%`）/ 前端 **531 passed** / mypy 0 / ruff 0 / vue-tsc 0
 - **Ports**: 前端 3000，后端 8000；课堂引擎（可选）3001
 - **Frontend**: Vue3 + Vite + TypeScript + Pinia + TailwindCSS + GSAP + Element Plus
 - **Backend**: FastAPI + SQLAlchemy 2.0 (async) + PostgreSQL 16+ + pgvector + sentence-transformers

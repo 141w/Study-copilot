@@ -80,6 +80,29 @@ HF_HUB_CACHE=/tmp/hf-hub \
 - MRR@k / nDCG@k：排序质量（nDCG 支持分级 relevance）
 - 无相关标注的 query 不参与统计；分数可比性要求同数据集/同抽样参数/同 k 值
 
+## Ontology A/B 方法学口径（2026-12 修正）
+
+- **Strict @5**：`hit@5` / `Recall@5` / `MRR@5` 始终只对排序后的前 5 个检索切片计算。
+- **Context Hit / Context Recall / Context MRR**：对实际送入本体丰富后的完整上下文计算，
+  不再伪装成 `@5`；同时报告 `avg_context_chunks` 与 `avg_context_tokens`。API 为兼容旧客户端
+  暂留 `context_*@5` 别名，新报表只使用新名称。
+- **Hybrid Top-10 对照**：`run_ontology_ab.py` 的 off 模式额外走同一生产 Hybrid 入口取 Top-10，
+  报告 `hybrid_top10_*` 及 token 估算。必须同时比较 off@5、Hybrid Top-10 和各本体模式，
+  不能把“更多切片”带来的收益归因于本体。Top-10 是切片数对照，**不是等 token 预算证明**；
+  若各模式 token 数差异明显，结论只能限定为当前上下文规模下的观测结果。
+- **概念覆盖率**：strict 的 `concept_coverage@5` 与 `context_concept_coverage` 统计目标概念
+  是否出现在被检索/上下文切片的标注中。一个概念可由多个 chunk 标注，命中非 rn=1 chunk 也算覆盖；
+  rn=1 chunk ID 仅保留为严格的 `hit@5 / Recall@5 / MRR@5` 辅助指标。
+- **Contrast 隔离**：标准答案只使用 `target_concepts + prerequisite_gold_concepts`。
+  `contrast_gold_pairs` 可能描述查询自身的 target concept，其 rn=1 ID 不得混入普通 gold；
+  它只用于独立的 `contrast_pair_recall@5 / @context`。派生结果保留
+  `contrast_target_chunk_overlap` 供审计。若 scaffold/contrast 实现仍将 target 的对比上下文
+  写入答案上下文，本评测不修改该实现，结论必须结合该字段解释。
+- **Group-Std 局限**：每个 A/B/C/D 子集只取前 5 题（共 20 题），对比边稀少，
+  contrast/full 的配对差值方差大，不能外推到整个数据集，也不能据小样本差值宣称统计显著。
+  需要真实 PG + embedding/LLM 重跑并扩大题集/重复采样后才能验证收益。
+- 历史冻结结果 JSON 保持原样；新指标只进入新生成的报告，不追溯改写冻结实验。
+
 ## 目录
 
 | 路径 | 说明 |

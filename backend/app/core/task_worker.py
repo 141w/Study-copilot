@@ -225,7 +225,7 @@ async def _execute_job(job):
                     from app.db import Document
 
                     doc = await db.get(Document, doc_id)
-                    if doc and doc.status in ("pending", "processing"):
+                    if doc and doc.user_id == job.user_id and doc.status in ("pending", "processing"):
                         doc.status = "error"
                         await db.commit()
         except Exception as e:
@@ -241,7 +241,7 @@ async def _execute_job(job):
                     from app.db import Document
 
                     doc = await db.get(Document, doc_id)
-                    if doc and doc.status in ("pending", "processing"):
+                    if doc and doc.user_id == job.user_id and doc.status in ("pending", "processing"):
                         doc.status = "error"
                         await db.commit()
 
@@ -382,7 +382,11 @@ async def _fail_course_ontology_build(job, db, message: str) -> None:
     if not build_id:
         return
     build = await db.get(OntologyBuild, build_id)
-    if build is None or build.status not in ("pending", "running"):
+    if (
+        build is None
+        or build.user_id != job.user_id
+        or build.status not in ("pending", "running")
+    ):
         return
     build.status = "failed"
     build.error = (message or "")[:2000]

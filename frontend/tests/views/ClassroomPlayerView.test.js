@@ -3,10 +3,19 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import ClassroomPlayerView from '@/views/ClassroomPlayerView.vue'
 import { useCourseStore } from '@/stores/course'
+import { useThemeStore } from '@/stores/theme'
 import { ElMessage } from 'element-plus'
 
 const mockPush = vi.fn()
 const mockBack = vi.fn()
+
+function trustedSource(wrapper) {
+  const iframe = wrapper.find('iframe').element
+  return {
+    origin: new URL(iframe.src, document.baseURI).origin,
+    source: iframe.contentWindow,
+  }
+}
 
 let mockRoute = {
   path: '/courses/course-101/classroom',
@@ -44,6 +53,14 @@ const defaultStubs = {
   'el-switch': { template: '<input type="checkbox" class="el-switch" />' },
 }
 
+const mountedWrappers = []
+
+function mountView(options) {
+  const wrapper = mount(ClassroomPlayerView, { attachTo: document.body, ...options })
+  mountedWrappers.push(wrapper)
+  return wrapper
+}
+
 describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -58,6 +75,8 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
   })
 
   afterEach(() => {
+    for (const wrapper of mountedWrappers.splice(0)) wrapper.unmount()
+    document.body.innerHTML = ''
     vi.restoreAllMocks()
   })
 
@@ -80,7 +99,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
       { id: 'doc-2', filename: '神经网络.docx', file_size: 512 * 1024, user_id: 'u-1', file_path: '', status: 'ready', created_at: '', updated_at: '' },
     ])
 
-    const wrapper = mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -103,7 +122,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
       params: { id: 'openmaic-direct-555' },
     }
 
-    const wrapper = mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -129,7 +148,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     })
     vi.spyOn(courseStore, 'fetchCourseDocuments').mockResolvedValue([])
 
-    const wrapper = mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -142,6 +161,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
 
     // 触发 OPENMAIC_READY 跨窗口消息
     window.dispatchEvent(new MessageEvent('message', {
+      ...trustedSource(wrapper),
       data: { type: 'OPENMAIC_READY', classroomId: 'stage-1' },
     }))
 
@@ -164,7 +184,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     })
     vi.spyOn(courseStore, 'fetchCourseDocuments').mockResolvedValue([])
 
-    mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -173,6 +193,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     await flushPromises()
 
     window.dispatchEvent(new MessageEvent('message', {
+      ...trustedSource(wrapper),
       data: { type: 'OPENMAIC_EXIT' },
     }))
 
@@ -192,7 +213,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     })
     vi.spyOn(courseStore, 'fetchCourseDocuments').mockResolvedValue([])
 
-    mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -201,6 +222,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     await flushPromises()
 
     window.dispatchEvent(new MessageEvent('message', {
+      ...trustedSource(wrapper),
       data: { type: 'OPENMAIC_QUIZ_COMPLETED', stageId: 'stage-quiz-1', results: [] },
     }))
 
@@ -222,7 +244,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
 
     const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
 
-    const wrapper = mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -250,7 +272,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     })
     vi.spyOn(courseStore, 'fetchCourseDocuments').mockResolvedValue([])
 
-    const wrapper = mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -281,7 +303,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     })
     vi.spyOn(courseStore, 'fetchCourseDocuments').mockResolvedValue([])
 
-    const wrapper = mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -299,9 +321,12 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     expect(wrapper.text()).toContain('主模型与讨论引擎')
     expect(wrapper.text()).toContain('已接入 · 无感直通')
     expect(wrapper.text()).toContain('微课参会人设')
+    const configBtn = wrapper.findAll('button').find(b => b.text() === '前往模型设置')
     expect(wrapper.text()).toContain('苏老师')
     expect(wrapper.text()).toContain('学霸同学')
     expect(wrapper.text()).toContain('求知同学')
+    await configBtn?.trigger('click')
+    expect(mockPush).toHaveBeenCalledWith('/model-config')
   })
 
   it('接收 OPENMAIC_READY 中的 config 同步更新主模型与倍速', async () => {
@@ -317,7 +342,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     })
     vi.spyOn(courseStore, 'fetchCourseDocuments').mockResolvedValue([])
 
-    const wrapper = mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -326,6 +351,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     await flushPromises()
 
     window.dispatchEvent(new MessageEvent('message', {
+      ...trustedSource(wrapper),
       data: {
         type: 'OPENMAIC_READY',
         classroomId: 'stage-sync-1',
@@ -361,7 +387,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     })
     vi.spyOn(courseStore, 'fetchCourseDocuments').mockResolvedValue([])
 
-    mount(ClassroomPlayerView, {
+    const wrapper = mountView({
       global: {
         stubs: defaultStubs,
       },
@@ -370,6 +396,7 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     await flushPromises()
 
     window.dispatchEvent(new MessageEvent('message', {
+      ...trustedSource(wrapper),
       data: {
         type: 'OPENMAIC_QUIZ_COMPLETED',
         stageId: 'stage-score-1',
@@ -382,5 +409,56 @@ describe('ClassroomPlayerView (OpenMAIC Embedded Host)', () => {
     }))
 
     expect(ElMessage.success).toHaveBeenCalledWith(expect.stringContaining('答对 2/3 题'))
+  })
+
+  it('忽略伪造 origin 的 iframe 消息', async () => {
+    mockRoute = { path: '/classroom/stage-security', params: { id: 'stage-security' } }
+    const wrapper = mountView({ global: { stubs: defaultStubs } })
+    await flushPromises()
+
+    window.dispatchEvent(new MessageEvent('message', {
+      ...trustedSource(wrapper),
+      origin: 'https://attacker.example',
+      data: { type: 'OPENMAIC_READY' },
+    }))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('正在载入 OpenMAIC 画布与声学引擎')
+  })
+
+  it('忽略来自其他 window 的 iframe 消息', async () => {
+    mockRoute = { path: '/classroom/stage-security', params: { id: 'stage-security' } }
+    const wrapper = mountView({ global: { stubs: defaultStubs } })
+    await flushPromises()
+
+    window.dispatchEvent(new MessageEvent('message', {
+      ...trustedSource(wrapper),
+      source: window,
+      data: { type: 'OPENMAIC_EXIT' },
+    }))
+
+    expect(mockPush).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('正在载入 OpenMAIC 画布与声学引擎')
+  })
+
+  it('向 iframe 发送主题与配置时限定目标 origin', async () => {
+    mockRoute = { path: '/classroom/stage-security', params: { id: 'stage-security' } }
+    const wrapper = mountView({ global: { stubs: defaultStubs } })
+    await flushPromises()
+    const iframe = wrapper.find('iframe').element
+    const postMessage = vi.spyOn(iframe.contentWindow, 'postMessage')
+    const origin = new URL(iframe.src, document.baseURI).origin
+
+    await wrapper.findAll('button').find(b => b.attributes('title') === '微课设置')?.trigger('click')
+    await wrapper.findAll('button').find(b => b.text() === '静音')?.trigger('click')
+    useThemeStore().setTheme('dark')
+    await flushPromises()
+
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SET_CONFIG', muted: true }),
+      origin,
+    )
+    expect(postMessage).toHaveBeenCalledWith({ type: 'SET_THEME', theme: 'dark' }, origin)
+    expect(postMessage.mock.calls.every(([, target]) => target === origin)).toBe(true)
   })
 })

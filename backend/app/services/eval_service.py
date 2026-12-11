@@ -86,12 +86,18 @@ async def run_retrieval_eval(
     retrieval_config: dict[str, Any] | None = None,
     course_space_id: str | None = None,
     ontology_mode: str = "off",
+    expected_concepts: list[list[str]] | None = None,
+    chunk_concepts: dict[str, set[str]] | None = None,
+    baseline_top_k: int | None = None,
 ) -> dict[str, Any]:
     """对给定问题跑生产检索，产出与期望集求交的 hit@k / Recall@k / MRR。
 
     Args:
         expected: 与 questions 等长；每题一组期望 document_id 或 chunk_id。
                   缺失时拒绝出百分比（调用方须显式提供）。
+        expected_concepts: 可选，与 questions 等长的目标概念；chunk_concepts 提供标注后
+                  计算不依赖唯一 chunk ID 的检索/上下文概念覆盖率。
+        baseline_top_k: 可选，off 模式额外检索的 Hybrid Top-K 对照（如 10）。
     """
     if not questions:
         raise ValidationError("请至少提供 1 个问题")
@@ -106,6 +112,12 @@ async def run_retrieval_eval(
     # 全部为空的期望也不得出百分比
     if not any(e for e in expected):
         raise ValidationError("未录入期望答案，指标不可用于比较")
+    if expected_concepts is not None and len(expected_concepts) != len(questions):
+        raise ValidationError("目标概念条数必须与问题数一致")
+    if expected_concepts is not None and chunk_concepts is None:
+        raise ValidationError("计算概念覆盖率需要 chunk_concepts 标注")
+    if baseline_top_k is not None and (ontology_mode != "off" or baseline_top_k <= top_k):
+        raise ValidationError("Hybrid Top-K 对照仅用于 off 模式且 K 必须大于 top_k")
 
     # 归属校验
     from sqlalchemy import select as sa_select
@@ -174,8 +186,16 @@ async def run_retrieval_eval(
     ontology_latencies: list[float] = []
     scaffold_flags: list[bool] = []
     coverage_values: list[float] = []
+    concept_values: list[float] = []
+    context_concept_values: list[float] = []
 
-    for q, exp in zip(questions, expected, strict=True):
+    def concept_coverage(items: list[dict[str, Any]], concepts: set[str]) -> float:
+        if not concepts:
+            return 0.0
+        found = {concept for item in items for concept in (chunk_concepts or {}).get(item["chunk_id"], set())}
+        return len(concepts & found) / len(concepts)
+
+    for index, (q, exp) in enumerate(zip(questions, expected, strict=True)):
         q = (q or "").strip()
         if not q:
             continue
@@ -189,9 +209,11 @@ async def run_retrieval_eval(
                     f"hit@{top_k}": False,
                     f"recall@{top_k}": 0.0,
                     f"mrr@{top_k}": 0.0,
-                    f"context_hit@{top_k}": False,
-                    f"context_recall@{top_k}": 0.0,
-                    f"context_mrr@{top_k}": 0.0,
+                    "context_hit": False,
+                    "context_recall": 0.0,
+                    "context_mrr": 0.0,
+                    f"concept_coverage@{top_k}": 0.0,
+                    "context_concept_coverage": 0.0,
                     "context_chunk_count": 0,
                     "context_token_estimate": 0,
                     "retrieval_latency_ms": 0.0,
@@ -199,13 +221,24 @@ async def run_retrieval_eval(
                     "ontology_latency_ms": 0.0,
                     "top": [],
                     "strict_top": [],
+                    "baseline_top": [],
+                    "baseline_ids": [],
+                    "expected_concepts": [],
                     "warning": "未录入期望答案，指标不可用于比较",
                 }
             )
             continue
 
         retrieval_started = perf_counter()
-        hits = await engine.retrieve(owned_ids, q, top_k=top_k, retrieval_config=retrieval_config)
+        eval_retrieval_config = retrieval_config
+        if baseline_top_k:
+            # User top-k settings must not silently shrink the Top-10 control back to Top-5.
+            eval_retrieval_config = dict(retrieval_config or {})
+            eval_retrieval_config["embedding_top_k"] = baseline_top_k
+            eval_retrieval_config["rerank_top_k"] = baseline_top_k
+        hits = await engine.retrieve(
+            owned_ids, q, top_k=baseline_top_k or top_k, retrieval_config=eval_retrieval_config
+        )
         retrieval_latency_ms = (perf_counter() - retrieval_started) * 1000
         ontology_meta: dict[str, Any] = {}
         ranked = hits
@@ -248,6 +281,9 @@ async def run_retrieval_eval(
             )
 
         strict_top = top[:top_k]
+        baseline_top = top[:baseline_top_k] if baseline_top_k else []
+        if baseline_top_k:
+            top = top[:top_k]
         candidate_chunk_ids = {item["chunk_id"] for item in top if item["chunk_id"]}
         candidate_document_ids = {item["document_id"] for item in top if item["document_id"]}
         chunk_level = bool(candidate_chunk_ids & exp_set) or not bool(candidate_document_ids & exp_set)
@@ -284,6 +320,11 @@ async def run_retrieval_eval(
         context_hitk += int(context_scores[f"hit@{top_k}"])
         context_recall_sum += context_scores["recall@top_k"]
         context_mrr_sum += context_scores["mrr@top_k"]
+        concepts = set(expected_concepts[index]) if expected_concepts is not None else set()
+        concept_value = concept_coverage(strict_top, concepts)
+        context_concept_value = concept_coverage(top, concepts)
+        concept_values.append(concept_value)
+        context_concept_values.append(context_concept_value)
         context_chunk_counts.append(len(top))
         context_token_estimates.append(sum(item["token_estimate"] for item in top))
         scored += 1
@@ -291,13 +332,21 @@ async def run_retrieval_eval(
             {
                 "question": q,
                 "expected": sorted(exp_set),
+                "expected_concepts": sorted(concepts),
+                "baseline_ids": metric_ids(baseline_top),
                 "hit@1": ok1,
                 f"hit@{top_k}": okk,
                 f"recall@{top_k}": round(row_scores["recall@top_k"], 4),
                 f"mrr@{top_k}": round(row_scores["mrr@top_k"], 4),
+                "context_hit": context_scores[f"hit@{top_k}"],
+                "context_recall": round(context_scores["recall@top_k"], 4),
+                "context_mrr": round(context_scores["mrr@top_k"], 4),
+                # Deprecated aliases retained for existing API clients; new reports use context_*.
                 f"context_hit@{top_k}": context_scores[f"hit@{top_k}"],
                 f"context_recall@{top_k}": round(context_scores["recall@top_k"], 4),
                 f"context_mrr@{top_k}": round(context_scores["mrr@top_k"], 4),
+                f"concept_coverage@{top_k}": round(concept_value, 4),
+                "context_concept_coverage": round(context_concept_value, 4),
                 "context_chunk_count": len(top),
                 "context_token_estimate": sum(item["token_estimate"] for item in top),
                 "retrieval_latency_ms": round(retrieval_latency_ms, 2),
@@ -307,9 +356,9 @@ async def run_retrieval_eval(
                 "scaffold_hit": bool(ontology_meta.get("scaffold_hit")),
                 "top": top,
                 "strict_top": strict_top,
+                "baseline_top": baseline_top,
             }
         )
-
 
     n = max(scored, 1)
     meta: dict[str, Any] = {
@@ -321,6 +370,12 @@ async def run_retrieval_eval(
         f"hit_rate@{top_k}": round(hitk / n, 4),
         f"recall@{top_k}": round(recall_sum / n, 4),
         f"mrr@{top_k}": round(mrr_sum / n, 4),
+        "context_hit": round(context_hitk / n, 4),
+        "context_recall": round(context_recall_sum / n, 4),
+        "context_mrr": round(context_mrr_sum / n, 4),
+        f"concept_coverage@{top_k}": round(sum(concept_values) / n, 4),
+        "context_concept_coverage": round(sum(context_concept_values) / n, 4),
+        # Deprecated aliases retained for existing API clients; new reports use context_*.
         f"context_hit_rate@{top_k}": round(context_hitk / n, 4),
         f"context_recall@{top_k}": round(context_recall_sum / n, 4),
         f"context_mrr@{top_k}": round(context_mrr_sum / n, 4),
@@ -332,6 +387,35 @@ async def run_retrieval_eval(
         "scaffold_hit_rate": round(sum(scaffold_flags) / max(len(scaffold_flags), 1), 4),
         "matched_concept_coverage": round(sum(coverage_values) / max(len(coverage_values), 1), 4),
     }
+    if baseline_top_k:
+        baseline_scores = [
+            _score_question(row["baseline_ids"], set(row["expected"]), baseline_top_k)
+            for row in results
+            if row["baseline_top"]
+        ]
+        baseline_count = max(len(baseline_scores), 1)
+        meta[f"hybrid_top{baseline_top_k}_hit_rate@{baseline_top_k}"] = round(
+            sum(row[f"hit@{baseline_top_k}"] for row in baseline_scores) / baseline_count, 4
+        )
+        meta[f"hybrid_top{baseline_top_k}_recall@{baseline_top_k}"] = round(
+            sum(row["recall@top_k"] for row in baseline_scores) / baseline_count, 4
+        )
+        meta[f"hybrid_top{baseline_top_k}_mrr@{baseline_top_k}"] = round(
+            sum(row["mrr@top_k"] for row in baseline_scores) / baseline_count, 4
+        )
+        meta[f"hybrid_top{baseline_top_k}_concept_coverage@{baseline_top_k}"] = round(
+            sum(
+                concept_coverage(row["baseline_top"], set(row["expected_concepts"]))
+                for row in results
+                if row["baseline_top"]
+            ) / baseline_count,
+            4,
+        )
+        meta[f"hybrid_top{baseline_top_k}_avg_tokens"] = round(
+            sum(sum(item["token_estimate"] for item in row["baseline_top"]) for row in results)
+            / max(len(results), 1),
+            2,
+        )
     if ontology_mode != "off" and any(scaffold_flags) and not all(scaffold_flags):
         hit_group = [
             result[f"hit@{top_k}"]

@@ -132,9 +132,7 @@ class FakeReader:
         ]
         return chunks if limit is None else chunks[:limit]
 
-    async def get_representative_chunks(
-        self, concept_ids: Collection[str]
-    ) -> list[ChunkView]:
+    async def get_representative_chunks(self, concept_ids: Collection[str]) -> list[ChunkView]:
         return await self.get_chunks_for_concepts(concept_ids)
 
     async def get_concept_ids_for_chunks(self, chunk_ids: Collection[str]) -> set[str]:
@@ -310,6 +308,33 @@ async def test_contrast_limits_pairs_and_chunks_with_global_source_indexes() -> 
     assert '<source index="1">' in result.context_text
     assert '<source index="5">' in result.context_text
     assert "【概念辨析对比矩阵】" in result.context_text
+
+
+@pytest.mark.asyncio
+async def test_contrast_queries_only_missing_sides_and_excludes_query_representatives() -> None:
+    reader = FakeReader(
+        [_concept("A"), _concept("B"), _concept("C")],
+        relations=[
+            _relation("A", "B", "ContrastsWith"),
+            _relation("A", "C", "ContrastsWith"),
+        ],
+        chunks=[_chunk("a1"), _chunk("a2"), _chunk("b1"), _chunk("c1")],
+        chunk_concepts={"a1": {"A"}, "a2": {"A"}, "b1": {"B"}, "c1": {"C"}},
+    )
+    original_get_representative_chunks = reader.get_representative_chunks
+    requested_concepts: list[set[str]] = []
+
+    async def recording_get_representative_chunks(concept_ids: Collection[str]) -> list[ChunkView]:
+        requested_concepts.append(set(concept_ids))
+        return await original_get_representative_chunks(concept_ids)
+
+    reader.get_representative_chunks = recording_get_representative_chunks  # type: ignore[method-assign]
+
+    result = await enrich_context("A", [_target("core")], reader, mode="contrast")
+
+    assert requested_concepts == [{"B", "C"}]
+    assert result.meta["contrast_chunk_ids"] == ["b1", "c1"]
+    assert [chunk["id"] for chunk in result.ordered_chunks] == ["core", "b1", "c1"]
 
 
 @pytest.mark.asyncio

@@ -11,6 +11,7 @@ Routes:
 import json
 import logging
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -19,11 +20,51 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user
 from app.config import settings
-from app.db import CourseSpace, Document, User, get_db
+from app.db import AsyncTask, CourseSpace, Document, User, get_db
 from app.services import classroom_service
 
 router = APIRouter(tags=["AI 互动课堂"])
 logger = logging.getLogger(__name__)
+
+
+def _classroom_uuid(value: str) -> str:
+    try:
+        return str(UUID(value))
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail="无效的课堂 ID") from exc
+
+
+async def _owns_classroom_job(db: AsyncSession, user_id: str, job_id: str) -> bool:
+    escaped = job_id.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    courses = await db.execute(
+        select(CourseSpace).where(
+            CourseSpace.user_id == user_id,
+            CourseSpace.description.like(f"%{escaped}%"),
+        )
+    )
+    for course in courses.scalars():
+        try:
+            metadata = json.loads(course.description or "{}")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if isinstance(metadata, dict) and metadata.get("job_id") == job_id:
+            return True
+
+    tasks = await db.execute(
+        select(AsyncTask).where(
+            AsyncTask.user_id == user_id,
+            AsyncTask.task_type == "classroom_generate",
+            AsyncTask.result.like(f"%{escaped}%"),
+        )
+    )
+    for task in tasks.scalars():
+        try:
+            metadata = json.loads(task.result or "{}")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if isinstance(metadata, dict) and metadata.get("job_id") == job_id:
+            return True
+    return False
 
 
 # ══ Schemas ═══════════════════════════════════════════════════════════════════
@@ -209,6 +250,10 @@ async def get_classroom_status(
     if not settings.classroom_enabled:
         raise HTTPException(status_code=403, detail="AI 互动课堂功能未启用")
 
+    job_id = _classroom_uuid(job_id)
+    if not await _owns_classroom_job(db, current_user.id, job_id):
+        raise HTTPException(status_code=404, detail="课堂任务不存在或无权访问")
+
     try:
         data = await classroom_service.poll_generation_status(job_id)
     except Exception as e:
@@ -339,17 +384,30 @@ async def _fetch_classroom_payload(
     if not settings.classroom_enabled:
         raise HTTPException(status_code=403, detail="AI 互动课堂功能未启用")
 
-    escaped = target_id.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    result = await db.execute(
-        select(CourseSpace)
-        .where(
-            CourseSpace.user_id == user.id,
-            (CourseSpace.id == target_id) | (CourseSpace.description.like(f"%{escaped}%")),
+    target_id = _classroom_uuid(target_id)
+    course = await db.get(CourseSpace, target_id)
+    if course is not None and course.user_id != user.id:
+        course = None
+    if course is None:
+        escaped = target_id.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        result = await db.execute(
+            select(CourseSpace).where(
+                CourseSpace.user_id == user.id,
+                CourseSpace.description.like(f"%{escaped}%"),
+            )
         )
-        .order_by(CourseSpace.created_at.desc())
-        .limit(1)
-    )
-    course = result.scalar_one_or_none()
+        for candidate in result.scalars():
+            try:
+                metadata = json.loads(candidate.description or "{}")
+            except (json.JSONDecodeError, TypeError):
+                continue
+            if isinstance(metadata, dict) and target_id in (
+                metadata.get("classroom_id"), metadata.get("job_id")
+            ):
+                course = candidate
+                break
+    if course is None:
+        raise HTTPException(status_code=404, detail="课堂不存在或已被删除")
 
     classroom_data = None
     if course and course.description:
@@ -359,12 +417,15 @@ async def _fetch_classroom_payload(
         except Exception as e:
             logger.warning("Failed to parse classroom data from course %s: %s", course.id, e)
 
-    # 如果数据库未查到或无 DSL，尝试从磁盘文件读取
+    # 只有已确认归属的课程才允许回退到磁盘；解析后仍须位于 classrooms 内。
     if not classroom_data:
         from pathlib import Path
 
         root = Path(__file__).resolve().parent.parent.parent.parent
-        file_path = root / "classroom" / "data" / "classrooms" / f"{target_id}.json"
+        classrooms_dir = (root / "classroom" / "data" / "classrooms").resolve()
+        file_path = (classrooms_dir / f"{target_id}.json").resolve()
+        if not file_path.is_relative_to(classrooms_dir):
+            raise HTTPException(status_code=404, detail="课堂不存在或已被删除")
         if file_path.exists():
             try:
                 with open(file_path, encoding="utf-8") as f:

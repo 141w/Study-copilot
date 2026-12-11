@@ -646,7 +646,7 @@ const rawRow1Features: FeatureCardItem[] = [
     desc: 'Fernet 高强度加密存储 API Key，支持 OpenAI、Anthropic、Gemini 及主流兼容大模型自由切换。',
     tag: '安全灵活',
     icon: Tickets,
-    link: '/settings',
+    link: '/model-config',
     widthClass: 'w-[360px] sm:w-[400px]'
   },
   {

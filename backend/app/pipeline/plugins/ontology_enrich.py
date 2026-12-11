@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from sqlalchemy import select
@@ -34,6 +35,37 @@ def _normalise_chunk(chunk: dict[str, Any]) -> dict[str, Any]:
         "chunk_role": chunk.get("chunk_role", "scaffold"),
         "source_index": chunk.get("source_index"),
     }
+
+
+def _thinking_detail(meta: Mapping[str, Any]) -> str:
+    names = meta.get("concept_names") or {}
+    concepts = (
+        "、".join(
+            names.get(concept_id, concept_id) for concept_id in meta.get("query_concept_ids", [])
+        )
+        or "无"
+    )
+    paths = (
+        "；".join(
+            " → ".join(names.get(concept_id, concept_id) for concept_id in path)
+            for path in meta.get("scaffold_paths", [])
+        )
+        or "无"
+    )
+    pair_labels: list[str] = []
+    for pair in meta.get("contrast_pairs", []):
+        if isinstance(pair, Mapping):
+            first = pair.get("concept_a") or names.get(
+                pair.get("concept_a_id"), pair.get("concept_a_id", "")
+            )
+            second = pair.get("concept_b") or names.get(
+                pair.get("concept_b_id"), pair.get("concept_b_id", "")
+            )
+            pair_labels.append(f"{first} vs {second}")
+        elif isinstance(pair, Sequence) and not isinstance(pair, str):
+            pair_labels.append(" vs ".join(str(item) for item in pair))
+    contrasts = "；".join(pair_labels) or "无"
+    return f"本体支架：命中概念 {concepts}；先修链路 {paths}；辨析对 {contrasts}"
 
 
 async def _inferred_relations(db: Any, profile: Any) -> list[dict[str, Any]]:
@@ -128,11 +160,7 @@ class OntologyEnrichPlugin(Plugin):
                 {
                     "type": "thinking",
                     "step": "ontology_scaffold",
-                    "detail": (
-                        f"本体支架：命中概念 {result.meta.get('concept_names', [])}；"
-                        f"先修链路 {result.meta.get('scaffold_paths', [])}；"
-                        f"辨析对 {result.meta.get('contrast_pairs', [])}"
-                    ),
+                    "detail": _thinking_detail(result.meta),
                     "ontology": {
                         key: value
                         for key, value in state.ontology_meta.items()

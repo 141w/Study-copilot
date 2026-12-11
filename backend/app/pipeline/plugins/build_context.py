@@ -11,8 +11,8 @@ logger = logging.getLogger(__name__)
 
 
 def build_sources_list(retrieved: list[dict]) -> list[dict]:
-    """Format retrieved chunks into the SSE sources payload (top 10)."""
-    return [build_source_entry(i + 1, r) for i, r in enumerate(retrieved[:10])]
+    """Format every context chunk into the SSE sources payload."""
+    return [build_source_entry(i + 1, r) for i, r in enumerate(retrieved)]
 
 
 class BuildContextPlugin(Plugin):

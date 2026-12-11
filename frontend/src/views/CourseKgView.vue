@@ -30,6 +30,7 @@
         </div>
         <div class="flex items-center gap-2">
           <el-button
+            v-if="canBuild"
             type="primary"
             data-test="kg-build-button"
             :loading="building"
@@ -396,6 +397,14 @@ const authStore = useAuthStore()
 
 const courseId = computed(() => route.params.id as string)
 const courseName = computed(() => courseStore.currentCourse?.name || '课程')
+const canBuild = computed(() => {
+  const course = courseStore.currentCourse
+  return Boolean(
+    authStore.isTeacher ||
+    course?.is_owner === true ||
+    (authStore.user?.id && course?.owner_id === authStore.user.id)
+  )
+})
 const detectedEngine = ref<'standard' | 'netqa_v2_ed8'>(
   route.query.engine === 'netqa_v2_ed8' ? 'netqa_v2_ed8' : 'standard'
 )
@@ -567,6 +576,7 @@ function startPolling(): void {
 }
 
 async function triggerBuild(): Promise<void> {
+  if (!canBuild.value) return
   building.value = true
   try {
     await api.post('/courses/' + courseId.value + '/ontology/build')

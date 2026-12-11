@@ -374,6 +374,7 @@ async def enrich_context(
             concept_id
             for pair in pairs
             for concept_id in (pair["concept_a_id"], pair["concept_b_id"])
+            if concept_id not in query_concept_set
         )
     )
 
@@ -445,23 +446,17 @@ async def enrich_context(
     if scaffold:
         labels = [concept_names.get(concept_id, concept_id) for concept_id in scaffold_concepts]
         label = "、".join(labels) if labels else "前置机理"
-        body = "\n\n".join(
-            _source_block(chunk, chunk["source_index"]) for chunk in scaffold
-        )
+        body = "\n\n".join(_source_block(chunk, chunk["source_index"]) for chunk in scaffold)
         sections.append(f"### 【前置支架知识（先修依赖：{label}）】\n{body}")
     if core:
-        body = "\n\n".join(
-            _source_block(chunk, chunk["source_index"]) for chunk in core
-        )
+        body = "\n\n".join(_source_block(chunk, chunk["source_index"]) for chunk in core)
         if scaffold or contrast:
             sections.append(f"### 【核心机制详解】\n{body}")
         else:
             sections.append(body)
     if contrast:
         pair_lines = [f"- **{pair['concept_a']} vs {pair['concept_b']}**" for pair in pairs]
-        body = "\n\n".join(
-            _source_block(chunk, chunk["source_index"]) for chunk in contrast
-        )
+        body = "\n\n".join(_source_block(chunk, chunk["source_index"]) for chunk in contrast)
         sections.append(
             "### 【概念辨析对比矩阵】\n"
             "请显式对比以下同位概念的核心差异：\n" + "\n".join(pair_lines) + f"\n\n{body}"

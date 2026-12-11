@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ from app.ontology.ir.filters import (
 )
 from app.services import course_service
 from app.services.course_ontology_service import chunk_payload
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,14 +135,14 @@ class _BoundedCache(dict[_CacheKey, _CacheValue]):
             dict.clear(self)
 
 
-_CONCEPT_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, list[ConceptView]]] = _BoundedCache(
-    _CACHE_MAXSIZE
+_CONCEPT_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, list[ConceptView]]] = (
+    _BoundedCache(_CACHE_MAXSIZE)
 )
 _INDEX_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, ConceptIndexLike]] = _BoundedCache(
     _CACHE_MAXSIZE
 )
-_RELATION_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, list[RelationView]]] = _BoundedCache(
-    _CACHE_MAXSIZE
+_RELATION_CACHE: _BoundedCache[tuple[str, str, int], tuple[float, list[RelationView]]] = (
+    _BoundedCache(_CACHE_MAXSIZE)
 )
 
 
@@ -150,27 +153,21 @@ async def _cache_epoch(db: AsyncSession, profile: str, scope_id: str) -> int:
     return int(row.epoch or 0) if row is not None else 0
 
 
-def _cached_concepts(
-    profile: str, scope_id: str, epoch: int
-) -> list[ConceptView] | None:
+def _cached_concepts(profile: str, scope_id: str, epoch: int) -> list[ConceptView] | None:
     entry = _CONCEPT_CACHE.get((profile, scope_id, epoch))
     if entry is None or time.monotonic() - entry[0] > _CONCEPT_CACHE_TTL_SEC:
         return None
     return list(entry[1])
 
 
-def _cached_index(
-    profile: str, scope_id: str, epoch: int
-) -> ConceptIndexLike | None:
+def _cached_index(profile: str, scope_id: str, epoch: int) -> ConceptIndexLike | None:
     entry = _INDEX_CACHE.get((profile, scope_id, epoch))
     if entry is None or time.monotonic() - entry[0] > _CONCEPT_CACHE_TTL_SEC:
         return None
     return entry[1]
 
 
-def _cached_relations(
-    profile: str, scope_id: str, epoch: int
-) -> list[RelationView] | None:
+def _cached_relations(profile: str, scope_id: str, epoch: int) -> list[RelationView] | None:
     entry = _RELATION_CACHE.get((profile, scope_id, epoch))
     if entry is None or time.monotonic() - entry[0] > _CONCEPT_CACHE_TTL_SEC:
         return None
@@ -211,9 +208,7 @@ class OntologyProfileReader(Protocol):
         limit: int | None = None,
     ) -> list[ChunkView]: ...
 
-    async def get_representative_chunks(
-        self, concept_ids: Collection[str]
-    ) -> list[ChunkView]: ...
+    async def get_representative_chunks(self, concept_ids: Collection[str]) -> list[ChunkView]: ...
 
     async def get_concept_ids_for_chunks(self, chunk_ids: Collection[str]) -> set[str]: ...
 
@@ -343,19 +338,23 @@ class ProductCourseProfileReader:
                 self._relations_cache = cached
         if self._relations_cache is None:
             rows = (
-                await self.db.execute(
-                    select(OntologyRelation)
-                    .where(
-                        OntologyRelation.course_space_id == self.course.id,
-                        sql(ACTIVE, status=OntologyRelation.status),
-                    )
-                    .order_by(
-                        OntologyRelation.source_id.asc(),
-                        OntologyRelation.target_id.asc(),
-                        OntologyRelation.relation_type.asc(),
+                (
+                    await self.db.execute(
+                        select(OntologyRelation)
+                        .where(
+                            OntologyRelation.course_space_id == self.course.id,
+                            sql(ACTIVE, status=OntologyRelation.status),
+                        )
+                        .order_by(
+                            OntologyRelation.source_id.asc(),
+                            OntologyRelation.target_id.asc(),
+                            OntologyRelation.relation_type.asc(),
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             self._relations_cache = [
                 RelationView(
                     source_id=row.source_id,
@@ -379,7 +378,6 @@ class ProductCourseProfileReader:
             if (row.source_id in ids or row.target_id in ids)
             and (relation_type is None or row.relation_type == relation_type)
         ]
-
 
     async def get_chunks_for_concepts(
         self,
@@ -423,9 +421,7 @@ class ProductCourseProfileReader:
         rows = (await self.db.execute(stmt)).scalars().all()
         return [_product_chunk_view(row) for row in rows]
 
-    async def get_representative_chunks(
-        self, concept_ids: Collection[str]
-    ) -> list[ChunkView]:
+    async def get_representative_chunks(self, concept_ids: Collection[str]) -> list[ChunkView]:
         if not concept_ids:
             return []
         document_ids = await self._allowed_document_ids()
@@ -680,16 +676,20 @@ class NetqaReadOnlyProfileReader:
                 self._relations_cache = cached
         if self._relations_cache is None:
             rows = (
-                await self.db.execute(
-                    select(ExpNetqaRelation)
-                    .where(sql(ACTIVE, status=ExpNetqaRelation.status))
-                    .order_by(
-                        ExpNetqaRelation.source_id.asc(),
-                        ExpNetqaRelation.target_id.asc(),
-                        ExpNetqaRelation.relation_type.asc(),
+                (
+                    await self.db.execute(
+                        select(ExpNetqaRelation)
+                        .where(sql(ACTIVE, status=ExpNetqaRelation.status))
+                        .order_by(
+                            ExpNetqaRelation.source_id.asc(),
+                            ExpNetqaRelation.target_id.asc(),
+                            ExpNetqaRelation.relation_type.asc(),
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             self._relations_cache = [
                 RelationView(
                     source_id=row.source_id,
@@ -713,7 +713,6 @@ class NetqaReadOnlyProfileReader:
             if (row.source_id in ids or row.target_id in ids)
             and (relation_type is None or row.relation_type == relation_type)
         ]
-
 
     async def get_chunks_for_concepts(
         self,
@@ -779,10 +778,7 @@ class NetqaReadOnlyProfileReader:
             for row in rows
         ]
 
-
-    async def get_representative_chunks(
-        self, concept_ids: Collection[str]
-    ) -> list[ChunkView]:
+    async def get_representative_chunks(self, concept_ids: Collection[str]) -> list[ChunkView]:
         if not concept_ids:
             return []
         document_ids = await self._mirror_document_ids()
@@ -965,6 +961,11 @@ async def resolve_for_chat(
     """Resolve a read-only profile, or return None for a zero-impact fallback."""
 
     if not bool(getattr(settings, "ontology_unified_read_enabled", False)):
+        if bool(getattr(settings, "ontology_rag_enabled", False)):
+            logger.warning(
+                "ONTOLOGY_RAG_ENABLED=true but UNIFIED_READ=false; "
+                "ontology chat enrichment is disabled and core retrieval will be used"
+            )
         return None
 
     if course_space_id:

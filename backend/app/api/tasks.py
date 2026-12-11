@@ -2,7 +2,7 @@
 Async Tasks API endpoints.
 """
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +11,9 @@ from app.db import User, get_db
 from app.services import task_service
 
 router = APIRouter(prefix="/tasks", tags=["异步任务"])
+
+# 专用接口负责课堂、图谱等内部编排；通用入口只接受用户直接发起的任务。
+USER_TASK_TYPES = frozenset({"document_process", "quiz_generate"})
 
 
 # ── Schemas ────────────────────────────────────────────────────────────────
@@ -45,6 +48,9 @@ async def create_task_endpoint(
 ):
     """Create and enqueue an async task."""
     from app.core.task_worker import enqueue
+
+    if task_type not in USER_TASK_TYPES:
+        raise HTTPException(status_code=400, detail="不支持的任务类型")
 
     task = await task_service.create_task(db, current_user.id, task_type, payload)
     await enqueue(task.id, current_user.id, task_type, payload)

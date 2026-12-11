@@ -10,8 +10,8 @@ This file provides architectural guidance for contributors working on Study Copi
 - **Langfuse 可观测**: `core/tracing.py`，关闭时 NoOp 零开销；`LANGFUSE_ENABLED` + keys；lifespan init/flush
 - **自适应分块链**: `core/chunk_strategy.py` — DocProfile 画像 → 策略链 → 五法则校验降级 → 面包屑注入
 - **长期记忆五分类**: profile/preference 常驻 + fact/task 情境 + interest；pending 隔离；CJK 词法召回；`/api/memory` + Profile 面板
-- **洋葱聊天管线**: `app/pipeline/` 插件编排；`PIPELINE_V2_ENABLED` 双轨；流式 SSE 主路径 `execute_chat_pipeline_stream`
-- **ReAct 深度研究**: `app/agent/` 6 只读工具 + Think-Act-Observe；前端「快速/深度研究」；SSE 事件 agent/thinking/token
+- **洋葱聊天管线**: `app/pipeline/` 插件编排；`PIPELINE_V2_ENABLED` 双轨（默认开启）；流式 SSE 主路径 `execute_chat_pipeline_stream`
+- **ReAct 深度研究**: `app/agent/` 7 只读工具（含 `ontology_lookup`）+ Think-Act-Observe；前端「快速/深度研究」；SSE 事件 agent/thinking/token
 
 ### v3 Features
 - **TypeScript**: 渐进式 TypeScript 迁移，stores 全面 TS，views/composables 渐进覆盖
@@ -98,7 +98,7 @@ This file provides architectural guidance for contributors working on Study Copi
 - **Auth**: JWT via python-jose + passlib (bcrypt)
 - **Validation**: Pydantic v2 + pydantic-settings
 - **Migrations**: Alembic
-- **Testing**: pytest + pytest-asyncio + pytest-cov (39 test files, 490 passed, 72.52% coverage)
+- **Testing**: pytest + pytest-asyncio + pytest-cov（最近全量 1412 passed / 1 skipped，覆盖率约 79%）
 
 ### Frontend (`frontend/`)
 - **Framework**: Vue 3.4 (Composition API with `<script setup lang="ts">`)
@@ -110,7 +110,7 @@ This file provides architectural guidance for contributors working on Study Copi
 - **HTTP**: Axios 1.6 with JWT interceptors + auto-refresh
 - **Rendering**: markdown-it 14.1 + highlight.js 11.9
 - **Animations**: GSAP 3.15
-- **Testing**: Vitest 4.1 + Vue Test Utils 2.4 + Testing Library (24 test files, 227 passed)
+- **Testing**: Vitest 4.1 + Vue Test Utils 2.4 + Testing Library（最近全量 531 passed）
 - **UI Library**: Element Plus 2.14 (auto-imported via unplugin-vue-components)
 
 ### Backend Internal Modules (`backend/app/`)

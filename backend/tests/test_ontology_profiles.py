@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -279,6 +280,39 @@ async def test_flag_off_is_noop_before_database_access(monkeypatch: pytest.Monke
     user = User(id="u", username="u", email="u@example.com", password_hash="x")
 
     assert await resolve_for_chat(NoDatabase(), user, "course", set()) is None  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("rag_enabled", [True, False])
+async def test_resolve_warns_when_rag_enabled_without_unified_read(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    rag_enabled: bool,
+) -> None:
+    monkeypatch.setattr(
+        profiles,
+        "settings",
+        SimpleNamespace(
+            ontology_rag_enabled=rag_enabled,
+            ontology_unified_read_enabled=False,
+        ),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="app.ontology.profiles"):
+        result = await resolve_for_chat(object(), object(), "course", set())  # type: ignore[arg-type]
+
+    assert result is None
+    warning_messages = [
+        record.getMessage() for record in caplog.records if record.levelno == logging.WARNING
+    ]
+    if rag_enabled:
+        assert any(
+            "ONTOLOGY_RAG_ENABLED=true but UNIFIED_READ=false" in message
+            and "core retrieval" in message
+            for message in warning_messages
+        )
+    else:
+        assert warning_messages == []
 
 
 @pytest.mark.asyncio

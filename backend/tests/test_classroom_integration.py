@@ -12,11 +12,12 @@
 import hashlib
 import hmac
 import json
+import uuid
 from unittest.mock import patch
 
 import pytest
 
-from app.db import Quiz, QuizResult
+from app.db import CourseSpace, Quiz, QuizResult
 from app.services import classroom_service
 
 
@@ -238,13 +239,13 @@ async def test_get_classroom_status_requires_classroom_enabled(client, local_use
     token = create_access_token({"sub": local_user.id, "username": local_user.username})
 
     resp = await client.get(
-        "/api/classroom/job-123/status",
+        f"/api/classroom/{uuid.uuid4()}/status",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 403
 
 
-async def test_get_classroom_status_in_progress(client, local_user, monkeypatch):
+async def test_get_classroom_status_in_progress(db_session, client, local_user, monkeypatch):
     from unittest.mock import AsyncMock
 
     from app.services import classroom_service as svc
@@ -253,6 +254,17 @@ async def test_get_classroom_status_in_progress(client, local_user, monkeypatch)
     monkeypatch.setattr(svc.settings, "classroom_enabled", True, raising=False)
     monkeypatch.setattr(svc.settings, "classroom_base_url", "http://localhost:3001", raising=False)
     token = create_access_token({"sub": local_user.id, "username": local_user.username})
+
+    job_id = str(uuid.uuid4())
+    db_session.add(
+        CourseSpace(
+            id=str(uuid.uuid4()),
+            user_id=local_user.id,
+            name="owned",
+            description=json.dumps({"job_id": job_id}),
+        )
+    )
+    await db_session.commit()
 
     mock_poll = AsyncMock(
         return_value={
@@ -268,7 +280,7 @@ async def test_get_classroom_status_in_progress(client, local_user, monkeypatch)
     monkeypatch.setattr(svc, "poll_generation_status", mock_poll)
 
     resp = await client.get(
-        "/api/classroom/job-progress-1/status",
+        f"/api/classroom/{job_id}/status",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 200
@@ -294,7 +306,7 @@ async def test_get_classroom_status_auto_syncs_placeholder(
     monkeypatch.setattr(svc.settings, "classroom_base_url", "http://localhost:3001", raising=False)
     token = create_access_token({"sub": local_user.id, "username": local_user.username})
 
-    job_id = "job-auto-sync-99"
+    job_id = str(uuid.uuid4())
     placeholder = await create_course_space(
         db_session,
         local_user,
