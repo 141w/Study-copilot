@@ -50,3 +50,4 @@
 - aliases 解码后再校验 `list` 类型；
 - ORM 增加 `server_default`，与迁移 `a9` 对齐；
 - `_get_or_create_spec` 改用 savepoint，避免回滚调用方事务。
+第三轮评审 `8911ca3`：**0 critical / 0 high / 0 medium**。
