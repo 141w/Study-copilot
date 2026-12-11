@@ -29,7 +29,7 @@ async def load_concepts() -> dict[str, dict[str, Any]]:
                 aliases = json.loads(aliases)
             except (TypeError, ValueError):
                 aliases = []
-        elif not isinstance(aliases, list):
+        if not isinstance(aliases, list):
             aliases = []
         out[cid] = {"name": name or "", "aliases": aliases, "status": status}
     return out

@@ -205,8 +205,8 @@ class Quiz(Base):
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     assigned_class: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     concept_ids: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
-    status: Mapped[str] = mapped_column(String(16), default="ready")
-    version: Mapped[str] = mapped_column(String(32), default="1.0")
+    status: Mapped[str] = mapped_column(String(16), default="ready", server_default="ready")
+    version: Mapped[str] = mapped_column(String(32), default="1.0", server_default="1.0")
 
 
 class QuizResult(Base):
@@ -281,7 +281,7 @@ class CourseSpace(Base):
         default=_utcnow_naive,
         onupdate=_utcnow_naive,
     )
-    version: Mapped[str] = mapped_column(String(32), default="1.0")
+    version: Mapped[str] = mapped_column(String(32), default="1.0", server_default="1.0")
     # ── 课程绑定桥接（双端架构核心决策）─────────────────────────────────
     # ontology_engine: 该课程走哪套本体底座。
     #   standard  —— 默认，走产品通道 ontology_* 轻量图谱；
@@ -735,7 +735,7 @@ class OntologyRelation(Base):
     # ── 状态语义（2026-12-11）：关系有效期/版本 ──
     valid_from: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     valid_to: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    version: Mapped[str] = mapped_column(String(32), default="1.0")
+    version: Mapped[str] = mapped_column(String(32), default="1.0", server_default="1.0")
 
 
 class OntologyInferredRelation(Base):

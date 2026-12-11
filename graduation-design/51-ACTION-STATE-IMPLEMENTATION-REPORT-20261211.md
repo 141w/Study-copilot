@@ -43,3 +43,10 @@
 - **MEDIUM `_get_or_create_spec` 竞态**：捕获 `IntegrityError` 后回查。
 
 > 真实 OCR 仍未执行：本机无可用 OCR 引擎；`ocr_audit_sample.json` 已删除，避免把它当 OCR 证据。
+
+### 第二轮 OCR Review（`5c9266e`）
+
+第二轮评审：0 critical / 0 high / 3 medium；已继续修复：
+- aliases 解码后再校验 `list` 类型；
+- ORM 增加 `server_default`，与迁移 `a9` 对齐；
+- `_get_or_create_spec` 改用 savepoint，避免回滚调用方事务。

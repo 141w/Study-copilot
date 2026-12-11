@@ -71,12 +71,16 @@ async def _get_or_create_spec(db: AsyncSession, action_type: str) -> OntologyAct
             status="active",
             version=spec.version,
         )
-        db.add(row)
         try:
-            await db.flush()
+            async with db.begin_nested():
+                db.add(row)
+                await db.flush()
         except IntegrityError:
-            await db.rollback()
-            row = (await db.execute(select(OntologyActionSpec).where(OntologyActionSpec.action_type == action_type))).scalar_one_or_none()
+            row = (
+                await db.execute(
+                    select(OntologyActionSpec).where(OntologyActionSpec.action_type == action_type)
+                )
+            ).scalar_one_or_none()
     return row
 
 
