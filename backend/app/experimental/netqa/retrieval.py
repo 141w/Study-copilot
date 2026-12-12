@@ -543,7 +543,7 @@ async def search(
             if active_target_concepts:
                 hop1_rows = (await sess.execute(
                     text(
-                        """
+                        f"""
                         SELECT source_id, target_id, confidence
                         FROM exp_netqa_relations
                         WHERE (source_id = ANY(:tids) OR target_id = ANY(:tids))
@@ -626,7 +626,7 @@ async def search(
         if mode in ("contrast", "full") and query_concept_ids:
             contrast_rows = (await sess.execute(
                 text(
-                    """
+                    f"""
                     SELECT source_id, target_id, confidence, signal
                     FROM exp_netqa_relations
                     WHERE (source_id = ANY(:qcids) OR target_id = ANY(:qcids))
